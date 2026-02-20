@@ -1,10 +1,74 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { LoggerModule } from 'nestjs-pino';
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaModule } from './prisma';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { PharmaciesModule } from './pharmacies/pharmacies.module';
+import { DriversModule } from './drivers/drivers.module';
+import { OrdersModule } from './orders/orders.module';
+import { ProductsModule } from './products/products.module';
+import { ChatModule } from './chat/chat.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { UploadModule } from './upload/upload.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
-  imports: [],
+  imports: [
+    // Configuration — .env chargé globalement
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
+    }),
+
+    // Logging structuré — Pino
+    LoggerModule.forRoot({
+      pinoHttp: {
+        transport:
+          process.env['NODE_ENV'] !== 'production'
+            ? { target: 'pino-pretty', options: { colorize: true } }
+            : undefined,
+        level: process.env['NODE_ENV'] !== 'production' ? 'debug' : 'info',
+        autoLogging: true,
+      },
+    }),
+
+    // Rate limiting global — 60 requêtes par minute par IP
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 60,
+      },
+    ]),
+
+    // Base de données
+    PrismaModule,
+
+    // Modules métier
+    AuthModule,
+    UsersModule,
+    PharmaciesModule,
+    DriversModule,
+    OrdersModule,
+    ProductsModule,
+    ChatModule,
+    NotificationsModule,
+    UploadModule,
+    AdminModule,
+  ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Rate limiting appliqué globalement
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

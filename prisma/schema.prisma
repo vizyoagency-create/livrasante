@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ──────────────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  PHARMACY
+  DRIVER
+  ADMIN
+}
+
+enum OrderStatus {
+  CREATED
+  PENDING_PHARMACY
+  ACCEPTED
+  READY
+  DRIVER_ASSIGNED
+  PICKED_UP
+  IN_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUSED
+}
+
+enum VehicleType {
+  BICYCLE
+  SCOOTER
+  CAR
+}
+
+// ─── Auth & Users ───────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  phone         String?   @unique
+  passwordHash  String
+  role          UserRole
+  isVerified    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  client        Client?
+  pharmacy      Pharmacy?
+  driver        Driver?
+  messages      Message[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─── Client ─────────────────────────────────────────
+
+model Client {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  firstName       String
+  lastName        String
+  carteVitaleUrl  String?
+  mutuelleUrl     String?
+  createdAt       DateTime @default(now())
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addresses       Address[]
+  orders          Order[]
+  reviews         Review[]
+}
+
+model Address {
+  id          String  @id @default(cuid())
+  clientId    String
+  label       String
+  street      String
+  city        String
+  postalCode  String
+  lat         Float
+  lng         Float
+  isDefault   Boolean @default(false)
+
+  client      Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  orders      Order[]
+}
+
+// ─── Pharmacy ───────────────────────────────────────
+
+model Pharmacy {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  name          String
+  siret         String   @unique
+  licenceUrl    String?
+  address       String
+  city          String
+  postalCode    String
+  lat           Float
+  lng           Float
+  phone         String?
+  isValidated   Boolean  @default(false)
+  isOnline      Boolean  @default(false)
+  openingHours  Json?
+  createdAt     DateTime @default(now())
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products      Product[]
+  orders        Order[]
+}
+
+// ─── Driver ─────────────────────────────────────────
+
+model Driver {
+  id            String      @id @default(cuid())
+  userId        String      @unique
+  firstName     String
+  lastName      String
+  idDocUrl      String?
+  kbisUrl       String?
+  ribIban       String?
+  vehicleType   VehicleType @default(BICYCLE)
+  vehiclePhoto  String?
+  isValidated   Boolean     @default(false)
+  isAvailable   Boolean     @default(false)
+  currentLat    Float?
+  currentLng    Float?
+  createdAt     DateTime    @default(now())
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders        Order[]
+  reviews       Review[]
+}
+
+// ─── Products ───────────────────────────────────────
+
+model Product {
+  id          String   @id @default(cuid())
+  pharmacyId  String
+  name        String
+  description String?
+  category    String
+  price       Float
+  imageUrl    String?
+  inStock     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pharmacy    Pharmacy    @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  orderItems  OrderItem[]
+
+  @@index([pharmacyId, category])
+  @@index([pharmacyId, inStock])
+}
+
+// ─── Orders ─────────────────────────────────────────
+
+model Order {
+  id              String      @id @default(cuid())
+  clientId        String
+  pharmacyId      String
+  driverId        String?
+  addressId       String
+  status          OrderStatus @default(CREATED)
+  ordonnanceUrl   String?
+  healthFormData  Json?
+  totalAmount     Float       @default(0)
+  deliveryFee     Float       @default(0)
+  platformFee     Float       @default(0)
+  refusalReason   String?
+  cancelReason    String?
+  deliveredAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  client          Client      @relation(fields: [clientId], references: [id])
+  pharmacy        Pharmacy    @relation(fields: [pharmacyId], references: [id])
+  driver          Driver?     @relation(fields: [driverId], references: [id])
+  address         Address     @relation(fields: [addressId], references: [id])
+  items           OrderItem[]
+  messages        Message[]
+  payment         Payment?
+  review          Review?
+
+  @@index([clientId, status])
+  @@index([pharmacyId, status])
+  @@index([driverId, status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id            String   @id @default(cuid())
+  orderId       String
+  productId     String?
+  label         String
+  quantity      Int      @default(1)
+  unitPrice     Float
+  isOrdonnance  Boolean  @default(false)
+
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product? @relation(fields: [productId], references: [id])
+}
+
+// ─── Chat ───────────────────────────────────────────
+
+model Message {
+  id        String   @id @default(cuid())
+  orderId   String
+  senderId  String
+  content   String
+  imageUrl  String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id])
+
+  @@index([orderId, createdAt])
+}
+
+// ─── Payment ────────────────────────────────────────
+
+model Payment {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  stripePaymentId String   @unique
+  amount          Float
+  platformFee     Float
+  driverPayout    Float
+  pharmacyPayout  Float
+  status          String
+  createdAt       DateTime @default(now())
+
+  order           Order    @relation(fields: [orderId], references: [id])
+}
+
+// ─── Reviews ────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  clientId  String
+  driverId  String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id])
+  client    Client   @relation(fields: [clientId], references: [id])
+  driver    Driver   @relation(fields: [driverId], references: [id])
+
+  @@index([driverId])
+}
+
+// ─── Settings (Admin) ───────────────────────────────
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+// ─── Audit Log ──────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  target    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([createdAt])
+}
