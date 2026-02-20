@@ -1,0 +1,277 @@
+# Phase 3 — Dashboard : Module Pharmacie
+
+> **Durée estimée :** 3-4 semaines
+> **Priorité :** 🔴 Critique — Sans pharmacies, pas de service
+> **Statut :** ⬜ Non commencé
+> **Dépend de :** Phase 1 (Setup) + Phase 2 (OrdersModule, ChatModule)
+> **Application :** `apps/dashboard` (rôle PHARMACY)
+
+---
+
+## 🎯 Objectifs
+
+Développer le module pharmacie du dashboard web. L'application `apps/dashboard` regroupe les rôles Pharmacie et Admin (voir Phase 5) avec un login partagé et un routing par rôle. L'interface doit permettre de gérer les commandes entrantes, valider/refuser les ordonnances, gérer le catalogue de parapharmacie, communiquer avec les clients et suivre l'activité. L'UX doit être simple et rapide : le pharmacien est souvent pressé.
+
+---
+
+## 📋 Tâches détaillées
+
+### 3.1 — Architecture & Layout
+
+- [ ] Dashboard Angular standalone dans `apps/dashboard` (pas Ionic — interface desktop/tablette)
+- [ ] Layout partagé avec le module Admin (sidebar + header + zone principale) :
+  - **Sidebar** : liens dynamiques selon le rôle (PHARMACY ou ADMIN)
+  - **Header** : nom pharmacie/admin, notifications, profil
+  - **Zone principale** : contenu de la page courante
+- [ ] Routing (rôle PHARMACY, lazy-loaded — le code admin n'est jamais chargé) :
+  ```
+  /auth/login                → Connexion (partagé pharmacie + admin)
+  /auth/register             → Inscription pharmacie uniquement
+  /pharmacy/dashboard        → Vue d'ensemble (commandes du jour)
+  /pharmacy/orders           → Liste des commandes
+  /pharmacy/orders/:id       → Détail commande
+  /pharmacy/catalog          → Gestion catalogue produits
+  /pharmacy/catalog/new      → Ajouter un produit
+  /pharmacy/catalog/:id      → Modifier un produit
+  /pharmacy/stats            → Statistiques
+  /pharmacy/settings         → Paramètres pharmacie
+  /pharmacy/chat/:orderId    → Chat client
+  ```
+- [ ] Guard d'authentification (rôle `PHARMACY` + pharmacie validée)
+- [ ] Design responsive (desktop + tablette)
+- [ ] UI avec Tailwind CSS ou Angular Material
+
+---
+
+### 3.2 — Inscription & Onboarding pharmacie
+
+- [ ] **Page Register Pharmacie**
+  - Formulaire multi-étapes :
+    - Étape 1 : Email + mot de passe du responsable
+    - Étape 2 : Infos pharmacie (nom, adresse, SIRET, téléphone)
+    - Étape 3 : Upload documents (licence d'exploitation)
+    - Étape 4 : Horaires d'ouverture (éditeur par jour + option garde)
+  - Géocodage automatique de l'adresse (lat/lng)
+  - Validation SIRET (format + vérification API INSEE si possible)
+  - Message post-inscription : "Votre demande est en cours de vérification par notre équipe"
+
+- [ ] **Page d'attente de validation**
+  - Affichée tant que `isValidated === false`
+  - Message explicatif + contact support
+  - Vérification périodique du statut (polling ou WebSocket)
+
+**API endpoints :**
+```
+POST /auth/register       → { email, password, role: 'PHARMACY', pharmacyData }
+GET  /pharmacies/me       → Profil pharmacie (inclut isValidated)
+PATCH /pharmacies/me      → Mise à jour profil
+POST /upload/document-kyc → Upload licence
+```
+
+---
+
+### 3.3 — Gestion des commandes
+
+C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes rapidement.
+
+- [ ] **Vue d'ensemble / Dashboard Home** (`/dashboard`)
+  - Compteurs en temps réel :
+    - 🔴 Nouvelles commandes en attente
+    - 🟡 Commandes en préparation
+    - 🟢 Commandes prêtes (en attente livreur)
+    - 📦 Commandes livrées aujourd'hui
+  - Liste des commandes du jour, triées par urgence
+  - **Notification sonore** pour chaque nouvelle commande
+  - Actualisation temps réel via Socket.io
+
+- [ ] **Liste des commandes** (`/dashboard/orders`)
+  - Tableau avec colonnes : N° commande, Client, Date/Heure, Type (ordonnance/parapharmacie), Montant, Statut
+  - Filtres : statut, date, type de commande
+  - Recherche par nom client ou numéro de commande
+  - Pagination
+  - Badge coloré pour le statut
+  - Tri par colonne
+
+- [ ] **Détail commande** (`/dashboard/orders/:id`)
+  - **Section ordonnance** (si applicable) :
+    - Affichage de l'ordonnance (image/PDF viewer)
+    - Données du questionnaire de santé du patient
+    - Carte vitale et mutuelle du patient
+    - Bouton "Valider l'ordonnance" / "Refuser l'ordonnance" (avec motif obligatoire)
+    - Possibilité de refuser l'ordonnance seule en gardant les produits OTC
+  - **Section produits** :
+    - Liste des produits commandés (nom, quantité, prix)
+    - Possibilité de modifier le prix (ajustement pharmacien)
+    - Possibilité de marquer un produit "indisponible" → notification client
+  - **Section prix final** :
+    - Sous-total produits
+    - Prix des médicaments sur ordonnance (saisi par le pharmacien)
+    - Total général
+    - Bouton "Confirmer le prix et préparer la commande"
+  - **Section livraison** :
+    - Adresse du client avec distance
+    - Bouton "Colis prêt" → passe au statut `READY` → recherche livreur
+  - **Section chat** :
+    - Chat intégré avec le client (embed du composant chat)
+  - **Timeline** :
+    - Historique des changements de statut avec timestamps
+
+- [ ] **Workflow de traitement d'une commande :**
+  ```
+  PENDING_PHARMACY (notification reçue)
+       ↓
+  Pharmacien examine l'ordonnance + produits
+       ↓
+  ┌─ ACCEPTED (valide) ──── Saisie prix médicaments ──── Préparation colis
+  │                                                            ↓
+  │                                                     READY (colis prêt)
+  │
+  └─ REFUSED (refuse) ──── Motif obligatoire ──── Client notifié
+  ```
+
+**API endpoints :**
+```
+GET    /pharmacies/me/orders?status=x&page=1  → Liste commandes
+GET    /pharmacies/me/orders/:id              → Détail commande
+PATCH  /pharmacies/me/orders/:id/accept       → Accepter la commande
+PATCH  /pharmacies/me/orders/:id/refuse       → { reason } Refuser
+PATCH  /pharmacies/me/orders/:id/set-price    → { items: [{ id, price }] } Prix ordonnance
+PATCH  /pharmacies/me/orders/:id/ready        → Colis prêt
+GET    /pharmacies/me/orders/stats            → Compteurs temps réel
+```
+
+**Points d'attention :**
+- La notification sonore doit être désactivable dans les paramètres
+- L'ordonnance est confidentielle : affichage sécurisé, pas de téléchargement
+- Le refus d'ordonnance doit avoir un motif (traçabilité réglementaire)
+- Le pharmacien peut modifier les prix des médicaments sur ordonnance (car le prix dépend de la pharmacie)
+
+---
+
+### 3.4 — Gestion du catalogue produits
+
+- [ ] **Page Catalogue** (`/dashboard/catalog`)
+  - Tableau des produits : image, nom, catégorie, prix, stock (en stock / rupture)
+  - Filtres par catégorie
+  - Recherche par nom
+  - Actions : modifier, basculer en/hors stock, supprimer
+  - Import en masse (CSV) — optionnel MVP, mais utile
+
+- [ ] **Page Ajouter/Modifier produit** (`/dashboard/catalog/new` & `/dashboard/catalog/:id`)
+  - Formulaire :
+    - Nom du produit
+    - Description
+    - Catégorie (dropdown : Parapharmacie, Hygiène, Bébé, OTC, Beauté, Bien-être, Matériel médical)
+    - Prix TTC
+    - Image du produit (upload)
+    - Statut en stock (toggle)
+  - Validation des champs
+  - Preview de l'image
+
+**API endpoints :**
+```
+GET    /pharmacies/me/products?category=x&page=1  → Liste produits
+POST   /pharmacies/me/products                     → Ajouter un produit
+PATCH  /pharmacies/me/products/:id                 → Modifier
+DELETE /pharmacies/me/products/:id                  → Supprimer
+PATCH  /pharmacies/me/products/:id/toggle-stock     → Basculer stock
+POST   /upload/product-image                        → Upload image
+```
+
+---
+
+### 3.5 — Chat pharmacien ↔ client
+
+- [ ] **Composant Chat** (intégré dans le détail commande + page dédiée)
+  - Liste des messages avec horodatage
+  - Envoi de message texte
+  - Envoi de photo (ex: photo d'un produit alternatif)
+  - Indicateur de messages non lus
+  - Notification quand un nouveau message arrive (badge dans la sidebar)
+  - Temps réel via Socket.io
+
+---
+
+### 3.6 — Statistiques
+
+- [ ] **Page Stats** (`/dashboard/stats`)
+  - Période sélectionnable (jour, semaine, mois)
+  - KPIs :
+    - Nombre de commandes traitées
+    - Chiffre d'affaires généré (produits parapharmacie)
+    - Taux d'acceptation / refus
+    - Temps moyen de traitement (réception → colis prêt)
+    - Note moyenne des clients
+  - Graphiques simples (Chart.js ou Recharts) :
+    - Évolution du nombre de commandes par jour
+    - Répartition par catégorie de produits
+
+**API endpoint :**
+```
+GET /pharmacies/me/stats?period=week → Statistiques agrégées
+```
+
+---
+
+### 3.7 — Paramètres
+
+- [ ] **Page Settings** (`/dashboard/settings`)
+  - Modifier les informations de la pharmacie (nom, adresse, téléphone)
+  - Modifier les horaires d'ouverture
+  - Activer/désactiver le statut "En ligne" (accepte les commandes ou non)
+  - Gérer les notifications (sons, email)
+  - Modifier le mot de passe
+  - Préférences d'affichage
+
+---
+
+### 3.8 — Backend API (endpoints Phase 3)
+
+- [ ] **PharmaciesModule** (extensions)
+  - Profil pharmacie : lecture, mise à jour
+  - Switch statut en ligne / hors ligne
+  - Statistiques agrégées
+
+- [ ] **OrdersModule** (extensions côté pharmacie)
+  - State machine côté serveur :
+    - `accept` : vérifie statut === PENDING_PHARMACY → passe à ACCEPTED
+    - `refuse` : vérifie statut === PENDING_PHARMACY → passe à REFUSED + motif
+    - `set-price` : vérifie statut === ACCEPTED → met à jour les prix
+    - `ready` : vérifie statut === ACCEPTED → passe à READY
+  - Validation stricte des transitions d'état (pas de saut)
+  - Notification au client à chaque changement
+
+- [ ] **ProductsModule** (CRUD complet)
+  - Création, lecture, mise à jour, suppression
+  - Filtrage par catégorie et statut stock
+  - Pagination
+
+- [ ] **WebSocket Gateway** (extensions)
+  - Channel `pharmacy:${pharmacyId}:new-order` → nouvelle commande
+  - Channel `pharmacy:${pharmacyId}:order-update` → changement statut
+  - Notification sonore côté client sur nouveau message
+
+---
+
+## ✅ Critères de validation (Definition of Done)
+
+- [ ] La pharmacie peut s'inscrire et attendre la validation admin
+- [ ] La pharmacie reçoit une notification temps réel pour chaque nouvelle commande
+- [ ] La pharmacie peut visualiser l'ordonnance et le questionnaire de santé
+- [ ] La pharmacie peut accepter ou refuser une commande (avec motif)
+- [ ] La pharmacie peut saisir le prix des médicaments sur ordonnance
+- [ ] La pharmacie peut marquer un colis comme "prêt"
+- [ ] Le catalogue produits est gérable (CRUD complet)
+- [ ] Le chat avec le client fonctionne en temps réel
+- [ ] Les statistiques de base s'affichent correctement
+- [ ] Le dashboard est utilisable sur desktop et tablette
+
+---
+
+## ⚠️ Points d'attention techniques
+
+1. **Notification sonore** — Utiliser l'API Web Audio ou un simple `<audio>` pour jouer un son à chaque nouvelle commande. Doit fonctionner même si l'onglet est en arrière-plan.
+2. **Ordonnance sécurisée** — L'image de l'ordonnance ne doit jamais être téléchargeable. L'afficher via un `<img>` avec une signed URL courte durée (5 min).
+3. **State machine** — Implémenter une vraie state machine côté backend pour les transitions de statut. Empêcher toute transition invalide (ex: DELIVERED → PENDING).
+4. **Performance** — Le tableau des commandes doit rester performant avec pagination côté serveur. Ne pas charger toutes les commandes d'un coup.
+5. **Responsive** — Le pharmacien peut utiliser une tablette derrière le comptoir. Tester sur iPad et tablettes Android.

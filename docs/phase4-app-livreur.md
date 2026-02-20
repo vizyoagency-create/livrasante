@@ -1,0 +1,298 @@
+# Phase 4 — Application Mobile : Module Livreur
+
+> **Durée estimée :** 3-4 semaines
+> **Priorité :** 🔴 Critique — Sans livreurs, pas de livraison
+> **Statut :** ⬜ Non commencé
+> **Dépend de :** Phase 1 (Setup) + Phase 2 (OrdersModule, WebSocketService)
+> **Application :** `apps/mobile` (rôle DRIVER)
+
+---
+
+## 🎯 Objectifs
+
+Développer le module livreur de l'application mobile `apps/mobile` (partagée avec le module Client — voir Phase 2). L'écran d'accueil propose le choix "Je suis client" / "Je suis livreur", puis redirige vers le flux d'auth et l'interface adaptés au rôle. Ce module couvre : inscription avec vérification KYC, réception et acceptation de missions, navigation GPS vers la pharmacie puis vers le client, confirmation de livraison et suivi des gains. L'UX doit être optimisée pour une utilisation en mobilité (une main, conduite).
+
+---
+
+## 📋 Tâches détaillées
+
+### 4.1 — Architecture & navigation
+
+- [ ] Module livreur dans `apps/mobile` (Ionic/Angular/Capacitor, même codebase que le module client)
+- [ ] Routing (rôle DRIVER, lazy-loaded — le code client n'est jamais chargé) :
+  ```
+  /auth/driver/login     → Connexion livreur
+  /auth/driver/register  → Inscription multi-étapes (KYC)
+  /auth/driver/pending   → En attente de validation KYC
+  /driver/home           → Écran principal (toggle dispo + missions)
+  /driver/mission/:id    → Détail mission en cours
+  /driver/mission/:id/navigate → Navigation GPS active
+  /driver/history        → Historique des livraisons
+  /driver/earnings       → Suivi des gains
+  /driver/profile        → Profil & documents
+  ```
+- [ ] Guard : rôle `DRIVER` + `isValidated === true`
+- [ ] Design optimisé gros boutons, peu de texte, utilisable en mouvement
+
+---
+
+### 4.2 — Inscription & KYC (Know Your Customer)
+
+- [ ] **Page Register Livreur** — Formulaire multi-étapes :
+
+  **Étape 1 — Identité**
+  - Email + mot de passe
+  - Prénom + nom
+  - Numéro de téléphone + vérification OTP
+
+  **Étape 2 — Documents**
+  - Upload pièce d'identité (CNI, passeport, permis, titre de séjour)
+    - Photo recto/verso via Capacitor Camera
+  - Upload Kbis de moins de 3 mois (PDF ou photo)
+  - Saisie du RIB/IBAN (pour le paiement des courses)
+
+  **Étape 3 — Véhicule**
+  - Type : Vélo / Scooter / Voiture
+  - Optionnel : photo du véhicule
+
+  **Étape 4 — Confirmation**
+  - Récapitulatif des informations
+  - Acceptation des CGU et de la charte du livreur
+  - Soumission → "Votre dossier est en cours de vérification"
+
+- [ ] **Page Pending** (`/auth/pending`)
+  - Affichée tant que `isValidated === false`
+  - Statut des documents (en attente / validé / refusé)
+  - Si refusé : motif + possibilité de re-soumettre
+  - Polling ou WebSocket pour vérifier le statut
+
+**API endpoints :**
+```
+POST /auth/register         → { role: 'DRIVER', driverData }
+GET  /drivers/me            → Profil + statut validation
+POST /upload/document-kyc   → Upload pièce d'identité
+POST /upload/document-kyc   → Upload Kbis
+PATCH /drivers/me           → Mise à jour profil
+```
+
+---
+
+### 4.3 — Écran principal & Toggle disponibilité
+
+- [ ] **Page Home** (`/home`)
+  - **Toggle "En ligne / Hors ligne"** (gros switch bien visible)
+    - En ligne : le livreur reçoit des missions
+    - Hors ligne : aucune mission reçue
+  - Quand en ligne :
+    - Envoi de la position GPS au serveur toutes les 15 secondes
+    - Affichage d'un indicateur "En attente de mission..."
+    - Statistiques rapides du jour (courses effectuées, gains du jour)
+  - Quand une nouvelle mission arrive :
+    - **Notification push** + **vibration** + **son**
+    - **Modal de mission** avec :
+      - Nom de la pharmacie + distance
+      - Adresse du client + distance totale
+      - Frais estimés pour le livreur
+      - Bouton "Accepter" (gros, vert) / "Refuser" (petit, gris)
+      - Timer : 60 secondes pour répondre (sinon mission renvoyée)
+
+- [ ] **Service DriverLocationService**
+  - Utilise `@capacitor/geolocation` en mode `watchPosition`
+  - Envoie la position via Socket.io toutes les 15 secondes quand en ligne
+  - Envoie la position toutes les 5 secondes pendant une livraison active
+  - Gestion du mode arrière-plan (Capacitor Background Geolocation plugin)
+  - Économie de batterie : réduire la fréquence quand immobile
+
+**API endpoints :**
+```
+PATCH /drivers/me/availability  → { isAvailable: true/false }
+POST  /drivers/me/location      → { lat, lng } (ou via Socket.io)
+```
+
+**WebSocket events :**
+```
+driver:location-update   → { lat, lng }  (livreur → serveur)
+driver:new-mission       → { orderId, pharmacyName, distance, fee }  (serveur → livreur)
+driver:mission-timeout   → { orderId }  (serveur → livreur, timer expiré)
+```
+
+---
+
+### 4.4 — Mission de livraison (flow complet)
+
+- [ ] **Étape 1 — Mission acceptée** (`/mission/:id`)
+  - Récapitulatif : pharmacie (nom, adresse), client (prénom, adresse)
+  - Distance totale estimée
+  - Frais de la course
+  - Bouton "Naviguer vers la pharmacie" → ouvre la navigation
+
+- [ ] **Étape 2 — En route vers la pharmacie** (`/mission/:id/navigate`)
+  - Navigation GPS intégrée :
+    - Option 1 : ouvrir Google Maps / Apple Plans via deep link (plus fiable)
+    - Option 2 : carte intégrée avec itinéraire (Google Directions API)
+  - Bouton "Je suis arrivé à la pharmacie" (gros bouton en bas)
+
+- [ ] **Étape 3 — À la pharmacie**
+  - Instruction : "Récupérez le colis scellé auprès du pharmacien"
+  - Rappel : "Vérifiez que le colis est bien scellé et opaque"
+  - Bouton "Colis récupéré" → statut passe à `PICKED_UP`
+
+- [ ] **Étape 4 — En route vers le client**
+  - Navigation GPS vers l'adresse du client
+  - Position GPS envoyée au serveur toutes les 5 secondes (suivi temps réel)
+  - Bouton "Appeler le client" (si besoin)
+  - Bouton "Contacter le client" (chat)
+
+- [ ] **Étape 5 — Livraison**
+  - Instruction : "Remettez le colis au patient"
+  - Confirmation de livraison :
+    - **Photo de confirmation** (prise via Capacitor Camera) — optionnel
+    - **Ou** signature digitale (canvas tactile)
+    - **Ou** simple confirmation avec bouton "Livré" + code PIN client
+  - Bouton "Confirmer la livraison" → statut passe à `DELIVERED`
+
+- [ ] **Étape 6 — Post-livraison**
+  - Récapitulatif : montant gagné sur cette course
+  - Retour automatique à l'écran principal
+
+**State machine côté livreur :**
+```
+DRIVER_ASSIGNED → (accepté)
+    ↓
+PICKED_UP → (colis récupéré à la pharmacie)
+    ↓
+IN_DELIVERY → (en route vers client, GPS actif)
+    ↓
+DELIVERED → (confirmation de remise)
+```
+
+**API endpoints :**
+```
+PATCH /drivers/me/orders/:id/pickup   → Colis récupéré
+PATCH /drivers/me/orders/:id/deliver  → { confirmationPhotoUrl?, signature? } Livré
+GET   /drivers/me/orders/:id          → Détail mission
+```
+
+---
+
+### 4.5 — Algorithme d'assignation des livreurs (Backend)
+
+- [ ] **Logique d'assignation dans OrdersModule :**
+  1. La commande passe au statut `READY` (pharmacie a préparé le colis)
+  2. Le serveur cherche les livreurs disponibles :
+     - `isAvailable === true`
+     - `isValidated === true`
+     - Dans un rayon de X km de la pharmacie (configurable, défaut 5 km)
+     - Triés par distance (le plus proche d'abord)
+  3. Envoie la mission au livreur le plus proche via Socket.io
+  4. Timer de 60 secondes pour accepter
+  5. Si refus ou timeout → passe au livreur suivant
+  6. Si aucun livreur disponible → notification au client "Recherche de livreur en cours..."
+  7. Retry toutes les 2 minutes pendant 15 minutes
+  8. Si toujours personne → notification client + option d'annulation
+
+**Points d'attention :**
+- Calcul de distance avec la formule Haversine (rapide) ou PostGIS (précis)
+- Éviter d'assigner un livreur déjà en mission (vérifier qu'il n'a pas de commande IN_DELIVERY)
+- Gérer la concurrence (deux commandes simultanées pour le même livreur)
+
+---
+
+### 4.6 — Historique des livraisons
+
+- [ ] **Page History** (`/history`)
+  - Liste des livraisons effectuées, triées par date
+  - Chaque entrée : date, pharmacie → client, montant gagné, durée
+  - Filtres par période (jour, semaine, mois)
+  - Total gagné sur la période sélectionnée
+
+**API endpoint :**
+```
+GET /drivers/me/orders?status=DELIVERED&page=1&limit=20 → Historique
+```
+
+---
+
+### 4.7 — Suivi des gains
+
+- [ ] **Page Earnings** (`/earnings`)
+  - **Gains du jour** : montant + nombre de courses
+  - **Gains de la semaine** : montant + nombre de courses
+  - **Gains du mois** : montant + nombre de courses
+  - Graphique simple : gains par jour sur les 7/30 derniers jours
+  - **Détail des paiements** : liste des virements reçus (via Stripe Connect)
+  - Statut des paiements (en attente, transféré, etc.)
+
+**API endpoints :**
+```
+GET /drivers/me/earnings?period=week     → Gains agrégés
+GET /drivers/me/payouts                  → Historique des virements Stripe
+```
+
+---
+
+### 4.8 — Profil livreur
+
+- [ ] **Page Profile** (`/profile`)
+  - Informations personnelles (lecture seule, modification via support)
+  - Documents uploadés (statut : validé / en attente / expiré)
+  - Possibilité de re-soumettre un document expiré (Kbis > 3 mois)
+  - Type de véhicule (modifiable)
+  - Note moyenne reçue des clients
+  - Bouton déconnexion
+
+---
+
+### 4.9 — Backend API (endpoints Phase 4)
+
+- [ ] **DriversModule**
+  - CRUD profil livreur
+  - Toggle disponibilité
+  - Mise à jour position GPS
+  - Historique commandes
+  - Statistiques gains
+
+- [ ] **OrdersModule** (extensions côté livreur)
+  - Algorithme d'assignation des livreurs
+  - Accepter / refuser une mission
+  - Pickup (colis récupéré)
+  - Deliver (confirmation livraison)
+  - Gestion du timeout (60s)
+
+- [ ] **PaymentsModule** (extensions Stripe Connect)
+  - Création des comptes connectés Stripe pour chaque livreur
+  - Calcul et exécution des payouts (après chaque livraison ou quotidien)
+  - Le livreur reçoit : frais de livraison - commission plateforme
+
+- [ ] **WebSocket Gateway** (extensions)
+  - `driver:location-update` — Position GPS du livreur
+  - `driver:new-mission` — Notification de nouvelle mission
+  - `driver:mission-accepted` — Confirmation d'acceptation
+  - `driver:mission-timeout` — Timer expiré
+  - Broadcast position livreur vers le client (pour le suivi)
+
+---
+
+## ✅ Critères de validation (Definition of Done)
+
+- [ ] Un livreur peut s'inscrire et soumettre ses documents KYC
+- [ ] Le livreur en attente de validation voit le statut de ses documents
+- [ ] Le livreur validé peut se mettre "en ligne" et recevoir des missions
+- [ ] La mission est proposée au livreur le plus proche de la pharmacie
+- [ ] Le livreur peut naviguer vers la pharmacie puis vers le client (GPS)
+- [ ] Le livreur peut confirmer le pickup et la livraison
+- [ ] La position du livreur est transmise en temps réel au client
+- [ ] L'historique des livraisons et les gains sont consultables
+- [ ] L'app fonctionne en arrière-plan (GPS continu pendant une mission)
+- [ ] L'app se build correctement pour Android
+
+---
+
+## ⚠️ Points d'attention techniques
+
+1. **GPS en arrière-plan** — Capacitor Geolocation ne fonctionne pas en arrière-plan nativement. Utiliser `@capacitor-community/background-geolocation` pour maintenir le tracking GPS quand l'app est en arrière-plan. Tester la consommation batterie.
+2. **Navigation** — Préférer l'ouverture de Google Maps / Waze via deep link plutôt qu'une carte intégrée. Plus fiable, pas de coût API, le livreur est habitué à son app GPS.
+3. **Concurrence missions** — Deux commandes READY en même temps pour un même livreur : utiliser un lock Redis pour éviter les doubles assignations.
+4. **Stripe Connect** — Chaque livreur doit avoir un compte Stripe Connect (type Express). L'onboarding Stripe se fait dans un WebView intégré. Les payouts peuvent être quotidiens ou instantanés (avec frais).
+5. **Batterie** — Afficher un avertissement si le niveau de batterie est bas (< 20%) pendant une mission. Le GPS continu consomme beaucoup.
+6. **Mode nuit** — Le livreur travaille potentiellement la nuit. Proposer un thème sombre par défaut.
