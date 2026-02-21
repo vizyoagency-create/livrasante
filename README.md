@@ -151,6 +151,25 @@ npx prisma studio
 npx prisma migrate reset
 ```
 
+## CI/CD
+
+Le pipeline GitHub Actions (`.github/workflows/ci.yml`) exécute 4 jobs en parallèle sur chaque push/PR :
+
+1. **Lint** — ESLint sur les projets affectés
+2. **Type-check** — Vérification TypeScript (`tsc --noEmit`)
+3. **Tests** — Tests unitaires Vitest
+4. **Build** — Build de production des apps affectées
+
+### Secrets GitHub à configurer
+
+| Secret | Description | Requis |
+|--------|-------------|--------|
+| `NX_CLOUD_ACCESS_TOKEN` | Token Nx Cloud (cache distant) | Optionnel |
+| `DATABASE_URL` | URL PostgreSQL (pour les tests E2E futurs) | Futur |
+| `VIZYO_AUTH_URL` | URL Vizyo Auth | Futur |
+| `VIZYO_AUTH_APP_ID` | App ID Vizyo Auth | Futur |
+| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth | Futur |
+
 ## Build Docker (API)
 
 ```bash
