@@ -63,16 +63,12 @@ Mettre en place l'ensemble de l'infrastructure technique du projet : monorepo, b
 # Database
 DATABASE_URL=postgresql://user:pass@localhost:5432/livrasante
 
-# JWT
-JWT_SECRET=xxx
-JWT_EXPIRES_IN=7d
-JWT_REFRESH_SECRET=xxx
-JWT_REFRESH_EXPIRES_IN=30d
-
-# SMS / OTP
-TWILIO_ACCOUNT_SID=xxx
-TWILIO_AUTH_TOKEN=xxx
-TWILIO_PHONE_NUMBER=+33xxx
+# Vizyo Auth (Authentification déléguée)
+VIZYO_AUTH_URL=https://api.auth.vizyoagency.com
+VIZYO_AUTH_APP_ID=xxx
+VIZYO_AUTH_APP_SECRET=xxx
+VIZYO_AUTH_HMAC_ENABLED=false
+VIZYO_AUTH_APP_INTERNAL_ID=
 
 # Storage (S3 compatible)
 S3_ENDPOINT=http://localhost:9000
@@ -149,12 +145,14 @@ enum VehicleType {
 
 model User {
   id            String    @id @default(cuid())
+  vizgoAuthId   String    @unique    // Lien vers Vizyo Auth (ID externe)
   email         String    @unique
+  displayName   String
   phone         String?   @unique
-  passwordHash  String
   role          UserRole
   isVerified    Boolean   @default(false)
   isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -162,20 +160,9 @@ model User {
   pharmacy      Pharmacy?
   driver        Driver?
   messages      Message[]
-  refreshTokens RefreshToken[]
 }
 
-model RefreshToken {
-  id        String   @id @default(cuid())
-  userId    String
-  token     String   @unique
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([expiresAt])
-}
+// Note : pas de RefreshToken — les tokens sont gérés par Vizyo Auth
 
 // ─── Client ─────────────────────────────────────────
 
@@ -377,29 +364,65 @@ model Review {
 
 ---
 
-### 1.4 — Système d'authentification
+### 1.4 — Système d'authentification (Vizyo Auth)
 
-- [ ] Implémenter le module `AuthModule` :
-  - `POST /auth/register` — Inscription (email + phone + mot de passe + rôle)
-  - `POST /auth/login` — Connexion (email + mot de passe → JWT + refresh token)
-  - `POST /auth/refresh` — Renouvellement du token
-  - `POST /auth/send-otp` — Envoi du code OTP par SMS (Twilio)
-  - `POST /auth/verify-otp` — Vérification OTP (validation du numéro)
-  - `POST /auth/forgot-password` — Envoi lien de réinitialisation
-  - `POST /auth/reset-password` — Réinitialisation du mot de passe
-  - `POST /auth/logout` — Révocation du refresh token
-- [ ] Implémenter les Guards :
-  - `JwtAuthGuard` — Vérifie le JWT sur les routes protégées
-  - `RolesGuard` — Vérifie le rôle (`@Roles('CLIENT', 'ADMIN')`)
+> **Authentification déléguée à [Vizyo Auth](https://api.auth.vizyoagency.com)** — service externe fourni par VIZYO Agency.
+> L'API ne gère ni les mots de passe ni les tokens JWT directement. Tout est délégué à Vizyo Auth via son API REST.
+
+**Architecture :**
+- `VizgoAuthModule` (Global) — Service HTTP qui communique avec l'API Vizyo Auth (register, login, refresh, logout, getMe, gestion utilisateurs)
+- `AuthModule` — Couche métier qui orchestre Vizyo Auth + synchronisation avec la base locale
+- Validation des tokens via `passport-custom` (appel `GET /v1/auth/me` sur Vizyo Auth, car le secret JWT n'est pas accessible)
+
+**Backend — Tâches :**
+
+- [ ] Créer le module `VizgoAuthModule` (Global) :
+  - Service HTTP wrapper vers `VIZYO_AUTH_URL`
+  - Headers : `X-App-Id`, `Authorization: Bearer`, signature HMAC optionnelle (`X-App-Signature` + `X-App-Timestamp`)
+  - Méthodes : `register`, `login`, `refresh`, `logout`, `getMe`, `deleteUser`, gestion utilisateurs admin
+  - Gestion d'erreurs avec transformation en HttpException NestJS
+- [ ] Créer/mettre à jour le module `AuthModule` :
+  - `POST /auth/register` — Inscription via Vizyo Auth + création utilisateur local (avec rôle)
+  - `POST /auth/login` — Connexion via Vizyo Auth → retourne `{ accessToken, refreshToken, expiresIn }`
+  - `POST /auth/refresh` — Renouvellement via Vizyo Auth
+  - `POST /auth/logout` — Révocation du refresh token via Vizyo Auth
+  - `GET /auth/me` — Profil fusionné (données Vizyo Auth + données locales : rôle, statut, téléphone, etc.)
+- [ ] Implémenter la stratégie JWT (`passport-custom`) :
+  - Extraire le Bearer token du header `Authorization`
+  - Valider en appelant `VizgoAuthService.getMe(token)`
+  - Chercher l'utilisateur local par `vizgoAuthId`
+  - Retourner `JwtPayload { sub: localUserId, vizgoAuthId, email, role }`
+- [ ] Implémenter le Guard `JwtAuthGuard` :
+  - Étend `AuthGuard('jwt')` de Passport
+  - Vérifie le décorateur `@Public()` pour ignorer l'auth
 - [ ] Implémenter les Decorators :
-  - `@CurrentUser()` — Récupère l'utilisateur depuis le JWT
-  - `@Roles(...roles)` — Définit les rôles autorisés
-  - `@Public()` — Marque une route comme publique
-- [ ] Hasher les mots de passe avec `bcrypt` (salt rounds: 12)
-- [ ] Gérer la rotation des refresh tokens
+  - `@CurrentUser()` — Récupère l'utilisateur depuis `req.user` (`JwtPayload`)
+  - `@CurrentUser('id')` — Alias pour `sub` (ID local)
+  - `@Public()` — Marque une route comme publique (pas d'auth requise)
+- [ ] Créer le `VizgoAuthExceptionFilter` :
+  - Codes d'erreur : `TOKEN_EXPIRED`, `TOKEN_INVALID`, `INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`, `USER_NOT_FOUND`, `VIZYO_AUTH_UNAVAILABLE`
+  - Messages user-friendly en français
 - [ ] Rate limiting sur `/auth/*` (5 tentatives / minute)
 
-**Le JWT contient :** `{ sub: userId, role: UserRole, email: string }`
+**Schéma Prisma — Changements :**
+- Champ `vizgoAuthId` (String, @unique) ajouté au modèle `User` — lien vers Vizyo Auth
+- Champ `passwordHash` supprimé — les mots de passe sont gérés par Vizyo Auth
+- Modèle `RefreshToken` supprimé — les tokens sont gérés par Vizyo Auth
+
+**Variables d'environnement Vizyo Auth :**
+```env
+VIZYO_AUTH_URL=https://api.auth.vizyoagency.com
+VIZYO_AUTH_APP_ID=your_app_id_here
+VIZYO_AUTH_APP_SECRET=your_app_secret_here
+VIZYO_AUTH_HMAC_ENABLED=false
+VIZYO_AUTH_APP_INTERNAL_ID=        # Optionnel : pour la gestion admin des utilisateurs
+```
+
+**Frontend (apps/dashboard + apps/mobile) :**
+- `AuthService` : état d'auth via Signals + BehaviorSubject, stockage tokens localStorage, redirection par rôle
+- `authInterceptor` : injection automatique du Bearer token, refresh auto sur 401 `TOKEN_EXPIRED`, file d'attente des requêtes pendant le refresh
+- `authGuard` : protection des routes, sauvegarde URL demandée pour redirection post-login
+- `StorageService` : wrapper localStorage pour tokens et données utilisateur
 
 ---
 
@@ -476,8 +499,9 @@ model Review {
 - [ ] `docker-compose up` → PostgreSQL, Redis, MinIO démarrent
 - [ ] `npx prisma migrate dev` → Les tables sont créées
 - [ ] `npx prisma db seed` → Les données de test sont insérées
-- [ ] `POST /auth/register` → Crée un utilisateur
-- [ ] `POST /auth/login` → Retourne un JWT valide
+- [ ] `POST /auth/register` → Crée un utilisateur via Vizyo Auth + utilisateur local
+- [ ] `POST /auth/login` → Retourne des tokens Vizyo Auth (accessToken + refreshToken)
+- [ ] `GET /auth/me` → Retourne le profil fusionné (Vizyo Auth + données locales)
 - [ ] `POST /upload/ordonnance` → Upload un fichier avec succès
 - [ ] Swagger UI accessible sur `http://localhost:3000/api/docs`
 - [ ] Le CI GitHub Actions passe au vert

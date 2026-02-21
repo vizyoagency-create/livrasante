@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app/app.module';
+import { VizgoAuthExceptionFilter } from './common/filters/vizyo-auth-exception.filter';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
@@ -26,6 +27,9 @@ async function bootstrap(): Promise<void> {
     type: VersioningType.URI,
     defaultVersion: '1',
   });
+
+  // Filter global pour les erreurs Vizyo Auth
+  app.useGlobalFilters(new VizgoAuthExceptionFilter());
 
   // Validation globale avec class-validator
   app.useGlobalPipes(

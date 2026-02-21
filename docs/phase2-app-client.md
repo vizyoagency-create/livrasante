@@ -34,50 +34,42 @@ Développer le module client de l'application mobile : inscription, commande ave
   /client/chat/:orderId → Chat avec pharmacien/livreur
   ```
 - [ ] Configurer les guards de navigation :
-  - `AuthGuard` — Redirige vers `/auth/login` si non connecté
-  - `VerifiedGuard` — Redirige vers `/auth/verify-otp` si téléphone non vérifié
-- [ ] Créer le service `AuthService` (gestion JWT, refresh, état utilisateur)
-- [ ] Créer le service `ApiService` (HTTP client avec interceptors JWT)
-- [ ] Configurer l'interceptor HTTP pour le refresh automatique du token
-- [ ] Configurer le stockage sécurisé du token (`@capacitor/preferences` ou `Ionic Storage`)
+  - `authGuard` — Redirige vers `/auth/login` si non connecté (vérifie `AuthService.isLoggedIn()`)
+- [ ] Créer le service `AuthService` (Vizyo Auth : login, register, refresh, logout, getMe, état via Signals + BehaviorSubject)
+- [ ] Créer le service `ApiService` (HTTP client vers l'API backend)
+- [ ] Créer le service `StorageService` (wrapper localStorage : tokens, user, remember email)
+- [ ] Configurer l'`authInterceptor` HTTP :
+  - Injection automatique du Bearer token
+  - Refresh auto sur 401 `TOKEN_EXPIRED`
+  - File d'attente des requêtes pendant le refresh
+  - Déconnexion sur `TOKEN_INVALID`
 
 ---
 
-### 2.2 — Authentification & Inscription
+### 2.2 — Authentification & Inscription (via Vizyo Auth)
+
+> L'authentification est déléguée à **Vizyo Auth**. Le frontend communique avec l'API backend qui relaie vers Vizyo Auth.
 
 - [ ] **Page Login** (`/auth/login`)
   - Formulaire email + mot de passe
-  - Lien "Mot de passe oublié"
-  - Lien "Créer un compte"
+  - Toggle "Se souvenir de moi" (sauvegarde email dans localStorage)
   - Bouton de connexion avec loading state
-  - Gestion des erreurs (identifiants invalides, compte bloqué)
+  - Gestion des erreurs par code Vizyo Auth (`INVALID_CREDENTIALS`, `VIZYO_AUTH_UNAVAILABLE`, compte suspendu)
+  - Lien "Créer un compte"
 
 - [ ] **Page Register** (`/auth/register`)
-  - Formulaire multi-étapes :
-    - Étape 1 : Email + mot de passe (avec confirmation)
-    - Étape 2 : Prénom + nom + numéro de téléphone
-    - Étape 3 : Envoi et vérification OTP SMS
+  - Formulaire : displayName, email, mot de passe (+ confirmation), prénom, nom, téléphone
   - Validation en temps réel (reactive forms)
-  - Règles de mot de passe (min 8 chars, 1 majuscule, 1 chiffre)
-
-- [ ] **Page Verify OTP** (`/auth/verify-otp`)
-  - Input 6 chiffres avec auto-focus entre les champs
-  - Timer de renvoi OTP (60 secondes)
-  - Bouton "Renvoyer le code"
-
-- [ ] **Page Forgot Password** (`/auth/forgot-password`)
-  - Formulaire email → envoi lien de réinitialisation
-  - Page de réinitialisation (nouveau mot de passe)
+  - Règles de mot de passe (min 8 chars)
+  - Après inscription : écran de succès, redirection vers login
 
 **API endpoints utilisés :**
 ```
-POST /auth/register     → { email, password, firstName, lastName, phone }
-POST /auth/login        → { email, password } → { accessToken, refreshToken }
-POST /auth/send-otp     → { phone }
-POST /auth/verify-otp   → { phone, code }
-POST /auth/refresh      → { refreshToken } → { accessToken, refreshToken }
-POST /auth/forgot-password → { email }
-POST /auth/reset-password  → { token, newPassword }
+POST /auth/register → { email, password, displayName, firstName?, lastName?, phone? }
+POST /auth/login    → { email, password } → { accessToken, refreshToken, expiresIn }
+POST /auth/refresh  → { refreshToken } → { accessToken, refreshToken, expiresIn }
+POST /auth/logout   → { refreshToken }
+GET  /auth/me       → VizgoAuthUser + données locales (rôle, statut, etc.)
 ```
 
 ---

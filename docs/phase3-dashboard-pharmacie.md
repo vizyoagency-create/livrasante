@@ -43,11 +43,13 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 
 ---
 
-### 3.2 — Inscription & Onboarding pharmacie
+### 3.2 — Inscription & Onboarding pharmacie (via Vizyo Auth)
+
+> L'inscription utilise **Vizyo Auth** pour la gestion des credentials. Les données pharmacie sont stockées localement.
 
 - [ ] **Page Register Pharmacie**
   - Formulaire multi-étapes :
-    - Étape 1 : Email + mot de passe du responsable
+    - Étape 1 : Email + mot de passe + displayName (via Vizyo Auth)
     - Étape 2 : Infos pharmacie (nom, adresse, SIRET, téléphone)
     - Étape 3 : Upload documents (licence d'exploitation)
     - Étape 4 : Horaires d'ouverture (éditeur par jour + option garde)
@@ -62,7 +64,9 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 
 **API endpoints :**
 ```
-POST /auth/register       → { email, password, role: 'PHARMACY', pharmacyData }
+POST /auth/register       → { email, password, displayName, role: 'PHARMACY', pharmacyData }
+POST /auth/login          → { email, password } → { accessToken, refreshToken, expiresIn }
+GET  /auth/me             → Profil fusionné (Vizyo Auth + données locales + pharmacie)
 GET  /pharmacies/me       → Profil pharmacie (inclut isValidated)
 PATCH /pharmacies/me      → Mise à jour profil
 POST /upload/document-kyc → Upload licence

@@ -1,18 +1,12 @@
 import { PrismaClient, UserRole, VehicleType } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
-import * as crypto from 'crypto';
 
 const pool = new pg.Pool({
   connectionString: process.env['DATABASE_URL'],
 });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
-
-// Simple hash for dev seeds (NOT for production)
-function hashPassword(password: string): string {
-  return crypto.createHash('sha256').update(password).digest('hex');
-}
 
 async function main() {
   console.log('🌱 Seeding database...');
@@ -30,15 +24,16 @@ async function main() {
   await prisma.driver.deleteMany();
   await prisma.pharmacy.deleteMany();
   await prisma.client.deleteMany();
-  await prisma.refreshToken.deleteMany();
   await prisma.user.deleteMany();
 
   // ─── Admin ─────────────────────────────────────
+  // vizgoAuthId = identifiant fictif pour le dev (sera remplacé par les vrais IDs Vizyo Auth)
   const admin = await prisma.user.create({
     data: {
+      vizgoAuthId: 'vizyo_dev_admin_001',
       email: 'admin@livrasante.fr',
+      displayName: 'Admin LivraSanté',
       phone: '+33600000001',
-      passwordHash: hashPassword('Admin123!'),
       role: UserRole.ADMIN,
       isVerified: true,
     },
@@ -48,9 +43,10 @@ async function main() {
   // ─── Client ────────────────────────────────────
   const clientUser = await prisma.user.create({
     data: {
+      vizgoAuthId: 'vizyo_dev_client_001',
       email: 'client@test.fr',
+      displayName: 'Marie Dupont',
       phone: '+33600000002',
-      passwordHash: hashPassword('Client123!'),
       role: UserRole.CLIENT,
       isVerified: true,
     },
@@ -81,9 +77,10 @@ async function main() {
   // ─── Pharmacy ──────────────────────────────────
   const pharmacyUser = await prisma.user.create({
     data: {
+      vizgoAuthId: 'vizyo_dev_pharma_001',
       email: 'pharma@test.fr',
+      displayName: 'Pharmacie du Centre',
       phone: '+33600000003',
-      passwordHash: hashPassword('Pharma123!'),
       role: UserRole.PHARMACY,
       isVerified: true,
     },
@@ -163,9 +160,10 @@ async function main() {
   // ─── Driver ────────────────────────────────────
   const driverUser = await prisma.user.create({
     data: {
+      vizgoAuthId: 'vizyo_dev_driver_001',
       email: 'livreur@test.fr',
+      displayName: 'Karim Benali',
       phone: '+33600000004',
-      passwordHash: hashPassword('Driver123!'),
       role: UserRole.DRIVER,
       isVerified: true,
     },
@@ -230,7 +228,7 @@ async function main() {
   console.log('  ✅ Paramètres globaux créés');
 
   console.log('\n🎉 Seed terminé avec succès !');
-  console.log('\n📋 Comptes de test :');
+  console.log('\n📋 Comptes de test (mots de passe gérés par Vizyo Auth) :');
   console.log('  Admin:     admin@livrasante.fr / Admin123!');
   console.log('  Client:    client@test.fr / Client123!');
   console.log('  Pharmacie: pharma@test.fr / Pharma123!');

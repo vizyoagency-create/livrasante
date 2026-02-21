@@ -7,7 +7,9 @@ import { LoggerModule } from 'nestjs-pino';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma';
+import { VizgoAuthModule } from './vizyo-auth';
 import { AuthModule } from './auth/auth.module';
+import { JwtAuthGuard } from './auth/guards';
 import { UsersModule } from './users/users.module';
 import { PharmaciesModule } from './pharmacies/pharmacies.module';
 import { DriversModule } from './drivers/drivers.module';
@@ -49,8 +51,11 @@ import { AdminModule } from './admin/admin.module';
     // Base de données
     PrismaModule,
 
-    // Modules métier
+    // Authentification Vizyo Auth (Global)
+    VizgoAuthModule,
     AuthModule,
+
+    // Modules métier
     UsersModule,
     PharmaciesModule,
     DriversModule,
@@ -68,6 +73,11 @@ import { AdminModule } from './admin/admin.module';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    // Auth guard appliqué globalement — toutes les routes sont protégées sauf @Public()
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
     },
   ],
 })

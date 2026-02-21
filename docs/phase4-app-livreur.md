@@ -36,14 +36,15 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
 
 ---
 
-### 4.2 — Inscription & KYC (Know Your Customer)
+### 4.2 — Inscription & KYC (Know Your Customer) (via Vizyo Auth)
+
+> L'inscription utilise **Vizyo Auth** pour la gestion des credentials. Les données KYC sont stockées localement.
 
 - [ ] **Page Register Livreur** — Formulaire multi-étapes :
 
-  **Étape 1 — Identité**
-  - Email + mot de passe
-  - Prénom + nom
-  - Numéro de téléphone + vérification OTP
+  **Étape 1 — Identité (Vizyo Auth)**
+  - Email + mot de passe + displayName (envoyés à Vizyo Auth)
+  - Prénom + nom + téléphone (stockés localement)
 
   **Étape 2 — Documents**
   - Upload pièce d'identité (CNI, passeport, permis, titre de séjour)
@@ -68,7 +69,9 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
 
 **API endpoints :**
 ```
-POST /auth/register         → { role: 'DRIVER', driverData }
+POST /auth/register         → { email, password, displayName, role: 'DRIVER', driverData }
+POST /auth/login            → { email, password } → { accessToken, refreshToken, expiresIn }
+GET  /auth/me               → Profil fusionné (Vizyo Auth + données locales + driver)
 GET  /drivers/me            → Profil + statut validation
 POST /upload/document-kyc   → Upload pièce d'identité
 POST /upload/document-kyc   → Upload Kbis
