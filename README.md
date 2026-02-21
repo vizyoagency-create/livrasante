@@ -1,284 +1,175 @@
-# Nx Angular Repository
+# LivraSanté
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Plateforme de livraison de produits de santé (pharmacie) avec commande en ligne, gestion des ordonnances et suivi en temps réel.
 
-✨ A repository showcasing key [Nx](https://nx.dev) features for Angular monorepos ✨
-## Finish your Nx platform setup
+## Architecture
 
-🚀 [Finish setting up your workspace](https://cloud.nx.app/connect/D4PbBxEQ1V) to get faster builds with remote caching, distributed task execution, and self-healing CI. [Learn more about Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud).
-## 📦 Project Overview
+Monorepo [Nx](https://nx.dev) avec 3 applications et 4 librairies partagées :
 
-This repository demonstrates a production-ready Angular monorepo with:
+```
+apps/
+  api/           NestJS 11 — Backend REST + WebSocket
+  dashboard/     Angular 21 — Interface Pharmacie + Admin
+  mobile/        Angular 21 + Ionic + Capacitor — App Client + Livreur
+libs/
+  shared/models/      Interfaces TypeScript
+  shared/utils/       Fonctions utilitaires
+  shared/constants/   Enums et constantes
+  ui/                 Composants Angular partagés
+```
 
-- **2 Applications**
+## Stack technique
 
-  - `shop` - Angular e-commerce application with product listings and detail views
-  - `api` - Backend API with Docker support serving product data
+| Couche | Technologie |
+|--------|-------------|
+| Backend | NestJS 11, Prisma 7, PostgreSQL 16 |
+| Auth | Vizyo Auth (externe) |
+| Frontend web | Angular 21 (standalone components) |
+| Frontend mobile | Angular 21 + Ionic 8 + Capacitor 6 |
+| Stockage fichiers | S3 compatible (MinIO en dev) |
+| Cache / Queue | Redis 7 |
+| Temps réel | Socket.io |
+| Monorepo | Nx 22 |
 
-- **6 Libraries**
+## Prérequis
 
-  - `@org/feature-products` - Product listing feature (Angular)
-  - `@org/feature-product-detail` - Product detail feature (Angular)
-  - `@org/data` - Data access layer for shop features
-  - `@org/shared-ui` - Shared UI components
-  - `@org/models` - Shared data models
-  - `@org/products` - API product service library
+- **Node.js** 22+
+- **Docker Desktop** (pour PostgreSQL, Redis, MinIO)
+- **npm** (inclus avec Node.js)
 
-- **E2E Testing**
-  - `shop-e2e` - Playwright tests for the shop application
-
-## 🚀 Quick Start
+## Installation rapide
 
 ```bash
-# Clone the repository
-git clone <your-fork-url>
-cd <your-repository-name>
+# 1. Cloner le projet
+git clone <url-du-repo>
+cd livrasante
 
-# Install dependencies
-# (Note: You may need --legacy-peer-deps)
-npm install
+# 2. Lancer le setup automatique
+bash scripts/setup.sh
+```
 
-# Serve the Angular shop application (this will simultaneously serve the API backend)
-npx nx serve shop
+Le script `setup.sh` effectue :
+1. Vérification des prérequis (Node.js, Docker)
+2. Copie de `.env.example` vers `.env` si nécessaire
+3. Installation des dépendances (`npm ci`)
+4. Démarrage des services Docker (PostgreSQL, Redis, MinIO)
+5. Migration de la base de données
+6. Insertion des données de test (seed)
 
-# ...or you can serve the API separately
+## Installation manuelle
+
+```bash
+# Installer les dépendances
+npm ci
+
+# Copier le fichier d'environnement
+cp .env.example .env
+
+# Démarrer les services Docker
+docker compose up -d
+
+# Générer le client Prisma
+npx prisma generate
+
+# Appliquer les migrations
+npx prisma migrate deploy
+
+# Insérer les données de test
+npx prisma db seed
+```
+
+## Lancer les applications
+
+```bash
+# API (port 3000)
 npx nx serve api
 
-# Build all projects
+# Dashboard Pharmacie + Admin (port 4200)
+npx nx serve dashboard
+
+# App mobile Client + Livreur (port 4201)
+npx nx serve mobile
+```
+
+## Services Docker
+
+| Service | Port | Accès |
+|---------|------|-------|
+| PostgreSQL | 5433 | `localhost:5433` |
+| Redis | 6379 | `localhost:6379` |
+| MinIO API | 9000 | `localhost:9000` |
+| MinIO Console | 9001 | `localhost:9001` (minioadmin / minioadmin) |
+
+> **Note :** PostgreSQL utilise le port **5433** pour éviter un conflit avec une instance PostgreSQL native sur le port 5432.
+
+## Comptes de test
+
+| Role | Email | Mot de passe |
+|------|-------|--------------|
+| Admin | admin@livrasante.fr | Admin123! |
+| Client | client@test.fr | Client123! |
+| Pharmacie | pharma@test.fr | Pharma123! |
+| Livreur | livreur@test.fr | Driver123! |
+
+## API Documentation
+
+Swagger UI disponible sur : **http://localhost:3000/api/docs**
+
+## Variables d'environnement
+
+Voir `.env.example` pour la liste complète. Variables principales :
+
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | URL de connexion PostgreSQL |
+| `VIZYO_AUTH_URL` | URL de l'API Vizyo Auth |
+| `VIZYO_AUTH_APP_ID` | ID de l'application Vizyo Auth |
+| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth |
+| `S3_ENDPOINT` | Endpoint S3/MinIO |
+| `S3_ACCESS_KEY` | Clé d'accès S3 |
+| `S3_SECRET_KEY` | Clé secrète S3 |
+
+## Commandes utiles
+
+```bash
+# Build de toutes les applications
 npx nx run-many -t build
 
-# Run tests
-npx nx run-many -t test
-
-# Lint all projects
+# Lint
 npx nx run-many -t lint
 
-# Run e2e tests
-npx nx e2e shop-e2e
-
-# Run tasks in parallel
-
-npx nx run-many -t lint test build e2e --parallel=3
-
-# Visualize the project graph
-npx nx graph
-```
-
-## ⭐ Featured Nx Capabilities
-
-This repository showcases several powerful Nx features:
-
-### 1. 🔒 Module Boundaries
-
-Enforces architectural constraints using tags. Each project has specific dependencies it can use:
-
-- `scope:shared` - Can be used by all projects
-- `scope:shop` - Shop-specific libraries
-- `scope:api` - API-specific libraries
-- `type:feature` - Feature libraries
-- `type:data` - Data access libraries
-- `type:ui` - UI component libraries
-
-**Try it out:**
-
-```bash
-# See the current project graph and boundaries
-npx nx graph
-
-# View a specific project's details
-npx nx show project shop --web
-```
-
-[Learn more about module boundaries →](https://nx.dev/features/enforce-module-boundaries)
-
-### 2. 🐳 Docker Integration
-
-The API project includes Docker support with automated targets and release management:
-
-```bash
-# Build Docker image
-npx nx docker:build api
-
-# Run Docker container
-npx nx docker:run api
-
-# Release with automatic Docker image versioning
-npx nx release
-```
-
-**Nx Release for Docker:** The repository is configured to use Nx Release for managing Docker image versioning and publishing. When running `nx release`, Docker images for the API project are automatically versioned and published based on the release configuration in `nx.json`. This integrates seamlessly with semantic versioning and changelog generation.
-
-[Learn more about Docker integration →](https://nx.dev/recipes/nx-release/release-docker-images)
-
-### 3. 🎭 Playwright E2E Testing
-
-End-to-end testing with Playwright is pre-configured:
-
-```bash
-# Run e2e tests
-npx nx e2e shop-e2e
-
-# Run e2e tests in CI mode
-npx nx e2e-ci shop-e2e
-```
-
-[Learn more about E2E testing →](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
-
-### 4. ⚡ Vitest for Unit Testing
-
-Fast unit testing with Vite for Angular libraries:
-
-```bash
-# Test a specific library
-npx nx test data
-
-# Test all projects
+# Tests
 npx nx run-many -t test
+
+# Graphe de dépendances Nx
+npx nx graph
+
+# Prisma Studio (interface visuelle pour la BDD)
+npx prisma studio
+
+# Reset complet de la base
+npx prisma migrate reset
 ```
 
-[Learn more about Vite testing →](https://nx.dev/recipes/vite)
-
-### 5. 🔧 Self-Healing CI
-
-The CI pipeline includes `nx fix-ci` which automatically identifies and suggests fixes for common issues:
+## Build Docker (API)
 
 ```bash
-# In CI, this command provides automated fixes
-npx nx fix-ci
+# Build de l'image Docker
+docker build -f Dockerfile.api -t livrasante-api .
+
+# Lancer le conteneur
+docker run -p 3000:3000 --env-file .env livrasante-api
 ```
 
-This feature helps maintain a healthy CI pipeline by automatically detecting and suggesting solutions for:
+## Structure de la base de données
 
-- Missing dependencies
-- Incorrect task configurations
-- Cache invalidation issues
-- Common build failures
+Voir `prisma/schema.prisma` pour le schéma complet. Modèles principaux :
 
-[Learn more about self-healing CI →](https://nx.dev/ci/features/self-healing-ci)
-
-## 📁 Project Structure
-
-```
-├── apps/
-│   ├── shop/           [scope:shop]    - Angular e-commerce app
-│   ├── shop-e2e/                       - E2E tests for shop
-│   └── api/            [scope:api]     - Backend API with Docker
-├── libs/
-│   ├── shop/
-│   │   ├── feature-products/        [scope:shop,type:feature] - Product listing
-│   │   ├── feature-product-detail/  [scope:shop,type:feature] - Product details
-│   │   ├── data/                    [scope:shop,type:data]    - Data access
-│   │   └── shared-ui/               [scope:shop,type:ui]      - UI components
-│   ├── api/
-│   │   └── products/    [scope:api]    - Product service
-│   └── shared/
-│       └── models/      [scope:shared,type:data] - Shared models
-├── nx.json             - Nx configuration
-├── tsconfig.json       - TypeScript configuration
-└── eslint.config.mjs   - ESLint with module boundary rules
-```
-
-## 🏷️ Understanding Tags
-
-This repository uses tags to enforce module boundaries:
-
-| Project            | Tags                         | Can Import From              |
-| ------------------ | ---------------------------- | ---------------------------- |
-| `shop`             | `scope:shop`                 | `scope:shop`, `scope:shared` |
-| `api`              | `scope:api`                  | `scope:api`, `scope:shared`  |
-| `feature-products` | `scope:shop`, `type:feature` | `scope:shop`, `scope:shared` |
-| `data`             | `scope:shop`, `type:data`    | `scope:shared`               |
-| `models`           | `scope:shared`, `type:data`  | Nothing (base library)       |
-
-## 📚 Useful Commands
-
-```bash
-# Project exploration
-npx nx graph                                    # Interactive dependency graph
-npx nx list                                     # List installed plugins
-npx nx show project shop --web                 # View project details
-
-# Development
-npx nx serve shop                              # Serve Angular app
-npx nx serve api                               # Serve backend API
-npx nx build shop                              # Build Angular app
-npx nx test data                               # Test a specific library
-npx nx lint feature-products                   # Lint a specific library
-
-# Running multiple tasks
-npx nx run-many -t build                       # Build all projects
-npx nx run-many -t test --parallel=3          # Test in parallel
-npx nx run-many -t lint test build            # Run multiple targets
-
-# Affected commands (great for CI)
-npx nx affected -t build                       # Build only affected projects
-npx nx affected -t test                        # Test only affected projects
-
-# Docker operations
-npx nx docker:build api                        # Build Docker image
-npx nx docker:run api                          # Run Docker container
-```
-
-## 🎯 Adding New Features
-
-### Generate a new Angular application:
-
-```bash
-npx nx g @nx/angular:app my-app
-```
-
-### Generate a new Angular library:
-
-```bash
-npx nx g @nx/angular:lib my-lib
-```
-
-### Generate a new Angular component:
-
-```bash
-npx nx g @nx/angular:component my-component --project=my-lib
-```
-
-### Generate a new API library:
-
-```bash
-npx nx g @nx/node:lib my-api-lib
-```
-
-You can use `npx nx list` to see all available plugins and `npx nx list <plugin-name>` to see all generators for a specific plugin.
-
-## Nx Cloud
-
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev)
-- [Angular Monorepo Tutorial](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial)
-- [Module Boundaries](https://nx.dev/features/enforce-module-boundaries)
-- [Docker Integration](https://nx.dev/recipes/nx-release/release-docker-images)
-- [Playwright Testing](https://nx.dev/technologies/test-tools/playwright/introduction#e2e-testing)
-- [Vite with Angular](https://nx.dev/recipes/vite)
-- [Nx Cloud](https://nx.dev/ci/intro/why-nx-cloud)
-- [Releasing Packages](https://nx.dev/features/manage-releases)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+- **User** — Utilisateurs (tous rôles), liés à Vizyo Auth via `vizgoAuthId`
+- **Client** — Profil client (adresses, documents santé)
+- **Pharmacy** — Profil pharmacie (SIRET, catalogue, horaires)
+- **Driver** — Profil livreur (KYC, véhicule, disponibilité)
+- **Order** — Commandes (state machine avec 9 statuts)
+- **Product** — Catalogue produits par pharmacie
+- **Message** — Chat en temps réel par commande
+- **Payment** — Paiements Stripe

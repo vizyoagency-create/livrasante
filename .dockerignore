@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.github
+.nx
+.angular
+tmp
+coverage
+*.log
+*.md
+!README.md
+.env
+.env.local
+.vscode
+.idea
+android
+ios
