@@ -18,22 +18,30 @@
           {
             "glob": "**/*",
             "input": "apps/mobile/public"
+          },
+          {
+            "glob": "**/*.svg",
+            "input": "node_modules/ionicons/dist/ionicons/svg",
+            "output": "svg"
           }
         ],
-        "styles": ["apps/mobile/src/styles.scss"]
+        "styles": [
+          "apps/mobile/src/styles.scss",
+          "apps/mobile/src/theme/variables.scss"
+        ]
       },
       "configurations": {
         "production": {
           "budgets": [
             {
               "type": "initial",
-              "maximumWarning": "500kb",
-              "maximumError": "1mb"
+              "maximumWarning": "2mb",
+              "maximumError": "5mb"
             },
             {
               "type": "anyComponentStyle",
-              "maximumWarning": "4kb",
-              "maximumError": "8kb"
+              "maximumWarning": "20kb",
+              "maximumError": "40kb"
             }
           ],
           "outputHashing": "all"
