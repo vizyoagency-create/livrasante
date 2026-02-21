@@ -3,8 +3,24 @@
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans livreurs, pas de livraison
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 (Setup) + Phase 2 (OrdersModule, WebSocketService)
+> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (OrdersModule, WebSocketService)
 > **Application :** `apps/mobile` (rôle DRIVER)
+
+---
+
+## 📦 Acquis Phase 1 — Ce qui est déjà en place
+
+> Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+| Composant | Détails |
+|-----------|---------|
+| **App Ionic/Capacitor** | `apps/mobile` — Ionic 8 + Angular 21 standalone + Capacitor 8, mode Material Design |
+| **Page Welcome** | `/welcome` — boutons "Je suis client" / "Je suis livreur" déjà en place |
+| **Capacitor plugins** | `@capacitor/camera` (photo KYC/livraison), `@capacitor/geolocation` (GPS tracking), `@capacitor/push-notifications` (missions), `@capacitor/keyboard`, `@capacitor/status-bar`, `@capacitor/splash-screen`, `@capacitor/preferences` (storage tokens) |
+| **Auth backend** | `POST /auth/register` (supporte `role: 'DRIVER'`), `POST /auth/login`, `GET /auth/me` (retourne le rôle) |
+| **Upload endpoints** | `POST /upload/document-kyc` (pièce d'identité, Kbis) — MIME validation (JPEG, PNG, PDF), signed URLs |
+| **Prisma schema** | Modèle Driver (`firstName`, `lastName`, `idDocUrl`, `kbisUrl`, `ribIban`, `vehicleType`, `isValidated`, `isAvailable`, `currentLat`, `currentLng`) |
+| **Thème** | `src/theme/variables.scss` — primary `#1B7A4A`, secondary `#2563EB`, tertiary `#F59E0B` |
 
 ---
 
@@ -69,13 +85,13 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
 
 **API endpoints :**
 ```
-POST /auth/register         → { email, password, displayName, role: 'DRIVER', driverData }
-POST /auth/login            → { email, password } → { accessToken, refreshToken, expiresIn }
-GET  /auth/me               → Profil fusionné (Vizyo Auth + données locales + driver)
-GET  /drivers/me            → Profil + statut validation
-POST /upload/document-kyc   → Upload pièce d'identité
-POST /upload/document-kyc   → Upload Kbis
-PATCH /drivers/me           → Mise à jour profil
+POST /auth/register         → ✅ Déjà implémenté — { email, password, displayName, role: 'DRIVER', firstName?, lastName?, phone? }
+POST /auth/login            → ✅ Déjà implémenté — { email, password } → { accessToken, refreshToken, expiresIn }
+GET  /auth/me               → ✅ Déjà implémenté — Profil fusionné (Vizyo Auth + données locales : rôle, statut)
+GET  /drivers/me            → Profil + statut validation — à créer
+POST /upload/document-kyc   → ✅ Déjà implémenté (UploadModule) — Upload pièce d'identité
+POST /upload/document-kyc   → ✅ Déjà implémenté (UploadModule) — Upload Kbis
+PATCH /drivers/me           → Mise à jour profil — à créer
 ```
 
 ---
@@ -99,11 +115,11 @@ PATCH /drivers/me           → Mise à jour profil
       - Bouton "Accepter" (gros, vert) / "Refuser" (petit, gris)
       - Timer : 60 secondes pour répondre (sinon mission renvoyée)
 
-- [ ] **Service DriverLocationService**
+- [ ] **Service DriverLocationService** (`@capacitor/geolocation` déjà installé)
   - Utilise `@capacitor/geolocation` en mode `watchPosition`
   - Envoie la position via Socket.io toutes les 15 secondes quand en ligne
   - Envoie la position toutes les 5 secondes pendant une livraison active
-  - Gestion du mode arrière-plan (Capacitor Background Geolocation plugin)
+  - Gestion du mode arrière-plan → installer `@capacitor-community/background-geolocation` (pas inclus en Phase 1)
   - Économie de batterie : réduire la fréquence quand immobile
 
 **API endpoints :**
@@ -295,7 +311,10 @@ GET /drivers/me/payouts                  → Historique des virements Stripe
 
 1. **GPS en arrière-plan** — Capacitor Geolocation ne fonctionne pas en arrière-plan nativement. Utiliser `@capacitor-community/background-geolocation` pour maintenir le tracking GPS quand l'app est en arrière-plan. Tester la consommation batterie.
 2. **Navigation** — Préférer l'ouverture de Google Maps / Waze via deep link plutôt qu'une carte intégrée. Plus fiable, pas de coût API, le livreur est habitué à son app GPS.
-3. **Concurrence missions** — Deux commandes READY en même temps pour un même livreur : utiliser un lock Redis pour éviter les doubles assignations.
+3. **Concurrence missions** — Deux commandes READY en même temps pour un même livreur : utiliser un lock Redis (Redis 7 déjà en place via Docker Compose) pour éviter les doubles assignations.
 4. **Stripe Connect** — Chaque livreur doit avoir un compte Stripe Connect (type Express). L'onboarding Stripe se fait dans un WebView intégré. Les payouts peuvent être quotidiens ou instantanés (avec frais).
 5. **Batterie** — Afficher un avertissement si le niveau de batterie est bas (< 20%) pendant une mission. Le GPS continu consomme beaucoup.
-6. **Mode nuit** — Le livreur travaille potentiellement la nuit. Proposer un thème sombre par défaut.
+6. **Mode nuit** — Le livreur travaille potentiellement la nuit. Proposer un thème sombre par défaut. Le fichier `styles.scss` est préparé pour intégrer `@ionic/angular/css/palettes/dark.system.css` (ligne commentée).
+7. **Composants Ionic standalone** — Utiliser les imports standalone Ionic (`import { IonButton, ... } from '@ionic/angular/standalone'`), pas le module `IonicModule`.
+8. **Tests** — Vitest (pas Jest) avec `@analogjs/vitest-angular`.
+9. **Storage local** — Utiliser `@capacitor/preferences` (déjà installé) pour stocker tokens, position, paramètres livreur. Pas de `localStorage` direct.

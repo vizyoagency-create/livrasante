@@ -3,8 +3,24 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🟡 Important — Nécessaire pour opérer le service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 à 4 (toutes les entités existent)
+> **Dépend de :** Phase 1 ✅ à Phase 4 (toutes les entités existent)
 > **Application :** `apps/dashboard` (rôle ADMIN)
+
+---
+
+## 📦 Acquis Phase 1 — Ce qui est déjà en place
+
+> Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+| Composant | Détails |
+|-----------|---------|
+| **App Dashboard** | `apps/dashboard` — Angular 21 standalone (partagé avec le module Pharmacie Phase 3) |
+| **Auth backend** | Login partagé via Vizyo Auth. `GET /auth/me` retourne `role: 'ADMIN'` → redirection côté frontend |
+| **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes API protégées. Ajouter `@Roles('ADMIN')` sur les endpoints admin |
+| **Compte admin seed** | `admin@livrasante.fr` / `Admin123!` (vizgoAuthId: `vizyo_dev_admin`) |
+| **Prisma schema** | Modèle Settings (`key`, `value`), plus tous les modèles métier (User, Pharmacy, Driver, Client, Order, Payment, Review) |
+| **Upload endpoints** | Tous les endpoints upload déjà en place (ordonnance, carte-vitale, mutuelle, document-kyc, product-image) — pour la visualisation admin |
+| **Swagger** | `http://localhost:3000/api/docs` — référence complète des endpoints |
 
 ---
 
@@ -194,7 +210,7 @@ GET   /admin/settings
 PATCH /admin/settings
 ```
 
-**Stocker en base (table key/value), charger en cache Redis, historiser les changements.**
+**Stocker en base (modèle `Settings` Prisma déjà défini — `key`/`value`), charger en cache Redis (Redis 7 déjà en place via Docker Compose), historiser les changements.**
 
 ---
 
@@ -224,4 +240,7 @@ PATCH /admin/settings
 2. **Audit log** — Toute action admin tracée (traçabilité réglementaire).
 3. **Droits** — Tester explicitement que les endpoints admin sont inaccessibles aux autres rôles.
 4. **Remboursement** — Gérer remboursement partiel et total via Stripe, cas limites inclus.
-5. **Documents KYC** — Visualisation via signed URLs courte durée uniquement, pas de téléchargement.
+5. **Documents KYC** — Visualisation via signed URLs courte durée uniquement, pas de téléchargement. L'UploadService fournit `getSignedUrl(key, category)` avec expiration configurable (300s pour documents santé, 3600s pour images produit).
+6. **Composants Angular standalone** — Pas d'IonicModule. Utiliser Angular Material ou Tailwind CSS. Même framework UI que la Phase 3 (Pharmacie).
+7. **Tests** — Vitest (pas Jest) avec `@analogjs/vitest-angular`.
+8. **Vizyo Auth admin** — Le `VizgoAuthService` expose déjà `getAppUsers()`, `getAppUser()`, `updateAppUserStatus()`, `removeAppUser()` pour la gestion admin des utilisateurs Vizyo Auth.

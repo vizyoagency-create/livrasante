@@ -3,8 +3,31 @@
 > **Durée estimée :** 4-5 semaines
 > **Priorité :** 🔴 Critique — Cœur de l'expérience utilisateur
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 (Setup)
+> **Dépend de :** Phase 1 (Setup) ✅ Terminée
 > **Application :** `apps/mobile` (rôle CLIENT)
+
+---
+
+## 📦 Acquis Phase 1 — Ce qui est déjà en place
+
+> Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+| Composant | Détails |
+|-----------|---------|
+| **App Ionic/Capacitor** | `apps/mobile` — Ionic 8 + Angular 21 standalone + Capacitor 8, mode Material Design |
+| **Routing** | `app.routes.ts` avec `PreloadAllModules`, `IonicRouteStrategy`, lazy loading |
+| **Composant racine** | `app.ts` avec `IonApp` + `IonRouterOutlet` (pas de RouterModule) |
+| **Providers** | `provideIonicAngular({ mode: 'md' })`, `provideHttpClient()`, `provideRouter()` |
+| **Page Welcome** | `/welcome` — écran d'accueil avec boutons "Je suis client" / "Je suis livreur" |
+| **Thème** | `src/theme/variables.scss` — primary `#1B7A4A`, secondary `#2563EB`, tertiary `#F59E0B` |
+| **Styles globaux** | `src/styles.scss` — imports Ionic CSS core + safe-area + scrollbar masqué |
+| **Capacitor plugins** | `@capacitor/camera`, `geolocation`, `push-notifications`, `keyboard`, `status-bar`, `splash-screen`, `preferences` |
+| **Auth backend** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
+| **Auth pattern** | Vizyo Auth externe — le frontend appelle le backend NestJS, qui relaie vers Vizyo Auth |
+| **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes protégées sauf `@Public()` |
+| **Upload endpoints** | `POST /upload/ordonnance`, `/upload/carte-vitale`, `/upload/mutuelle` — MIME validation (JPEG, PNG, PDF), signed URLs, nommage UUID |
+| **Prisma schema** | Modèles User, Client, Address, Pharmacy, Driver, Order, OrderItem, Product, Message, Payment, Review — tous définis et migrés |
+| **Swagger** | `http://localhost:3000/api/docs` — documentation auto-générée |
 
 ---
 
@@ -18,13 +41,14 @@ Développer le module client de l'application mobile : inscription, commande ave
 
 ### 2.1 — Architecture frontend & navigation
 
-- [ ] Configurer le routing Angular avec lazy loading (rôle CLIENT dans `apps/mobile`) :
+> **Déjà en place :** `app.routes.ts` avec `PreloadAllModules`, `IonicRouteStrategy`, `provideHttpClient()`. La page `/welcome` existe déjà.
+
+- [ ] Étendre le routing dans `app.routes.ts` (lazy-loaded, rôle CLIENT) :
   ```
-  /welcome              → Écran d'accueil (choix du rôle : Client / Livreur)
+  /welcome              → ✅ Déjà implémenté (choix du rôle)
   /auth/client/login    → Connexion client
   /auth/client/register → Inscription client
-  /auth/verify-otp      → Vérification OTP (partagé)
-  /auth/forgot-password → Mot de passe oublié (partagé)
+  /auth/forgot-password → Mot de passe oublié
   /client/home          → Accueil (pharmacies à proximité)
   /client/orders        → Historique commandes
   /client/profile       → Profil & paramètres
@@ -34,15 +58,16 @@ Développer le module client de l'application mobile : inscription, commande ave
   /client/chat/:orderId → Chat avec pharmacien/livreur
   ```
 - [ ] Configurer les guards de navigation :
-  - `authGuard` — Redirige vers `/auth/login` si non connecté (vérifie `AuthService.isLoggedIn()`)
-- [ ] Créer le service `AuthService` (Vizyo Auth : login, register, refresh, logout, getMe, état via Signals + BehaviorSubject)
-- [ ] Créer le service `ApiService` (HTTP client vers l'API backend)
-- [ ] Créer le service `StorageService` (wrapper localStorage : tokens, user, remember email)
-- [ ] Configurer l'`authInterceptor` HTTP :
-  - Injection automatique du Bearer token
-  - Refresh auto sur 401 `TOKEN_EXPIRED`
+  - `authGuard` — Redirige vers `/auth/client/login` si non connecté (vérifie `AuthService.isLoggedIn()`)
+  - `roleGuard` — Vérifie que le rôle est `CLIENT` (empêche un livreur d'accéder aux pages client)
+- [ ] Créer le service `AuthService` (appelle le backend NestJS qui relaie vers Vizyo Auth : login, register, refresh, logout, getMe, état via Signals)
+- [ ] Créer le service `ApiService` (HTTP client vers `http://localhost:3000` / `API_URL`)
+- [ ] Créer le service `StorageService` (wrapper `@capacitor/preferences` : tokens, user, remember email)
+- [ ] Configurer l'`authInterceptor` HTTP (via `withInterceptors()` dans `app.config.ts`) :
+  - Injection automatique du Bearer token (`Authorization: Bearer <accessToken>`)
+  - Refresh auto sur 401 avec code `TOKEN_EXPIRED` (appel `POST /auth/refresh`)
   - File d'attente des requêtes pendant le refresh
-  - Déconnexion sur `TOKEN_INVALID`
+  - Déconnexion sur `TOKEN_INVALID` (redirect vers `/auth/client/login`)
 
 ---
 
@@ -91,23 +116,25 @@ GET  /auth/me       → VizgoAuthUser + données locales (rôle, statut, etc.)
   - Définir comme adresse par défaut
 
 - [ ] **Composant DocumentUpload** (réutilisable)
-  - Prise de photo (Capacitor Camera)
+  - Prise de photo via `@capacitor/camera` (déjà installé)
   - Sélection depuis la galerie
   - Sélection de fichier PDF
   - Preview de l'image/document
   - Indicateur de progression d'upload
-  - Affichage du document déjà uploadé
+  - Affichage du document déjà uploadé (via signed URL du backend)
+
+> **Déjà en place :** Les endpoints upload existent et valident MIME (JPEG, PNG, PDF), taille max (5-10 MB), et retournent des signed URLs avec expiration configurable (5 min pour documents santé).
 
 **API endpoints :**
 ```
-GET    /clients/me              → Profil client
-PATCH  /clients/me              → Mise à jour profil
-GET    /clients/me/addresses    → Liste des adresses
-POST   /clients/me/addresses    → Ajouter une adresse
-PATCH  /clients/me/addresses/:id → Modifier une adresse
-DELETE /clients/me/addresses/:id → Supprimer une adresse
-POST   /upload/carte-vitale     → Upload carte vitale
-POST   /upload/mutuelle         → Upload mutuelle
+GET    /clients/me              → Profil client (à créer)
+PATCH  /clients/me              → Mise à jour profil (à créer)
+GET    /clients/me/addresses    → Liste des adresses (à créer)
+POST   /clients/me/addresses    → Ajouter une adresse (à créer)
+PATCH  /clients/me/addresses/:id → Modifier une adresse (à créer)
+DELETE /clients/me/addresses/:id → Supprimer une adresse (à créer)
+POST   /upload/carte-vitale     → ✅ Déjà implémenté (UploadModule)
+POST   /upload/mutuelle         → ✅ Déjà implémenté (UploadModule)
 ```
 
 ---
@@ -130,10 +157,10 @@ POST   /upload/mutuelle         → Upload mutuelle
   - Bouton "Commander avec ordonnance"
   - Bouton "Voir le panier"
 
-- [ ] **Service GeolocationService**
+- [ ] **Service GeolocationService** (utilise `@capacitor/geolocation` — déjà installé)
   - Demande de permission GPS
   - Récupération de la position actuelle
-  - Fallback sur la dernière position connue
+  - Fallback sur la dernière position connue (stockée via `@capacitor/preferences`)
   - Gestion du cas "permission refusée" → saisie manuelle de l'adresse
 
 **API endpoints :**
@@ -152,7 +179,7 @@ GET /pharmacies/on-duty?city=Toulouse     → Pharmacies de garde
 
   **Étape 1 — Type de commande**
   - Choix : "Avec ordonnance" / "Sans ordonnance (parapharmacie)"
-  - Si ordonnance : upload photo/PDF via Capacitor Camera
+  - Si ordonnance : upload photo/PDF via `@capacitor/camera` → `POST /upload/ordonnance` (✅ endpoint déjà en place)
 
   **Étape 2 — Sélection pharmacie**
   - Carte avec pharmacies géolocalisées
@@ -188,12 +215,12 @@ GET /pharmacies/on-duty?city=Toulouse     → Pharmacies de garde
   - Gestion locale du panier (produits + quantités)
   - Calcul du sous-total produits
   - Calcul des frais de livraison (7,99€ < 3km, +1€/km)
-  - Persistance locale du panier (Ionic Storage)
+  - Persistance locale du panier via `@capacitor/preferences` (déjà installé)
 
 **API endpoints :**
 ```
-POST /orders                → Créer une commande
-POST /upload/ordonnance     → Upload ordonnance
+POST /orders                → Créer une commande (à créer)
+POST /upload/ordonnance     → ✅ Déjà implémenté (UploadModule)
 GET  /orders/:id/delivery-fee?addressId=x → Calcul frais livraison
 POST /payments/create-intent → Créer un PaymentIntent Stripe
 POST /payments/confirm       → Confirmer le paiement
@@ -307,36 +334,38 @@ POST /orders/:id/review → { rating, comment }
 
 ### 2.10 — Backend API (endpoints Phase 2)
 
-- [ ] **UsersModule / ClientsModule**
-  - CRUD profil client
-  - CRUD adresses
-  - Upload documents de santé
+> **Déjà en place (Phase 1) :** AuthModule (register, login, refresh, logout, me), UsersModule (findByVizgoAuthId, createWithRole, syncFromVizgoAuth), UploadModule (5 endpoints), VizgoAuthModule (global), JwtAuthGuard (global via APP_GUARD), ThrottlerGuard (global), Swagger, Pino logger. Tous les modèles Prisma sont définis et migrés.
 
-- [ ] **PharmaciesModule**
-  - Liste pharmacies géolocalisées (PostGIS ou calcul Haversine)
+- [ ] **ClientsModule** (extension du UsersModule existant)
+  - CRUD profil client (`/clients/me`)
+  - CRUD adresses (`/clients/me/addresses`)
+  - Note : upload documents santé via UploadModule déjà en place
+
+- [ ] **PharmaciesModule** (le module existe, étendre les endpoints)
+  - Liste pharmacies géolocalisées (calcul Haversine sur lat/lng du modèle Pharmacy)
   - Détail pharmacie
   - Catalogue produits avec filtres et pagination
 
-- [ ] **OrdersModule**
-  - Création de commande (validation, calcul frais)
-  - Changement de statut (state machine avec validation des transitions)
+- [ ] **OrdersModule** (le module existe, implémenter la logique)
+  - Création de commande (validation, calcul frais, lien avec Address existante)
+  - Changement de statut (state machine avec validation des transitions — enum `OrderStatus` déjà défini : CREATED → PENDING_PHARMACY → ACCEPTED/REFUSED → READY → DRIVER_ASSIGNED → PICKED_UP → IN_DELIVERY → DELIVERED/CANCELLED)
   - Annulation (vérification du statut)
   - Historique paginé avec filtres
   - Re-commande
 
-- [ ] **PaymentsModule**
+- [ ] **PaymentsModule** (le module existe, implémenter Stripe)
   - Intégration Stripe :
     - Création PaymentIntent
     - Webhook de confirmation
     - Gestion des remboursements (annulation)
   - Stripe Connect setup (pour les futurs payouts livreurs/pharmacies)
 
-- [ ] **ChatModule**
-  - Gateway Socket.io (NestJS `@WebSocketGateway`)
-  - CRUD messages
+- [ ] **ChatModule** (le module existe, implémenter Socket.io)
+  - Gateway Socket.io (NestJS `@WebSocketGateway` — `@nestjs/websockets` + `socket.io` déjà installés)
+  - CRUD messages (modèle `Message` avec `orderId`, `senderId`, `content`, `isRead`)
   - Broadcast temps réel par orderId
 
-- [ ] **NotificationsModule**
+- [ ] **NotificationsModule** (le module existe, implémenter Firebase)
   - Envoi de notifications push via Firebase Admin SDK
   - Stockage des FCM tokens par utilisateur
   - Templates de notification par type d'événement
@@ -361,8 +390,11 @@ POST /orders/:id/review → { rating, comment }
 ## ⚠️ Points d'attention techniques
 
 1. **Stripe PaymentIntent** — Pour les commandes avec ordonnance, le montant final n'est pas connu avant validation pharmacie. Utiliser `capture_method: manual` et capturer après validation du prix par le pharmacien.
-2. **Géolocalisation** — Toujours demander la permission poliment avec un modal explicatif AVANT le prompt système. Avoir un fallback (saisie manuelle).
-3. **Socket.io** — Gérer la reconnexion automatique et la synchronisation d'état après reconnexion (re-fetch du statut commande).
+2. **Géolocalisation** — `@capacitor/geolocation` déjà installé. Toujours demander la permission poliment avec un modal explicatif AVANT le prompt système. Avoir un fallback (saisie manuelle).
+3. **Socket.io** — `@nestjs/websockets` + `socket.io` déjà installés côté backend. Gérer la reconnexion automatique et la synchronisation d'état après reconnexion.
 4. **Offline** — L'app doit gérer gracieusement les cas de perte de connexion (messages d'erreur clairs, retry).
 5. **Performance carte** — Limiter le nombre de markers affichés (clustering si > 50 pharmacies).
-6. **Images ordonnance** — Compresser les images avant upload (max 2000px de large, qualité 80%).
+6. **Images ordonnance** — Compresser les images avant upload (max 2000px). L'UploadService backend valide déjà les MIME types (JPEG, PNG, PDF) et limite la taille à 10 MB.
+7. **Composants Ionic standalone** — Utiliser les imports standalone Ionic (`import { IonButton, IonContent, ... } from '@ionic/angular/standalone'`), pas le module `IonicModule`.
+8. **Prisma 7** — Utiliser le pattern Driver Adapter (`@prisma/adapter-pg` + `pg`). Le `PrismaService` existant injecte l'adapter.
+9. **Tests** — Vitest (pas Jest). Les tests Angular utilisent `@analogjs/vitest-angular`.

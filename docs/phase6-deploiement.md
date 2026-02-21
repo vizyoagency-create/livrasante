@@ -3,7 +3,28 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🔴 Critique — Mise en production
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 à 5 (tout le MVP est développé)
+> **Dépend de :** Phase 1 ✅ à Phase 5 (tout le MVP est développé)
+
+---
+
+## 📦 Acquis Phase 1 — Ce qui est déjà en place
+
+> Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+| Composant | Détails |
+|-----------|---------|
+| **CI/CD GitHub Actions** | `.github/workflows/ci.yml` — 4 jobs parallèles : lint, typecheck, test, build (via `nx affected`) |
+| **Dockerfile.api** | Multi-stage build Node 22 Alpine, `dumb-init`, utilisateur non-root, healthcheck `GET /health` |
+| **docker-compose.yml** | PostgreSQL 16 (port 5433), Redis 7 (port 6379), MinIO (ports 9000/9001) |
+| **.dockerignore** | Exclut node_modules, dist, .git, .env |
+| **scripts/setup.sh** | Bootstrap complet : prérequis → npm ci → docker compose up → migrate → seed |
+| **README.md** | Documentation complète (architecture, setup, comptes test, commandes) |
+| **Logging** | Pino (JSON structuré) via `nestjs-pino` — déjà configuré dans l'API |
+| **Health endpoint** | `GET /health` avec `@Public()` — utilisé par le healthcheck Docker |
+| **Swagger** | `http://localhost:3000/api/docs` — auto-généré |
+| **Rate limiting** | ThrottlerGuard global via `@nestjs/throttler` |
+| **Input validation** | `class-validator` + `class-transformer` avec `ValidationPipe` global |
+| **Tests** | Vitest (pas Jest) — `@analogjs/vitest-angular` pour Angular, Vitest natif pour NestJS |
 
 ---
 
@@ -17,12 +38,14 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 
 ### 6.1 — Tests automatisés
 
-#### Tests unitaires (Vitest)
+#### Tests unitaires (Vitest — pas Jest)
+
+> **Note :** Le monorepo utilise **Vitest** partout (pas Jest). Backend NestJS + Frontend Angular via `@analogjs/vitest-angular`.
 
 - [ ] **Backend `apps/api` (NestJS)** — Couverture cible : > 80%
-  - Services : AuthService, OrdersService, PaymentsService, DriversService
-  - Guards : JwtAuthGuard, RolesGuard
-  - Pipes de validation
+  - Services : AuthService, VizgoAuthService, OrdersService, PaymentsService, DriversService, UploadService
+  - Guards : JwtAuthGuard (passport-custom), RolesGuard
+  - Filtres : VizgoAuthExceptionFilter
   - Algorithme d'assignation livreurs
   - State machine des commandes (toutes les transitions valides + invalides)
   - Calcul des frais de livraison
@@ -40,12 +63,13 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 
 #### Tests d'intégration
 
-- [ ] **API (Supertest + Prisma)** — Base de test séparée
+- [ ] **API (Supertest + Prisma 7)** — Base de test séparée
+  > Note : Prisma 7 utilise le Driver Adapter pattern (`@prisma/adapter-pg` + `pg`). Le `PrismaService` injecte l'adapter dans le constructeur.
   - Flow complet d'inscription client → commande → paiement → livraison
   - Flow inscription pharmacie → validation admin → réception commande
   - Flow inscription livreur → validation KYC → mission
-  - Authentification : login, refresh, logout, permissions
-  - Upload de fichiers
+  - Authentification Vizyo Auth : login, refresh, logout, getMe, permissions
+  - Upload de fichiers (S3/MinIO)
   - WebSocket : connexion, événements, reconnexion
 
 - [ ] **Base de données**
@@ -145,23 +169,31 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
   - UFW firewall (ports 80, 443, 22 uniquement)
 
 - [ ] **docker-compose.production.yml :**
+  > Note : Le `Dockerfile.api` multi-stage (Phase 1) est déjà prêt. Il build via Nx, prune les dépendances, et utilise `dumb-init` + un utilisateur non-root. Adapter le contexte de build.
   ```yaml
   services:
     api:
-      build: ./apps/api
+      build:
+        context: .
+        dockerfile: Dockerfile.api   # ✅ Déjà créé en Phase 1
       restart: always
       environment:
         NODE_ENV: production
       depends_on: [postgres, redis]
+      healthcheck:
+        test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
 
     postgres:
-      image: postgres:16-alpine
+      image: postgres:16-alpine      # ✅ Même image qu'en dev
       restart: always
       volumes: [pgdata:/var/lib/postgresql/data]
 
     redis:
-      image: redis:7-alpine
+      image: redis:7-alpine          # ✅ Même image qu'en dev
       restart: always
+
+    # MinIO remplacé par un stockage S3 compatible HDS en production
+    # (réglementation données de santé)
 
     nginx:
       image: nginx:alpine
@@ -193,15 +225,17 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 
 #### CI/CD complet
 
-- [ ] **GitHub Actions — Workflow de déploiement :**
+> **Déjà en place (Phase 1) :** `.github/workflows/ci.yml` avec 4 jobs parallèles (lint, typecheck, test, build) via `nx affected`. Ajouter le workflow de déploiement.
+
+- [ ] **GitHub Actions — Workflow de déploiement** (`.github/workflows/deploy.yml`) :
   ```
-  push sur main → CI (lint, test, build) → Deploy sur VPS (SSH + Docker)
+  push sur main → CI existant (lint, test, build) → Deploy sur VPS (SSH + Docker)
   ```
-  - Build des images Docker
+  - Build de l'image Docker via `Dockerfile.api` (✅ déjà créé)
   - Push vers GitHub Container Registry (ou Docker Hub)
   - SSH sur le VPS : pull images + docker-compose up
-  - Migration Prisma automatique
-  - Health check post-déploiement
+  - Migration Prisma automatique (`npx prisma migrate deploy`)
+  - Health check post-déploiement (`GET /health`)
   - Rollback automatique si le health check échoue
 
 - [ ] **Workflow de release mobile :**
@@ -248,7 +282,7 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 - [ ] Configurer le `manifest.json` dans `apps/mobile` :
   - Nom : "LivraSanté"
   - Icônes multiples tailles
-  - Theme color : #1B7A4A
+  - Theme color : #1B7A4A (✅ déjà défini dans `src/theme/variables.scss`)
   - Start URL : /
   - Display : standalone
 - [ ] Service Worker pour le cache offline (Workbox via Angular PWA)
@@ -272,12 +306,13 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
   - Monitoring CPU/RAM/disque du VPS (Netdata ou Node Exporter + Grafana)
 
 - [ ] **Logs :**
-  - Logs structurés JSON (Pino) côté backend
+  - ✅ Logs structurés JSON (Pino) déjà configurés via `nestjs-pino`
   - Rotation des logs (logrotate ou Docker log driver)
   - Logs accessibles via `docker logs api`
 
 - [ ] **Health checks :**
-  - `GET /health` → statut API + connexion DB + connexion Redis
+  - ✅ `GET /health` déjà implémenté avec `@Public()` — étendre pour vérifier connexion DB + Redis
+  - ✅ Healthcheck Docker déjà dans le `Dockerfile.api`
   - Utilisé par le CI/CD pour le déploiement et par le monitoring
 
 ---
@@ -288,14 +323,14 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
   - [ ] Variables d'environnement : aucun secret dans le code (vérifier git history)
   - [ ] HTTPS partout (redirect HTTP → HTTPS)
   - [ ] Headers de sécurité Nginx (HSTS, CSP, X-Content-Type-Options, X-Frame-Options)
-  - [ ] Rate limiting sur l'API (global + par endpoint sensible)
+  - [x] Rate limiting sur l'API — ✅ ThrottlerGuard global déjà en place (`@nestjs/throttler`)
   - [ ] CORS configuré strictement (domaines autorisés uniquement)
-  - [ ] Input validation sur TOUS les endpoints (class-validator)
-  - [ ] SQL injection : protégé par Prisma (parameterized queries)
-  - [ ] XSS : protégé par Angular (sanitization par défaut)
-  - [ ] Fichiers uploadés : validation MIME type + taille max
-  - [ ] JWT : expiration courte (15min access + 30j refresh) et rotation
-  - [ ] Mots de passe : bcrypt avec salt 12
+  - [x] Input validation — ✅ `class-validator` + `class-transformer` + `ValidationPipe` global déjà en place
+  - [x] SQL injection — ✅ protégé par Prisma 7 (parameterized queries)
+  - [x] XSS — ✅ protégé par Angular (sanitization par défaut)
+  - [x] Fichiers uploadés — ✅ validation MIME type (JPEG, PNG, PDF) + taille max (5-10 MB) dans UploadService
+  - [ ] JWT : expiration courte (gérée par Vizyo Auth, non configurable localement)
+  - [ ] Mots de passe : gérés par Vizyo Auth (pas de stockage local)
   - [ ] Données de santé : chiffrées au repos et en transit
 
 - [ ] **RGPD / Conformité :**
@@ -309,8 +344,8 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 
 ### 6.8 — Documentation
 
-- [ ] **README.md** du projet : setup, architecture, commandes utiles
-- [ ] **Documentation API** : Swagger auto-généré + exemples
+- [x] **README.md** du projet : ✅ Déjà rédigé (Phase 1) — setup, architecture, comptes test, commandes utiles
+- [x] **Documentation API** : ✅ Swagger auto-généré déjà en place sur `/api/docs`
 - [ ] **Guide de déploiement** : étapes pour déployer sur le VPS
 - [ ] **Runbook** : procédures en cas de problème (rollback, restart, restore backup)
 - [ ] **Guide livreur** : document PDF simple pour les livreurs (comment utiliser l'app)
@@ -338,7 +373,7 @@ Stabiliser l'application avec une couverture de tests solide, effectuer un beta-
 
 1. **Review Apple** — Apple est strict sur les apps santé. Préparer une justification claire de l'utilisation de la caméra (scan ordonnance), du GPS (suivi livraison) et des données de santé. Fournir un compte de test fonctionnel aux reviewers.
 2. **Signature Android** — Le keystore de signature est CRITIQUE. Le perdre = impossibilité de mettre à jour l'app. Le sauvegarder dans un endroit sûr (pas dans le repo Git).
-3. **Migration prod** — La première migration Prisma en production doit être testée sur une copie de la base de staging avant.
+3. **Migration prod** — La première migration Prisma 7 en production (`prisma migrate deploy`) doit être testée sur une copie de la base de staging. Note : Prisma 7 utilise `prisma.config.ts` (pas `package.json prisma.seed`).
 4. **Rollback** — Toujours garder la possibilité de revenir à la version N-1. Docker tags + backup DB avant migration.
 5. **SSL** — Certbot doit être configuré avec renouvellement automatique (cron). Un certificat expiré = site inaccessible.
 6. **WebSocket en prod** — Nginx doit être configuré pour le proxy WebSocket (`Upgrade` headers). Tester en conditions réelles.

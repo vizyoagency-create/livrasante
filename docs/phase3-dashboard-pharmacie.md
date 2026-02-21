@@ -3,8 +3,26 @@
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans pharmacies, pas de service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 (Setup) + Phase 2 (OrdersModule, ChatModule)
+> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (OrdersModule, ChatModule)
 > **Application :** `apps/dashboard` (rôle PHARMACY)
+
+---
+
+## 📦 Acquis Phase 1 — Ce qui est déjà en place
+
+> Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+| Composant | Détails |
+|-----------|---------|
+| **App Dashboard** | `apps/dashboard` — Angular 21 standalone (pas Ionic — Angular pur) |
+| **Auth backend** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` — via Vizyo Auth |
+| **Auth pattern** | Backend relaie vers Vizyo Auth. `RegisterDto` supporte `role: UserRole` pour distinguer PHARMACY/ADMIN/CLIENT |
+| **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes API protégées sauf `@Public()` |
+| **Decorators** | `@CurrentUser()` → `JwtPayload { sub, vizgoAuthId, email, role }`, `@CurrentUser('id')` → ID local |
+| **Upload endpoints** | `POST /upload/document-kyc` (licence pharmacie), `POST /upload/product-image` (images catalogue) — MIME validation, signed URLs |
+| **Prisma schema** | Modèles Pharmacy (`name`, `siret`, `licenceUrl`, `address`, `lat`, `lng`, `isValidated`, `openingHours`), Product, Order, OrderItem, etc. |
+| **Swagger** | `http://localhost:3000/api/docs` |
+| **Modules NestJS** | PharmaciesModule, ProductsModule, OrdersModule, ChatModule, NotificationsModule — squelettes créés, à implémenter |
 
 ---
 
@@ -64,12 +82,12 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 
 **API endpoints :**
 ```
-POST /auth/register       → { email, password, displayName, role: 'PHARMACY', pharmacyData }
-POST /auth/login          → { email, password } → { accessToken, refreshToken, expiresIn }
-GET  /auth/me             → Profil fusionné (Vizyo Auth + données locales + pharmacie)
-GET  /pharmacies/me       → Profil pharmacie (inclut isValidated)
-PATCH /pharmacies/me      → Mise à jour profil
-POST /upload/document-kyc → Upload licence
+POST /auth/register       → ✅ Déjà implémenté — { email, password, displayName, role: 'PHARMACY', firstName?, lastName?, phone? }
+POST /auth/login          → ✅ Déjà implémenté — { email, password } → { accessToken, refreshToken, expiresIn }
+GET  /auth/me             → ✅ Déjà implémenté — Profil fusionné (Vizyo Auth + données locales : rôle, statut, etc.)
+GET  /pharmacies/me       → Profil pharmacie (inclut isValidated) — à créer
+PATCH /pharmacies/me      → Mise à jour profil — à créer
+POST /upload/document-kyc → ✅ Déjà implémenté (UploadModule)
 ```
 
 ---
@@ -179,7 +197,7 @@ POST   /pharmacies/me/products                     → Ajouter un produit
 PATCH  /pharmacies/me/products/:id                 → Modifier
 DELETE /pharmacies/me/products/:id                  → Supprimer
 PATCH  /pharmacies/me/products/:id/toggle-stock     → Basculer stock
-POST   /upload/product-image                        → Upload image
+POST   /upload/product-image                        → ✅ Déjà implémenté (UploadModule)
 ```
 
 ---
@@ -275,7 +293,10 @@ GET /pharmacies/me/stats?period=week → Statistiques agrégées
 ## ⚠️ Points d'attention techniques
 
 1. **Notification sonore** — Utiliser l'API Web Audio ou un simple `<audio>` pour jouer un son à chaque nouvelle commande. Doit fonctionner même si l'onglet est en arrière-plan.
-2. **Ordonnance sécurisée** — L'image de l'ordonnance ne doit jamais être téléchargeable. L'afficher via un `<img>` avec une signed URL courte durée (5 min).
+2. **Ordonnance sécurisée** — L'image de l'ordonnance ne doit jamais être téléchargeable. L'afficher via un `<img>` avec une signed URL courte durée. L'UploadService fournit déjà des signed URLs avec expiration de 300s pour les documents santé (ordonnance, carte-vitale, mutuelle) et 3600s pour les images produit.
 3. **State machine** — Implémenter une vraie state machine côté backend pour les transitions de statut. Empêcher toute transition invalide (ex: DELIVERED → PENDING).
 4. **Performance** — Le tableau des commandes doit rester performant avec pagination côté serveur. Ne pas charger toutes les commandes d'un coup.
 5. **Responsive** — Le pharmacien peut utiliser une tablette derrière le comptoir. Tester sur iPad et tablettes Android.
+6. **Composants Angular standalone** — Le dashboard n'utilise PAS Ionic. Utiliser Angular Material, Tailwind CSS ou CSS pur. Les composants sont standalone (pas de NgModules).
+7. **Tests** — Vitest (pas Jest) avec `@analogjs/vitest-angular`.
+8. **Auth frontend** — Même pattern que mobile : `AuthService` appelle le backend NestJS qui relaie vers Vizyo Auth. Le backend retourne `role` dans `GET /auth/me` → redirection vers `/pharmacy/` ou `/admin/` selon le rôle.
