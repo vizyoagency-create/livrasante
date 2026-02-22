@@ -29,6 +29,7 @@ import {
   receiptOutline,
   trashOutline,
   imageOutline,
+  alertCircleOutline,
 } from 'ionicons/icons';
 import { CartService } from '../../../core/services/cart.service';
 import { OrderService } from '../../../core/services/order.service';
@@ -305,9 +306,18 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
 
               @if (deliveryFeeResult()) {
                 <div class="fee-info">
-                  <span>Frais de livraison estimés</span>
+                  <div class="fee-details">
+                    <span>Frais de livraison estimés</span>
+                    <span class="fee-distance">{{ formatDeliveryDistance(deliveryFeeResult()!.distance) }}</span>
+                  </div>
                   <strong>{{ deliveryFeeResult()!.deliveryFee | number:'1.2-2' }} €</strong>
                 </div>
+                @if (deliveryFeeResult()!.outOfRange) {
+                  <div class="warning-banner">
+                    <ion-icon name="alert-circle-outline"></ion-icon>
+                    <p>Cette adresse est éloignée de la pharmacie. Les frais sont plafonnés à 20 km.</p>
+                  </div>
+                }
               }
 
               <button class="next-btn" [disabled]="!selectedAddressId()" (click)="nextStep()">
@@ -606,9 +616,23 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
 
       .fee-info {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 14px 16px; background: #f0faf4; border-radius: 12px; margin-bottom: 16px;
-        span { font-size: 14px; }
+        padding: 14px 16px; background: #f0faf4; border-radius: 12px; margin-bottom: 12px;
         strong { font-size: 16px; color: var(--ion-color-primary); }
+      }
+
+      .fee-details {
+        display: flex; flex-direction: column; gap: 2px;
+        span { font-size: 14px; }
+      }
+
+      .fee-distance { font-size: 12px; color: var(--ion-color-medium); }
+
+      .warning-banner {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 12px 16px; background: #fff7ed; border: 1px solid #fed7aa;
+        border-radius: 12px; margin-bottom: 16px;
+        ion-icon { font-size: 20px; color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; }
       }
 
       /* ─── Summary ────────────────────── */
@@ -739,7 +763,7 @@ export class OrderNewPage implements OnInit {
   );
 
   // Delivery fee
-  readonly deliveryFeeResult = signal<{ distance: number; deliveryFee: number } | null>(null);
+  readonly deliveryFeeResult = signal<{ distance: number; deliveryFee: number; outOfRange: boolean } | null>(null);
 
   // Summary
   readonly estimatedTotal = computed(() => {
@@ -772,7 +796,7 @@ export class OrderNewPage implements OnInit {
       removeCircleOutline, addCircleOutline,
       arrowForwardOutline, arrowBackOutline,
       cartOutline, medicalOutline, receiptOutline,
-      trashOutline, imageOutline, cardOutline,
+      trashOutline, imageOutline, cardOutline, alertCircleOutline,
     });
   }
 
@@ -980,6 +1004,13 @@ export class OrderNewPage implements OnInit {
         },
       });
     }
+  }
+
+  formatDeliveryDistance(meters: number): string {
+    if (meters >= 1000) {
+      return `~${(meters / 1000).toFixed(1)} km de la pharmacie`;
+    }
+    return `~${Math.round(meters)} m de la pharmacie`;
   }
 
   // ─── Navigation ────────────────────────────────────────────

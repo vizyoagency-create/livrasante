@@ -72,6 +72,7 @@ export interface CreateOrderItemData {
 export interface DeliveryFeeResult {
   distance: number;
   deliveryFee: number;
+  outOfRange: boolean;
 }
 
 // ─── Cart ────────────────────────────────────────────────────
