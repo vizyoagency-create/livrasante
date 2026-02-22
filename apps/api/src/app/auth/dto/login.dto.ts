@@ -11,7 +11,7 @@ export class LoginDto {
 
   @ApiProperty({
     description: 'Mot de passe',
-    example: 'Admin123!',
+    example: 'AdminAdmin123!',
     minLength: 4,
   })
   @IsString()

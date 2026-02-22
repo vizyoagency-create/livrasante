@@ -50,8 +50,8 @@ export class WebSocketService implements OnDestroy {
     const token = await this.storage.get('accessToken');
     if (!token) return;
 
-    // Derive WS base from API URL (remove /api suffix)
-    const wsUrl = environment.apiUrl.replace(/\/api$/, '');
+    // Derive WS base from API URL (remove /api/v1 or /api suffix)
+    const wsUrl = environment.apiUrl.replace(/\/api(\/v\d+)?$/, '');
 
     this.socket = io(`${wsUrl}/ws`, {
       auth: { token },

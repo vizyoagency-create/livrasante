@@ -29,10 +29,10 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 | Rôle | Email | Mot de passe |
 |------|-------|-------------|
-| Admin | admin@livrasante.fr | Admin123! |
-| Client | client@test.fr | Client123! |
-| Pharmacie | pharma@test.fr | Pharma123! |
-| Livreur | livreur@test.fr | Driver123! |
+| Admin | admin@livrasante.fr | AdminAdmin123! |
+| Client | client@test.fr | ClientTest123! |
+| Pharmacie | pharma@test.fr | PharmaTest123! |
+| Livreur | livreur@test.fr | DriverTest123! |
 
 ---
 
@@ -46,8 +46,8 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 4. Remplir le formulaire :
    - Nom affiché : `Test Client`
    - Email : `test-new@example.com`
-   - Mot de passe : `Test1234!`
-   - Confirmation : `Test1234!`
+   - Mot de passe : `TestClient123!`
+   - Confirmation : `TestClient123!`
    - Prénom : `Jean`
    - Nom : `Dupont`
    - Téléphone : `0612345678`
@@ -56,8 +56,8 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 ### 1.2 — Connexion
 
-1. Page Login, entrer : `test-new@example.com` / `Test1234!`
-2. (Ou utiliser le compte seed : `client@test.fr` / `Client123!`)
+1. Page Login, entrer : `test-new@example.com` / `TestClient123!`
+2. (Ou utiliser le compte seed : `client@test.fr` / `ClientTest123!`)
 3. **Résultat attendu** : redirection vers `/client/home`
 
 ### 1.3 — Déconnexion
@@ -72,7 +72,7 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 ### 2.1 — Consulter le profil
 
-1. Se connecter avec `client@test.fr` / `Client123!`
+1. Se connecter avec `client@test.fr` / `ClientTest123!`
 2. Aller dans l'onglet **Profil** (`/client/profile`)
 3. **Résultat attendu** : infos personnelles affichées
 

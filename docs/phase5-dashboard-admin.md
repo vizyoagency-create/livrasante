@@ -19,7 +19,7 @@
 | **App Dashboard** | `apps/dashboard` — Angular 21 standalone (partagé avec le module Pharmacie Phase 3) |
 | **Auth backend** | Login partagé via Vizyo Auth. `GET /auth/me` retourne `role: 'ADMIN'` → redirection côté frontend |
 | **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes API protégées. Ajouter `@Roles('ADMIN')` sur les endpoints admin |
-| **Compte admin seed** | `admin@livrasante.fr` / `Admin123!` (vizgoAuthId: `vizyo_dev_admin`) |
+| **Compte admin seed** | `admin@livrasante.fr` / `AdminAdmin123!` (vizgoAuthId: `vizyo_dev_admin`) |
 | **Upload endpoints** | Tous les endpoints upload déjà en place (ordonnance, carte-vitale, mutuelle, document-kyc, product-image) — pour la visualisation admin |
 | **Swagger** | `http://localhost:3000/api/docs` — référence complète des endpoints |
 

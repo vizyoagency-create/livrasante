@@ -26,7 +26,9 @@ export class VizgoAuthService {
   ) {
     this.config = {
       url: this.configService.getOrThrow<string>('VIZYO_AUTH_URL'),
-      appId: this.configService.getOrThrow<string>('VIZYO_AUTH_APP_ID'),
+      appId:
+        this.configService.get<string>('VIZYO_AUTH_APP_PUBLIC_ID') ||
+        this.configService.getOrThrow<string>('VIZYO_AUTH_APP_ID'),
       appSecret: this.configService.getOrThrow<string>('VIZYO_AUTH_APP_SECRET'),
       hmacEnabled:
         this.configService.get<string>('VIZYO_AUTH_HMAC_ENABLED') === 'true',
@@ -376,6 +378,10 @@ export class VizgoAuthService {
       } else if (typeof data?.message === 'object' && data?.message !== null) {
         const msgObj = data.message as Record<string, unknown>;
         message = (msgObj.message as string) || JSON.stringify(data.message);
+      } else if (typeof data?.error === 'object' && data?.error !== null) {
+        // Vizyo Auth format: { error: { code, message } }
+        const errObj = data.error as Record<string, unknown>;
+        message = (errObj.message as string) || JSON.stringify(data.error);
       } else if (typeof data?.error === 'string') {
         message = data.error;
       } else {

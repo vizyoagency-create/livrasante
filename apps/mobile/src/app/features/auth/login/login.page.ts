@@ -432,7 +432,7 @@ export class LoginPage {
   readonly errorMessage = signal('');
 
   private readonly devCredentials = !environment.production
-    ? { email: 'client@test.fr', password: 'Client123!' }
+    ? { email: 'client@test.fr', password: 'ClientTest123!' }
     : { email: '', password: '' };
 
   loginForm: FormGroup = this.fb.group({

@@ -18,13 +18,13 @@ export class RegisterDto {
   email!: string;
 
   @ApiProperty({
-    description: 'Mot de passe (minimum 8 caractères)',
+    description: 'Mot de passe (minimum 12 caractères)',
     example: 'MonMotDePasse123!',
-    minLength: 8,
+    minLength: 12,
   })
   @IsString()
-  @MinLength(8, {
-    message: 'Le mot de passe doit contenir au moins 8 caractères',
+  @MinLength(12, {
+    message: 'Le mot de passe doit contenir au moins 12 caractères',
   })
   password!: string;
 

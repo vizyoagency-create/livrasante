@@ -166,10 +166,10 @@ docker compose up -d          # PostgreSQL (5433), Redis (6379), MinIO (9000/900
 
 | Rôle | Email | Mot de passe |
 |------|-------|-------------|
-| Admin | admin@livrasante.fr | Admin123! |
-| Client | client@test.fr | Client123! |
-| Pharmacie | pharma@test.fr | Pharma123! |
-| Livreur | livreur@test.fr | Driver123! |
+| Admin | admin@livrasante.fr | AdminAdmin123! |
+| Client | client@test.fr | ClientTest123! |
+| Pharmacie | pharma@test.fr | PharmaTest123! |
+| Livreur | livreur@test.fr | DriverTest123! |
 
 ---
 

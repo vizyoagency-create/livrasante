@@ -28,7 +28,8 @@
         "styles": [
           "apps/mobile/src/styles.scss",
           "apps/mobile/src/theme/variables.scss"
-        ]
+        ],
+        "polyfills": ["zone.js"]
       },
       "configurations": {
         "production": {
@@ -65,7 +66,10 @@
           "buildTarget": "mobile:build:development"
         }
       },
-      "defaultConfiguration": "development"
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4201
+      }
     },
     "lint": {
       "executor": "@nx/eslint:lint"

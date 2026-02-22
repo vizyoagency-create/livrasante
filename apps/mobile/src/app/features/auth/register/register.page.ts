@@ -548,7 +548,7 @@ export class RegisterPage {
       lastName: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.pattern(/^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$/)]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, Validators.minLength(12)]],
       confirmPassword: ['', [Validators.required]],
     },
     { validators: [this.passwordMatchValidator] },
@@ -608,7 +608,7 @@ export class RegisterPage {
   getPasswordError(): string {
     const control = this.registerForm.get('password');
     if (control?.hasError('required')) return 'Le mot de passe est requis';
-    if (control?.hasError('minlength')) return 'Minimum 8 caractères';
+    if (control?.hasError('minlength')) return 'Minimum 12 caractères';
     return '';
   }
 

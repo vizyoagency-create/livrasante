@@ -229,10 +229,10 @@ async function main() {
 
   console.log('\n🎉 Seed terminé avec succès !');
   console.log('\n📋 Comptes de test (mots de passe gérés par Vizyo Auth) :');
-  console.log('  Admin:     admin@livrasante.fr / Admin123!');
-  console.log('  Client:    client@test.fr / Client123!');
-  console.log('  Pharmacie: pharma@test.fr / Pharma123!');
-  console.log('  Livreur:   livreur@test.fr / Driver123!');
+  console.log('  Admin:     admin@livrasante.fr / AdminAdmin123!');
+  console.log('  Client:    client@test.fr / ClientTest123!');
+  console.log('  Pharmacie: pharma@test.fr / PharmaTest123!');
+  console.log('  Livreur:   livreur@test.fr / DriverTest123!');
 }
 
 main()
