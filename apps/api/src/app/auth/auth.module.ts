@@ -6,12 +6,14 @@ import { JwtStrategy } from './strategies';
 import { JwtAuthGuard } from './guards';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../clients/clients.module';
+import { PharmaciesModule } from '../pharmacies/pharmacies.module';
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     UsersModule,
     ClientsModule,
+    PharmaciesModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, JwtAuthGuard],

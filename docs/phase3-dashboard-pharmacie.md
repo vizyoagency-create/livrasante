@@ -55,6 +55,11 @@
 | **Tab navigation** | Pattern `IonTabs` avec `ViewWillEnter` pour rafraîchir les données au retour sur un onglet (Ionic cache les tab pages) |
 | **DeviceToken** | Modèle Prisma pour stocker les FCM tokens par utilisateur (`POST /notifications/token`, `DELETE /notifications/token`) |
 | **PATCH :id/status** | Endpoint de simulation de changement de statut en dev (utile pour tester le flow complet côté pharmacie) |
+| **@Roles() + RolesGuard** | `@Roles('PHARMACY')` decorator + `RolesGuard` global via `APP_GUARD`. Protège les routes par rôle côté backend |
+| **GET /pharmacies/me** | Profil pharmacie complet (inclut `isValidated`, user email/displayName). Protégé par `@Roles('PHARMACY')` |
+| **PATCH /pharmacies/me** | Mise à jour profil pharmacie (name, address, city, postalCode, lat, lng, phone, openingHours, isOnline, licenceUrl) |
+| **RegisterDto pharmacy** | `POST /auth/register` avec `role: PHARMACY` crée automatiquement le record Pharmacy dans la DB. Champs : pharmacyName, siret, pharmacyAddress, pharmacyCity, pharmacyPostalCode, lat, lng, licenceUrl, openingHours |
+| **MeResponse enrichi** | `GET /auth/me` retourne `pharmacyId` et `isValidated` pour les utilisateurs PHARMACY |
 | **Documents de santé** | Carte Vitale (obligatoire tiers payant, juin 2025) et Mutuelle (optionnelle) uploadées pendant le parcours commande. Accessibles via `client.carteVitaleUrl` et `client.mutuelleUrl`. Endpoints existants : `POST /upload/carte-vitale`, `POST /upload/mutuelle`. Le dashboard pharmacie affiche ces documents dans le détail commande via `order.client.carteVitaleUrl` |
 | **Wizard contexte panier** | Signal `startedFromCart` détecte si l'utilisateur arrive avec un panier pré-rempli. Affiche un résumé du panier + option ordonnance au lieu du sélecteur binaire |
 | **Récapitulatif enrichi** | Le step récapitulatif du wizard affiche : type commande, ordonnance, pharmacie, adresse + distance, questionnaire santé, documents de santé (badges visuels), articles, totaux. Le dashboard pharmacie peut réutiliser cette structure pour le détail commande |
@@ -100,7 +105,7 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 
 > L'inscription utilise **Vizyo Auth** pour la gestion des credentials. Les données pharmacie sont stockées localement.
 
-- [ ] **Page Register Pharmacie**
+- [x] **Page Register Pharmacie**
   - Formulaire multi-étapes :
     - Étape 1 : Email + mot de passe + displayName (via Vizyo Auth)
     - Étape 2 : Infos pharmacie (nom, adresse, SIRET, téléphone)
@@ -110,7 +115,7 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
   - Validation SIRET (format + vérification API INSEE si possible)
   - Message post-inscription : "Votre demande est en cours de vérification par notre équipe"
 
-- [ ] **Page d'attente de validation**
+- [x] **Page d'attente de validation**
   - Affichée tant que `isValidated === false`
   - Message explicatif + contact support
   - Vérification périodique du statut (polling ou WebSocket)
@@ -120,8 +125,8 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 POST /auth/register       → ✅ Déjà implémenté — { email, password, displayName, role: 'PHARMACY', firstName?, lastName?, phone? }
 POST /auth/login          → ✅ Déjà implémenté — { email, password } → { accessToken, refreshToken, expiresIn }
 GET  /auth/me             → ✅ Déjà implémenté — Profil fusionné (Vizyo Auth + données locales : rôle, statut, etc.)
-GET  /pharmacies/me       → Profil pharmacie (inclut isValidated) — à créer
-PATCH /pharmacies/me      → Mise à jour profil — à créer
+GET  /pharmacies/me       → ✅ Profil pharmacie (inclut isValidated)
+PATCH /pharmacies/me      → ✅ Mise à jour profil
 POST /upload/document-kyc → ✅ Déjà implémenté (UploadModule)
 ```
 

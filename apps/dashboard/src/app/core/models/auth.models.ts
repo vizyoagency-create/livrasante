@@ -21,6 +21,8 @@ export interface MeResponse extends VizgoAuthUser {
   lastName: string | null;
   phone: string | null;
   localId: string;
+  pharmacyId?: string | null;
+  isValidated?: boolean;
 }
 
 export interface AuthTokens {
@@ -42,6 +44,16 @@ export interface RegisterData {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  // Pharmacy-specific fields
+  pharmacyName?: string;
+  siret?: string;
+  pharmacyAddress?: string;
+  pharmacyCity?: string;
+  pharmacyPostalCode?: string;
+  lat?: number;
+  lng?: number;
+  licenceUrl?: string;
+  openingHours?: Record<string, unknown>;
 }
 
 export enum VizgoAuthErrorCode {

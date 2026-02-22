@@ -9,7 +9,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma';
 import { VizgoAuthModule } from './vizyo-auth';
 import { AuthModule } from './auth/auth.module';
-import { JwtAuthGuard } from './auth/guards';
+import { JwtAuthGuard, RolesGuard } from './auth/guards';
 import { UsersModule } from './users/users.module';
 import { PharmaciesModule } from './pharmacies/pharmacies.module';
 import { DriversModule } from './drivers/drivers.module';
@@ -86,6 +86,11 @@ import { GeocodingModule } from './geocoding';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Roles guard appliqué globalement — vérifie @Roles() si présent
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

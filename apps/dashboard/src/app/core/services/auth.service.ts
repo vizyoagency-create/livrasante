@@ -117,7 +117,11 @@ export class AuthService {
     }
     switch (user.role) {
       case UserRole.PHARMACY:
-        this.router.navigate(['/pharmacy/dashboard']);
+        if (user.isValidated) {
+          this.router.navigate(['/pharmacy/dashboard']);
+        } else {
+          this.router.navigate(['/pharmacy/pending']);
+        }
         break;
       case UserRole.ADMIN:
         this.router.navigate(['/admin/dashboard']);

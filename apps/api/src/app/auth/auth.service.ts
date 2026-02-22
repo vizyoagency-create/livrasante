@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { LoginDto, RegisterDto } from './dto';
 import {
   VizgoAuthService,
@@ -7,6 +7,7 @@ import {
 } from '../vizyo-auth';
 import { UsersService } from '../users/users.service';
 import { ClientsService } from '../clients/clients.service';
+import { PharmaciesService } from '../pharmacies/pharmacies.service';
 import { UserRole } from '@prisma/client';
 
 /**
@@ -19,6 +20,8 @@ export interface MeResponse extends VizgoAuthUser {
   lastName?: string | null;
   phone?: string | null;
   localId: string;
+  pharmacyId?: string | null;
+  isValidated?: boolean;
 }
 
 @Injectable()
@@ -29,6 +32,7 @@ export class AuthService {
     private readonly vizgoAuthService: VizgoAuthService,
     private readonly usersService: UsersService,
     private readonly clientsService: ClientsService,
+    private readonly pharmaciesService: PharmaciesService,
   ) {}
 
   /**
@@ -38,6 +42,21 @@ export class AuthService {
     this.logger.log(
       `Registration attempt for ${registerDto.role}: ${registerDto.email}`,
     );
+
+    // Validate pharmacy-specific fields
+    if (registerDto.role === UserRole.PHARMACY) {
+      if (
+        !registerDto.pharmacyName ||
+        !registerDto.siret ||
+        !registerDto.pharmacyAddress ||
+        !registerDto.pharmacyCity ||
+        !registerDto.pharmacyPostalCode
+      ) {
+        throw new BadRequestException(
+          'Les champs pharmacyName, siret, pharmacyAddress, pharmacyCity et pharmacyPostalCode sont requis pour le rôle PHARMACY',
+        );
+      }
+    }
 
     // 1. Register on Vizyo Auth
     const vizgoUser = await this.vizgoAuthService.register({
@@ -57,13 +76,26 @@ export class AuthService {
       role: registerDto.role as UserRole,
     });
 
-    // 3. Create role-specific record (Client, Driver, etc.)
+    // 3. Create role-specific record
     if (registerDto.role === UserRole.CLIENT) {
       await this.clientsService.createClientRecord(
         localUser.id,
         registerDto.firstName || vizgoUser.displayName.split(' ')[0] || '',
         registerDto.lastName || vizgoUser.displayName.split(' ').slice(1).join(' ') || '',
       );
+    } else if (registerDto.role === UserRole.PHARMACY) {
+      await this.pharmaciesService.createPharmacyRecord(localUser.id, {
+        name: registerDto.pharmacyName as string,
+        siret: registerDto.siret as string,
+        address: registerDto.pharmacyAddress as string,
+        city: registerDto.pharmacyCity as string,
+        postalCode: registerDto.pharmacyPostalCode as string,
+        lat: registerDto.lat ?? 0,
+        lng: registerDto.lng ?? 0,
+        phone: registerDto.phone,
+        licenceUrl: registerDto.licenceUrl,
+        openingHours: registerDto.openingHours,
+      });
     }
 
     this.logger.log(
@@ -134,9 +166,11 @@ export class AuthService {
     // 2. Sync with local database (creates user if not exists)
     const localUser = await this.usersService.syncFromVizgoAuth(vizgoUser);
 
-    // 3. Enrich with role-specific data (Client firstName/lastName)
+    // 3. Enrich with role-specific data
     let firstName: string | null = null;
     let lastName: string | null = null;
+    let pharmacyId: string | null = null;
+    let isValidated: boolean | undefined = undefined;
 
     if (localUser.role === UserRole.CLIENT) {
       try {
@@ -145,6 +179,14 @@ export class AuthService {
         lastName = client.lastName;
       } catch {
         // Client record may not exist yet for legacy users
+      }
+    } else if (localUser.role === UserRole.PHARMACY) {
+      try {
+        const pharmacy = await this.pharmaciesService.getProfile(localUser.id);
+        pharmacyId = pharmacy.id;
+        isValidated = pharmacy.isValidated;
+      } catch {
+        // Pharmacy record may not exist yet
       }
     }
 
@@ -156,6 +198,8 @@ export class AuthService {
       firstName,
       lastName,
       phone: localUser.phone,
+      pharmacyId,
+      isValidated,
     };
   }
 }

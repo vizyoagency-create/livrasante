@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma';
-import { NearbyPharmaciesQueryDto, PharmacyProductsQueryDto } from './dto';
+import {
+  NearbyPharmaciesQueryDto,
+  PharmacyProductsQueryDto,
+  UpdatePharmacyProfileDto,
+} from './dto';
 
 interface PharmacyWithDistance {
   id: string;
@@ -18,7 +23,90 @@ interface PharmacyWithDistance {
 
 @Injectable()
 export class PharmaciesService {
+  private readonly logger = new Logger(PharmaciesService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  // ─── Pharmacy Profile (authenticated) ──────────────────────
+
+  async createPharmacyRecord(
+    userId: string,
+    data: {
+      name: string;
+      siret: string;
+      address: string;
+      city: string;
+      postalCode: string;
+      lat: number;
+      lng: number;
+      phone?: string;
+      licenceUrl?: string;
+      openingHours?: Record<string, unknown>;
+    },
+  ) {
+    const pharmacy = await this.prisma.pharmacy.create({
+      data: {
+        userId,
+        name: data.name,
+        siret: data.siret,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
+        lat: data.lat,
+        lng: data.lng,
+        phone: data.phone,
+        licenceUrl: data.licenceUrl,
+        openingHours: data.openingHours
+          ? (data.openingHours as Prisma.InputJsonValue)
+          : undefined,
+        isValidated: false,
+        isOnline: false,
+      },
+    });
+    this.logger.log(`Pharmacy record created for user ${userId}: ${pharmacy.id}`);
+    return pharmacy;
+  }
+
+  async getProfile(userId: string) {
+    const pharmacy = await this.prisma.pharmacy.findUnique({
+      where: { userId },
+      include: { user: { select: { email: true, displayName: true } } },
+    });
+
+    if (!pharmacy) {
+      throw new NotFoundException('Pharmacie introuvable pour cet utilisateur');
+    }
+
+    return pharmacy;
+  }
+
+  async updateProfile(userId: string, dto: UpdatePharmacyProfileDto) {
+    const pharmacy = await this.prisma.pharmacy.findUnique({
+      where: { userId },
+    });
+
+    if (!pharmacy) {
+      throw new NotFoundException('Pharmacie introuvable pour cet utilisateur');
+    }
+
+    const data: Record<string, unknown> = {};
+    if (dto.name !== undefined) data.name = dto.name;
+    if (dto.address !== undefined) data.address = dto.address;
+    if (dto.city !== undefined) data.city = dto.city;
+    if (dto.postalCode !== undefined) data.postalCode = dto.postalCode;
+    if (dto.lat !== undefined) data.lat = dto.lat;
+    if (dto.lng !== undefined) data.lng = dto.lng;
+    if (dto.phone !== undefined) data.phone = dto.phone;
+    if (dto.openingHours !== undefined) data.openingHours = dto.openingHours;
+    if (dto.isOnline !== undefined) data.isOnline = dto.isOnline;
+    if (dto.licenceUrl !== undefined) data.licenceUrl = dto.licenceUrl;
+
+    return this.prisma.pharmacy.update({
+      where: { userId },
+      data,
+      include: { user: { select: { email: true, displayName: true } } },
+    });
+  }
 
   // ─── Nearby Pharmacies ─────────────────────────────────────
 
