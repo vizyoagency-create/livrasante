@@ -34,7 +34,7 @@
 
 | App / Module | Statut | Détails |
 |-------------|--------|---------|
-| **Mobile — Client** | ✅ Testé | 9 pages (home, orders, profile, pharmacy-detail, order-new, order-detail, chat, welcome, client-tabs), 13 services, guards, interceptor, tab navigation |
+| **Mobile — Client** | ✅ Testé | 9 pages (home, orders, profile, pharmacy-detail, order-new, order-detail, chat, welcome, client-tabs), 13 services, guards, interceptor, tab navigation, documents de santé (Carte Vitale obligatoire + Mutuelle optionnelle), récapitulatif enrichi, wizard contexte panier |
 | **API — OrdersModule** | ✅ Testé | State machine complète validée (toutes les transitions), création, annulation, historique, re-commande via wizard, review |
 | **API — PaymentsModule** | ✅ Testé | Stripe : createPaymentIntent, confirmPayment, webhook (signature), refund, capture. Cartes test : `4242...4242` (succès), `4000...0002` (refus) |
 | **API — ChatModule** | ✅ Testé | Gateway Socket.io (JWT auth, rooms), messages CRUD, markAsRead, dedup côté client |

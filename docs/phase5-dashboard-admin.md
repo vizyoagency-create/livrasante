@@ -45,6 +45,7 @@
 | **State machine** | `STATUS_TRANSITIONS` map dans `OrdersService`. Transitions validées en test : CREATED→PENDING_PHARMACY→ACCEPTED→READY→DRIVER_ASSIGNED→PICKED_UP→IN_DELIVERY→DELIVERED. Transitions invalides rejetées (400) |
 | **Stripe flow** | Payment Element, cartes test : `4242...4242` (succès), `4000...0002` (refus), `4000...3155` (3DS). Webhook vérifié avec rawBody |
 | **WebSocket** | Namespace `/ws`, events : `join-order`, `leave-order`, `order-status`, `driver-location`, `new-message`. Authentification JWT dans le handshake |
+| **Documents de santé** | Carte Vitale (obligatoire tiers payant, juin 2025) et Mutuelle (optionnelle). Stockés au niveau Client (`carteVitaleUrl`, `mutuelleUrl`). Endpoints : `POST /upload/carte-vitale`, `POST /upload/mutuelle`. L'admin peut consulter ces documents via `client.carteVitaleUrl` |
 
 ---
 

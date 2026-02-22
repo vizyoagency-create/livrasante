@@ -51,6 +51,7 @@
 | **Chat dedup** | Vérifier `alreadyExists` par `msg.id` avant d'ajouter un message reçu (race condition HTTP response vs WebSocket broadcast) |
 | **Reorder via wizard** | Pré-remplir le panier + sélectionner la pharmacie + naviguer vers le wizard (pas de création directe de commande) |
 | **Signals** | Utiliser Angular `signal()` pour l'état local des composants, pas de BehaviorSubject |
+| **Documents de santé** | Carte Vitale (obligatoire tiers payant, juin 2025) et Mutuelle (optionnelle). Stockés au niveau Client (`carteVitaleUrl`, `mutuelleUrl`). Upload dans profil ou wizard commande. `DocumentUploadComponent` réutilisable |
 
 ### Backend implémenté (Phase 2)
 

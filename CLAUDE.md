@@ -113,6 +113,8 @@ APRÈS avoir terminé une tâche ou un ensemble de tâches :
 - **Lifecycle Ionic** : utiliser `ViewWillEnter` + `ionViewWillEnter()` pour recharger les données sur les tab pages (Ionic cache les pages, `ngOnInit` ne se relance pas)
 - **Chat dedup** : vérifier `msg.id` avant insertion (race condition HTTP vs WebSocket)
 - **Signals** : utiliser Angular `signal()` pour l'état local des composants
+- **Documents de santé** : Carte Vitale obligatoire (tiers payant, juin 2025) + Mutuelle optionnelle — stockés au niveau Client (`carteVitaleUrl`, `mutuelleUrl`), `DocumentUploadComponent` réutilisable, pré-remplissage profil → wizard commande
+- **Wizard contexte panier** : signal `startedFromCart` détecte si l'utilisateur vient du panier, adapte l'étape 1 du wizard (résumé panier + option ordonnance vs sélecteur binaire)
 
 ## Tests
 

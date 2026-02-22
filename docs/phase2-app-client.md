@@ -408,6 +408,10 @@ POST /orders/:id/review → { rating, comment }
 | **Commandes actives sur l'accueil** | Section "Commandes en cours" sur la page Home avec cartes cliquables, mise à jour temps réel via WebSocket (`orderStatus$`) |
 | **Rafraîchissement onglets** | `ViewWillEnter` + `ionViewWillEnter()` sur HomePage et OrdersPage pour recharger les données quand l'onglet redevient actif (Ionic cache les pages d'onglets) |
 | **Reorder via wizard** | La re-commande pré-remplit le panier + sélectionne la pharmacie, puis navigue vers le wizard de commande pour passer par le paiement Stripe |
+| **Wizard contexte panier** | "Voir le panier" depuis la fiche pharmacie affiche un résumé du panier + carte optionnelle pour ajouter une ordonnance au lieu du sélecteur binaire classique (signal `startedFromCart`) |
+| **Documents de santé (wizard)** | Étape "Documents de santé" entre questionnaire et adresse (commandes ordonnance uniquement). Carte Vitale **obligatoire** (tiers payant, réglementation juin 2025) avec bypass explicite. Mutuelle **optionnelle**. Pré-remplissage depuis le profil client |
+| **Récapitulatif enrichi** | Le step récapitulatif affiche toutes les informations en sections structurées : type de commande + statut ordonnance, pharmacie, adresse de livraison + distance, questionnaire de santé (allergies, traitements, grossesse, antécédents), documents de santé avec badges visuels (Fournie/Non fournie), articles détaillés, totaux |
+| **Section documents profil améliorée** | Bannière informative (réglementation juin 2025), badges de statut (Fourni/Non fourni/Optionnel) au-dessus de chaque zone d'upload, explication contextuelle |
 
 ### Bugs corrigés
 
