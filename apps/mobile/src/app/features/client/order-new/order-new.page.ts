@@ -98,53 +98,136 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
         <!-- STEP 1: Type -->
         @if (currentStep() === 'type') {
           <div class="step-section">
-            <h2>Type de commande</h2>
-            <p class="step-desc">Choisissez le type de commande</p>
+            @if (startedFromCart()) {
+              <!-- From cart: guided experience with prescription add-on -->
+              <h2>Votre commande</h2>
+              <p class="step-desc">Vérifiez votre panier et personnalisez votre commande</p>
 
-            <div class="type-cards">
-              <button class="type-card" [class.selected]="hasPrescription()" (click)="selectType(true)">
-                <div class="type-icon">
-                  <ion-icon name="document-text-outline"></ion-icon>
+              <!-- Cart summary -->
+              <div class="from-cart-summary">
+                <div class="from-cart-header">
+                  <ion-icon name="cart-outline"></ion-icon>
+                  <span>{{ cartItemCount() }} article{{ cartItemCount() > 1 ? 's' : '' }} dans votre panier</span>
                 </div>
-                <h3>Avec ordonnance</h3>
-                <p>Médicaments sur prescription</p>
-              </button>
-
-              <button class="type-card" [class.selected]="!hasPrescription()" (click)="selectType(false)">
-                <div class="type-icon">
-                  <ion-icon name="bag-handle-outline"></ion-icon>
-                </div>
-                <h3>Sans ordonnance</h3>
-                <p>Parapharmacie & OTC</p>
-              </button>
-            </div>
-
-            @if (hasPrescription()) {
-              <div class="upload-section">
-                <h3>Téléchargez votre ordonnance</h3>
-                @if (ordonnanceUrl()) {
-                  <div class="upload-done">
-                    <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
-                    <span>Ordonnance envoyée</span>
-                    <button class="link-btn" (click)="ordonnanceUrl.set(null)">Changer</button>
+                @for (item of cartItems(); track item.productId) {
+                  <div class="from-cart-item">
+                    <span>{{ item.name }} × {{ item.quantity }}</span>
+                    <span>{{ item.price * item.quantity | number:'1.2-2' }} €</span>
                   </div>
-                } @else {
-                  <label class="upload-area" for="ordonnance-upload">
-                    <ion-icon name="cloud-upload-outline"></ion-icon>
-                    <span>Photo ou PDF de l'ordonnance</span>
-                    @if (isUploading()) {
-                      <ion-spinner name="crescent" color="primary"></ion-spinner>
+                }
+                <div class="from-cart-total">
+                  <span>Sous-total</span>
+                  <strong>{{ cartSubtotal() | number:'1.2-2' }} €</strong>
+                </div>
+              </div>
+
+              <!-- Optional prescription add-on -->
+              <div class="prescription-option">
+                <button
+                  class="prescription-option-card"
+                  [class.active]="hasPrescription()"
+                  (click)="togglePrescription()"
+                >
+                  <div class="prescription-option-icon" [class.active]="hasPrescription()">
+                    <ion-icon name="document-text-outline"></ion-icon>
+                  </div>
+                  <div class="prescription-option-content">
+                    <strong>Ajouter une ordonnance</strong>
+                    <p>Joindre une prescription pour commander aussi des médicaments</p>
+                  </div>
+                  <div class="prescription-check">
+                    @if (hasPrescription()) {
+                      <ion-icon name="checkmark-circle-outline" color="primary"></ion-icon>
+                    } @else {
+                      <div class="check-circle"></div>
                     }
-                  </label>
-                  <input
-                    id="ordonnance-upload"
-                    type="file"
-                    accept="image/jpeg,image/png,application/pdf"
-                    class="hidden-input"
-                    (change)="uploadOrdonnance($event)"
-                  />
+                  </div>
+                </button>
+
+                @if (hasPrescription()) {
+                  <div class="upload-section upload-section-inset">
+                    <h3>Téléchargez votre ordonnance</h3>
+                    @if (ordonnanceUrl()) {
+                      <div class="upload-done">
+                        <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+                        <span>Ordonnance envoyée</span>
+                        <button class="link-btn" (click)="ordonnanceUrl.set(null)">Changer</button>
+                      </div>
+                    } @else {
+                      <label class="upload-area" for="ordonnance-upload-cart">
+                        <ion-icon name="cloud-upload-outline"></ion-icon>
+                        <span>Photo ou PDF de l'ordonnance</span>
+                        @if (isUploading()) {
+                          <ion-spinner name="crescent" color="primary"></ion-spinner>
+                        }
+                      </label>
+                      <input
+                        id="ordonnance-upload-cart"
+                        type="file"
+                        accept="image/jpeg,image/png,application/pdf"
+                        class="hidden-input"
+                        (change)="uploadOrdonnance($event)"
+                      />
+                    }
+                  </div>
                 }
               </div>
+
+              <div class="flow-hint">
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+                <p>Prochaines étapes : choix de l'adresse, récapitulatif et paiement sécurisé</p>
+              </div>
+
+            } @else {
+              <!-- Classic: binary type selector -->
+              <h2>Type de commande</h2>
+              <p class="step-desc">Choisissez le type de commande</p>
+
+              <div class="type-cards">
+                <button class="type-card" [class.selected]="hasPrescription()" (click)="selectType(true)">
+                  <div class="type-icon">
+                    <ion-icon name="document-text-outline"></ion-icon>
+                  </div>
+                  <h3>Avec ordonnance</h3>
+                  <p>Médicaments sur prescription</p>
+                </button>
+
+                <button class="type-card" [class.selected]="!hasPrescription()" (click)="selectType(false)">
+                  <div class="type-icon">
+                    <ion-icon name="bag-handle-outline"></ion-icon>
+                  </div>
+                  <h3>Sans ordonnance</h3>
+                  <p>Parapharmacie & OTC</p>
+                </button>
+              </div>
+
+              @if (hasPrescription()) {
+                <div class="upload-section">
+                  <h3>Téléchargez votre ordonnance</h3>
+                  @if (ordonnanceUrl()) {
+                    <div class="upload-done">
+                      <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+                      <span>Ordonnance envoyée</span>
+                      <button class="link-btn" (click)="ordonnanceUrl.set(null)">Changer</button>
+                    </div>
+                  } @else {
+                    <label class="upload-area" for="ordonnance-upload">
+                      <ion-icon name="cloud-upload-outline"></ion-icon>
+                      <span>Photo ou PDF de l'ordonnance</span>
+                      @if (isUploading()) {
+                        <ion-spinner name="crescent" color="primary"></ion-spinner>
+                      }
+                    </label>
+                    <input
+                      id="ordonnance-upload"
+                      type="file"
+                      accept="image/jpeg,image/png,application/pdf"
+                      class="hidden-input"
+                      (change)="uploadOrdonnance($event)"
+                    />
+                  }
+                </div>
+              }
             }
 
             <button class="next-btn" [disabled]="hasPrescription() && !ordonnanceUrl()" (click)="nextStep()">
@@ -639,6 +722,88 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
 
       .hidden-input { display: none; }
 
+      /* ─── From Cart Summary ────────── */
+      .from-cart-summary {
+        background: #f0fdf4;
+        border: 1.5px solid #bbf7d0;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+      }
+
+      .from-cart-header {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 14px; font-weight: 600; color: var(--ion-color-primary);
+        padding-bottom: 10px; border-bottom: 1px solid #bbf7d0;
+        ion-icon { font-size: 20px; }
+      }
+
+      .from-cart-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 8px 0; font-size: 13px; color: var(--ion-text-color);
+        &:not(:last-of-type) { border-bottom: 1px solid #dcfce7; }
+      }
+
+      .from-cart-total {
+        display: flex; justify-content: space-between; align-items: center;
+        padding-top: 10px; margin-top: 2px;
+        border-top: 1.5px solid #bbf7d0; font-size: 14px;
+        strong { color: var(--ion-color-primary); font-size: 16px; }
+      }
+
+      /* ─── Prescription Option Card ──── */
+      .prescription-option { margin-bottom: 16px; }
+
+      .prescription-option-card {
+        display: flex; align-items: center; gap: 12px;
+        width: 100%; padding: 14px 16px; border-radius: 14px;
+        border: 2px solid #e5e7eb; background: white;
+        cursor: pointer; font-family: inherit; text-align: left;
+        transition: all 0.2s;
+        &.active { border-color: var(--ion-color-primary); background: #f0faf4; }
+      }
+
+      .prescription-option-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        background: #f3f4f6; display: flex;
+        align-items: center; justify-content: center; flex-shrink: 0;
+        transition: all 0.2s;
+        ion-icon { font-size: 22px; color: var(--ion-color-medium); transition: color 0.2s; }
+        &.active { background: var(--ion-color-primary); }
+        &.active ion-icon { color: white; }
+      }
+
+      .prescription-option-content {
+        flex: 1; min-width: 0;
+        strong { font-size: 14px; display: block; margin-bottom: 2px; }
+        p { font-size: 12px; color: var(--ion-color-medium); margin: 0; line-height: 1.3; }
+      }
+
+      .prescription-check {
+        flex-shrink: 0;
+        ion-icon { font-size: 24px; }
+      }
+
+      .check-circle {
+        width: 22px; height: 22px; border-radius: 50%;
+        border: 2px solid #d1d5db;
+      }
+
+      .upload-section-inset {
+        margin-top: 12px; padding: 14px 16px;
+        background: #fafafa; border-radius: 12px;
+        border: 1.5px solid #e5e7eb;
+      }
+
+      /* ─── Flow Hint ────────────────── */
+      .flow-hint {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px; background: #f3f4f6;
+        border-radius: 10px; margin-bottom: 8px;
+        ion-icon { font-size: 16px; color: var(--ion-color-medium); flex-shrink: 0; }
+        p { font-size: 12px; color: var(--ion-color-medium); margin: 0; }
+      }
+
       /* ─── Selected Pharmacy ──────────── */
       .selected-pharmacy {
         display: flex; align-items: center; gap: 12px;
@@ -982,6 +1147,7 @@ export class OrderNewPage implements OnInit {
   readonly hasPrescription = signal(false);
   readonly ordonnanceUrl = signal<string | null>(null);
   readonly isUploading = signal(false);
+  readonly startedFromCart = signal(false);
 
   // Pharmacy
   readonly selectedPharmacy = this.pharmacyService.selectedPharmacy;
@@ -1075,6 +1241,11 @@ export class OrderNewPage implements OnInit {
     if (qp['type'] === 'prescription') {
       this.hasPrescription.set(true);
     }
+    // Detect if user started from cart (has items but not prescription mode)
+    if (qp['type'] !== 'prescription' && this.cartItems().length > 0) {
+      this.startedFromCart.set(true);
+    }
+
     // Load addresses
     this.isLoadingAddresses.set(true);
     this.clientService.getAddresses().subscribe({
@@ -1121,6 +1292,14 @@ export class OrderNewPage implements OnInit {
   selectType(prescription: boolean): void {
     this.hasPrescription.set(prescription);
     if (!prescription) {
+      this.ordonnanceUrl.set(null);
+    }
+  }
+
+  togglePrescription(): void {
+    const newValue = !this.hasPrescription();
+    this.hasPrescription.set(newValue);
+    if (!newValue) {
       this.ordonnanceUrl.set(null);
     }
   }
