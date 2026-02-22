@@ -73,11 +73,39 @@ export class AuthService {
   }
 
   /**
-   * Login user via Vizyo Auth
+   * Login user via Vizyo Auth and sync local database
    */
   async login(loginDto: LoginDto): Promise<VizgoAuthTokens> {
     this.logger.log(`Login attempt for: ${loginDto.email}`);
-    return this.vizgoAuthService.login(loginDto);
+    const tokens = await this.vizgoAuthService.login(loginDto);
+
+    // Sync user to local DB (creates if missing, e.g. after seed reset)
+    try {
+      const vizgoUser = await this.vizgoAuthService.getMe(tokens.accessToken);
+      const localUser = await this.usersService.syncFromVizgoAuth(vizgoUser);
+
+      // Ensure Client record exists for CLIENT role
+      if (localUser.role === UserRole.CLIENT) {
+        try {
+          await this.clientsService.getProfile(localUser.id);
+        } catch {
+          // Client record missing — create it
+          const nameParts = vizgoUser.displayName.split(' ');
+          await this.clientsService.createClientRecord(
+            localUser.id,
+            nameParts[0] || '',
+            nameParts.slice(1).join(' ') || '',
+          );
+        }
+      }
+    } catch (syncError) {
+      // Non-blocking — login still succeeds, sync will happen on next /auth/me
+      this.logger.warn(
+        `User sync during login failed: ${syncError instanceof Error ? syncError.message : String(syncError)}`,
+      );
+    }
+
+    return tokens;
   }
 
   /**
