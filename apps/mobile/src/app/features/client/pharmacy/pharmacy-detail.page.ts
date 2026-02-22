@@ -25,6 +25,9 @@ import {
   bagHandleOutline,
   pricetagOutline,
   imageOutline,
+  addOutline,
+  removeOutline,
+  trashOutline,
 } from 'ionicons/icons';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { CartService } from '../../../core/services/cart.service';
@@ -171,14 +174,28 @@ import { CartItem } from '../../../core/models/order.models';
                       }
                       <div class="product-footer">
                         <span class="product-price">{{ product.price | number:'1.2-2' }} €</span>
-                        <button
-                          class="add-btn"
-                          [class.added]="addedProductId() === product.id"
-                          (click)="addToCart(product)"
-                        >
-                          <ion-icon name="bag-handle-outline"></ion-icon>
-                          {{ addedProductId() === product.id ? 'Ajouté !' : 'Ajouter' }}
-                        </button>
+                        @if (getProductQty(product.id) === 0) {
+                          <button class="add-btn" (click)="addToCart(product)">
+                            <ion-icon name="bag-handle-outline"></ion-icon>
+                            Ajouter
+                          </button>
+                        } @else {
+                          <div class="qty-control">
+                            <button
+                              class="qty-btn minus"
+                              (click)="decrementProduct(product.id)"
+                            >
+                              <ion-icon [name]="getProductQty(product.id) === 1 ? 'trash-outline' : 'remove-outline'"></ion-icon>
+                            </button>
+                            <span class="qty-value">{{ getProductQty(product.id) }}</span>
+                            <button
+                              class="qty-btn plus"
+                              (click)="incrementProduct(product)"
+                            >
+                              <ion-icon name="add-outline"></ion-icon>
+                            </button>
+                          </div>
+                        }
                       </div>
                     </div>
                   </div>
@@ -505,15 +522,53 @@ import { CartItem } from '../../../core/models/order.models';
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
-        transition: background 0.2s;
 
         ion-icon {
           font-size: 14px;
         }
+      }
 
-        &.added {
-          background: var(--ion-color-success);
+      .qty-control {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1.5px solid var(--ion-color-primary);
+      }
+
+      .qty-btn {
+        width: 34px;
+        height: 34px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+
+        ion-icon {
+          font-size: 16px;
         }
+
+        &.minus {
+          background: #f0faf4;
+          color: var(--ion-color-primary);
+        }
+
+        &.plus {
+          background: var(--ion-color-primary);
+          color: white;
+        }
+      }
+
+      .qty-value {
+        min-width: 32px;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ion-color-primary);
+        user-select: none;
       }
 
       /* ─── Pagination ─────────────────── */
@@ -583,7 +638,7 @@ export class PharmacyDetailPage implements OnInit {
   readonly productSearch = signal('');
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
-  readonly addedProductId = signal<string | null>(null);
+  readonly cartItems = this.cartService.items;
   readonly cartItemCount = this.cartService.itemCount;
 
   constructor() {
@@ -598,6 +653,9 @@ export class PharmacyDetailPage implements OnInit {
       bagHandleOutline,
       pricetagOutline,
       imageOutline,
+      addOutline,
+      removeOutline,
+      trashOutline,
     });
   }
 
@@ -626,6 +684,11 @@ export class PharmacyDetailPage implements OnInit {
     this.loadProducts();
   }
 
+  getProductQty(productId: string): number {
+    const item = this.cartItems().find((i) => i.productId === productId);
+    return item ? item.quantity : 0;
+  }
+
   addToCart(product: Product): void {
     const pharmacyId = this.pharmacy()?.id;
     if (!pharmacyId) return;
@@ -639,10 +702,16 @@ export class PharmacyDetailPage implements OnInit {
     };
 
     this.cartService.addItem(cartItem, pharmacyId);
+  }
 
-    // Visual feedback — show "Ajouté !" for 1.5s
-    this.addedProductId.set(product.id);
-    setTimeout(() => this.addedProductId.set(null), 1500);
+  incrementProduct(product: Product): void {
+    const currentQty = this.getProductQty(product.id);
+    this.cartService.updateQuantity(product.id, currentQty + 1);
+  }
+
+  decrementProduct(productId: string): void {
+    const currentQty = this.getProductQty(productId);
+    this.cartService.updateQuantity(productId, currentQty - 1);
   }
 
   orderWithPrescription(): void {
