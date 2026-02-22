@@ -228,7 +228,9 @@ async function main() {
   console.log('  ✅ Paramètres globaux créés');
 
   console.log('\n🎉 Seed terminé avec succès !');
-  console.log('\n📋 Comptes de test (mots de passe gérés par Vizyo Auth) :');
+  console.log('\n📋 Comptes de test (DB locale uniquement) :');
+  console.log('  ⚠️  Ces comptes ont des vizgoAuthId fictifs.');
+  console.log('  ⚠️  Pour tester login, inscrivez-les d\'abord via POST /api/v1/auth/register');
   console.log('  Admin:     admin@livrasante.fr / AdminAdmin123!');
   console.log('  Client:    client@test.fr / ClientTest123!');
   console.log('  Pharmacie: pharma@test.fr / PharmaTest123!');

@@ -26,7 +26,6 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { StorageService } from '../../../core/services/storage.service';
 import { VizgoAuthErrorCode } from '../../../core/models/auth.models';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -431,13 +430,11 @@ export class LoginPage {
   readonly showPassword = signal(false);
   readonly errorMessage = signal('');
 
-  private readonly devCredentials = !environment.production
-    ? { email: 'client@test.fr', password: 'ClientTest123!' }
-    : { email: '', password: '' };
-
+  // Note: les comptes seed (client@test.fr etc.) n'existent PAS sur Vizyo Auth.
+  // Il faut d'abord les inscrire via /auth/register ou utiliser un compte déjà inscrit.
   loginForm: FormGroup = this.fb.group({
-    email: [this.devCredentials.email, [Validators.required, Validators.email]],
-    password: [this.devCredentials.password, [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
     rememberMe: [false],
   });
 

@@ -99,11 +99,13 @@ export class VizgoAuthExceptionFilter implements ExceptionFilter {
       if (lowerMessage.includes('expired') || lowerMessage.includes('expir')) {
         return VizgoAuthErrorCode.TOKEN_EXPIRED;
       }
-      if (lowerMessage.includes('invalid') || lowerMessage.includes('malformed')) {
-        return VizgoAuthErrorCode.TOKEN_INVALID;
-      }
+      // "credentials" must be checked BEFORE "invalid" because
+      // "Invalid credentials" contains both substrings
       if (lowerMessage.includes('credentials')) {
         return VizgoAuthErrorCode.INVALID_CREDENTIALS;
+      }
+      if (lowerMessage.includes('invalid') || lowerMessage.includes('malformed')) {
+        return VizgoAuthErrorCode.TOKEN_INVALID;
       }
       return VizgoAuthErrorCode.TOKEN_INVALID;
     }
