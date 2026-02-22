@@ -17,7 +17,7 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
-import { CreateOrderDto, OrdersQueryDto } from './dto';
+import { CreateOrderDto, OrdersQueryDto, UpdateOrderStatusDto } from './dto';
 import { CurrentUser } from '../auth/decorators';
 import { ChatService } from '../chat/chat.service';
 
@@ -98,6 +98,28 @@ export class OrdersController {
     @Param('id') orderId: string,
   ) {
     return this.ordersService.reorder(userId, orderId);
+  }
+
+  // ─── Update Status (simulation / pharmacy / driver) ────────
+
+  @Patch(':id/status')
+  @ApiOperation({
+    summary: 'Changer le statut d\'une commande',
+    description: 'Utilisé par la pharmacie, le livreur ou pour simuler le flux en dev. ' +
+      'Transitions autorisées : CREATED→PENDING_PHARMACY→ACCEPTED→READY→DRIVER_ASSIGNED→PICKED_UP→IN_DELIVERY→DELIVERED',
+  })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Statut mis à jour' })
+  @ApiResponse({ status: 400, description: 'Transition non autorisée' })
+  @ApiResponse({ status: 404, description: 'Commande introuvable' })
+  updateStatus(
+    @Param('id') orderId: string,
+    @Body() dto: UpdateOrderStatusDto,
+  ) {
+    return this.ordersService.updateStatus(orderId, dto.status, {
+      driverId: dto.driverId,
+      refusalReason: dto.refusalReason,
+    });
   }
 
   // ─── Chat Messages ──────────────────────────────────────────
