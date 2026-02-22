@@ -1,21 +1,36 @@
 import { Routes } from '@angular/router';
 
 export const CLIENT_ROUTES: Routes = [
+  // ─── Tab routes (with bottom tab bar) ──────────────────────
   {
-    path: 'home',
+    path: '',
     loadComponent: () =>
-      import('./home/home.page').then((m) => m.HomePage),
+      import('./client-tabs.page').then((m) => m.ClientTabsPage),
+    children: [
+      {
+        path: 'home',
+        loadComponent: () =>
+          import('./home/home.page').then((m) => m.HomePage),
+      },
+      {
+        path: 'orders',
+        loadComponent: () =>
+          import('./orders/orders.page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./profile/profile.page').then((m) => m.ProfilePage),
+      },
+      {
+        path: '',
+        redirectTo: 'home',
+        pathMatch: 'full',
+      },
+    ],
   },
-  {
-    path: 'orders',
-    loadComponent: () =>
-      import('./orders/orders.page').then((m) => m.OrdersPage),
-  },
-  {
-    path: 'profile',
-    loadComponent: () =>
-      import('./profile/profile.page').then((m) => m.ProfilePage),
-  },
+
+  // ─── Full-screen routes (no tab bar) ───────────────────────
   {
     path: 'pharmacy/:id',
     loadComponent: () =>
@@ -39,10 +54,5 @@ export const CLIENT_ROUTES: Routes = [
     path: 'chat/:orderId',
     loadComponent: () =>
       import('./chat/chat.page').then((m) => m.ChatPage),
-  },
-  {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full',
   },
 ];
