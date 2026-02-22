@@ -55,6 +55,7 @@
 | **Tab navigation** | Pattern `IonTabs` avec `ViewWillEnter` pour rafraîchir les données au retour sur un onglet (Ionic cache les tab pages) |
 | **DeviceToken** | Modèle Prisma pour stocker les FCM tokens par utilisateur (`POST /notifications/token`, `DELETE /notifications/token`) |
 | **PATCH :id/status** | Endpoint de simulation de changement de statut en dev (utile pour tester le flow complet côté pharmacie) |
+| **Documents de santé** | Carte Vitale (obligatoire tiers payant, juin 2025) et Mutuelle (optionnelle) uploadées pendant le parcours commande. Accessibles via `client.carteVitaleUrl` et `client.mutuelleUrl`. Endpoints existants : `POST /upload/carte-vitale`, `POST /upload/mutuelle`. Le dashboard pharmacie affiche ces documents dans le détail commande via `order.client.carteVitaleUrl` |
 
 ---
 

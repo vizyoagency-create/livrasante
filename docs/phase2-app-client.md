@@ -199,6 +199,13 @@ GET /pharmacies/on-duty?city=Toulouse     → Pharmacies de garde
     - Antécédents médicaux pertinents ?
   - Données envoyées au pharmacien avec la commande
 
+  **Étape 4b — Documents de santé** (si ordonnance)
+  - Carte Vitale : **obligatoire** pour le tiers payant (réglementation juin 2025). Bloque la progression sauf bypass explicite ("Je souhaite avancer les frais moi-même")
+  - Mutuelle : **optionnelle** (recommandée, couvre le reste à charge)
+  - Pré-remplissage depuis le profil client (`carteVitaleUrl`, `mutuelleUrl`)
+  - Upload via `DocumentUploadComponent` réutilisé (endpoints `/upload/carte-vitale`, `/upload/mutuelle`)
+  - Documents sauvegardés dans le profil client pour les commandes futures
+
   **Étape 5 — Adresse de livraison**
   - Sélection parmi les adresses enregistrées
   - Ou ajout d'une nouvelle adresse

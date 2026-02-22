@@ -37,6 +37,8 @@ import {
   searchOutline,
   chevronDownOutline,
   chevronUpOutline,
+  shieldCheckmarkOutline,
+  informationCircleOutline,
 } from 'ionicons/icons';
 import { CartService } from '../../../core/services/cart.service';
 import { OrderService } from '../../../core/services/order.service';
@@ -44,14 +46,15 @@ import { ClientService } from '../../../core/services/client.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { ApiService } from '../../../core/services/api.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { DocumentUploadComponent } from '../profile/document-upload.component';
 import { Address } from '../../../core/models/client.models';
 import { CartItem, CreateOrderData } from '../../../core/models/order.models';
 import { Product } from '../../../core/models/pharmacy.models';
 import { cardOutline } from 'ionicons/icons';
 
-type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'address' | 'summary' | 'payment';
+type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'documents' | 'address' | 'summary' | 'payment';
 
-const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address', 'summary', 'payment'];
+const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'documents', 'address', 'summary', 'payment'];
 
 @Component({
   selector: 'app-order-new',
@@ -69,6 +72,7 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
     IonSpinner,
     IonCheckbox,
     IonSearchbar,
+    DocumentUploadComponent,
   ],
   template: `
     <ion-header>
@@ -460,6 +464,72 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
           </div>
         }
 
+        <!-- STEP: Documents de santé (only if prescription) -->
+        @if (currentStep() === 'documents') {
+          <div class="step-section">
+            <h2>Documents de santé</h2>
+            <p class="step-desc">Obligatoire depuis juin 2025 pour le tiers payant</p>
+
+            <div class="info-banner">
+              <ion-icon name="information-circle-outline"></ion-icon>
+              <p>Ces documents permettent à la pharmacie de gérer vos remboursements directement (tiers payant).</p>
+            </div>
+
+            <!-- Carte Vitale -->
+            <div class="doc-section">
+              <div class="doc-header">
+                <span class="doc-title">Carte Vitale</span>
+                <span class="badge-required">Obligatoire</span>
+              </div>
+              <p class="doc-explanation">
+                Depuis juin 2025, la Carte Vitale est obligatoire pour bénéficier du tiers payant en pharmacie. Sans elle, vous devrez avancer l'intégralité des frais et demander le remboursement auprès de votre CPAM.
+              </p>
+              <app-document-upload
+                label="Carte Vitale"
+                icon="shield-checkmark-outline"
+                [currentUrl]="profile()?.carteVitaleUrl ?? null"
+                uploadEndpoint="/upload/carte-vitale"
+                (uploaded)="onDocumentUploaded('carteVitaleUrl', $event)"
+              ></app-document-upload>
+
+              @if (!profile()?.carteVitaleUrl) {
+                <div class="bypass-section">
+                  <ion-checkbox
+                    [checked]="skipCarteVitale()"
+                    (ionChange)="skipCarteVitale.set($any($event).detail.checked)"
+                    labelPlacement="end"
+                  >
+                    <span class="bypass-label">Je souhaite avancer les frais moi-même</span>
+                  </ion-checkbox>
+                </div>
+              }
+            </div>
+
+            <!-- Mutuelle -->
+            <div class="doc-section">
+              <div class="doc-header">
+                <span class="doc-title">Attestation Mutuelle</span>
+                <span class="badge-optional">Optionnel</span>
+              </div>
+              <p class="doc-explanation">
+                Votre mutuelle couvre le reste à charge non pris en charge par la Sécurité Sociale. Si vous ne la fournissez pas, vous pourrez demander le remboursement directement auprès de votre mutuelle.
+              </p>
+              <app-document-upload
+                label="Mutuelle"
+                icon="card-outline"
+                [currentUrl]="profile()?.mutuelleUrl ?? null"
+                uploadEndpoint="/upload/mutuelle"
+                (uploaded)="onDocumentUploaded('mutuelleUrl', $event)"
+              ></app-document-upload>
+            </div>
+
+            <button class="next-btn" [disabled]="!profile()?.carteVitaleUrl && !skipCarteVitale()" (click)="nextStep()">
+              Continuer
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        }
+
         <!-- STEP 5: Address -->
         @if (currentStep() === 'address') {
           <div class="step-section">
@@ -538,6 +608,16 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
                 <ion-icon name="location-outline"></ion-icon>
                 <span>{{ selectedAddress()?.label }} — {{ selectedAddress()?.street }}</span>
               </div>
+              @if (hasPrescription()) {
+                <div class="summary-row">
+                  <ion-icon name="shield-checkmark-outline"></ion-icon>
+                  <span>Carte Vitale : {{ profile()?.carteVitaleUrl ? 'Fournie' : 'Non fournie (frais avancés)' }}</span>
+                </div>
+                <div class="summary-row">
+                  <ion-icon name="card-outline"></ion-icon>
+                  <span>Mutuelle : {{ profile()?.mutuelleUrl ? 'Fournie' : 'Non fournie' }}</span>
+                </div>
+              }
             </div>
 
             @if (cartItems().length > 0) {
@@ -985,6 +1065,55 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
         ion-checkbox { --background: #f9fafb; --background-checked: var(--ion-color-primary); }
       }
 
+      /* ─── Documents Step ───────────── */
+      .info-banner {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 12px 16px; background: #eff6ff;
+        border: 1px solid #bfdbfe; border-radius: 12px; margin-bottom: 20px;
+        ion-icon { font-size: 20px; color: #2563eb; flex-shrink: 0; margin-top: 2px; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; line-height: 1.4; }
+      }
+
+      .doc-section { margin-bottom: 16px; }
+
+      .doc-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 6px;
+      }
+
+      .doc-title { font-size: 15px; font-weight: 600; }
+
+      .doc-explanation {
+        font-size: 13px; color: var(--ion-color-medium);
+        margin: 0 0 10px; line-height: 1.4;
+      }
+
+      .badge-required {
+        font-size: 11px; font-weight: 600;
+        color: var(--ion-color-primary); background: #f0fdf4;
+        border: 1px solid #bbf7d0; padding: 3px 10px; border-radius: 20px;
+      }
+
+      .badge-optional {
+        font-size: 11px; font-weight: 600;
+        color: var(--ion-color-medium); background: #f3f4f6;
+        border: 1px solid #e5e7eb; padding: 3px 10px; border-radius: 20px;
+      }
+
+      .bypass-section {
+        margin-top: 12px; padding: 12px 16px;
+        background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px;
+        ion-checkbox {
+          --background: white;
+          --background-checked: var(--ion-color-primary);
+          font-size: 13px;
+        }
+      }
+
+      .bypass-label {
+        font-size: 13px; color: var(--ion-text-color);
+      }
+
       /* ─── Address ────────────────────── */
       .loading-sm { display: flex; justify-content: center; padding: 32px 0; }
 
@@ -1149,6 +1278,10 @@ export class OrderNewPage implements OnInit {
   readonly isUploading = signal(false);
   readonly startedFromCart = signal(false);
 
+  // Health documents (Carte Vitale + Mutuelle)
+  readonly profile = this.clientService.profile;
+  readonly skipCarteVitale = signal(false);
+
   // Pharmacy
   readonly selectedPharmacy = this.pharmacyService.selectedPharmacy;
 
@@ -1219,7 +1352,7 @@ export class OrderNewPage implements OnInit {
   readonly visibleSteps = computed(() =>
     this.hasPrescription()
       ? STEPS
-      : STEPS.filter((s) => s !== 'health'),
+      : STEPS.filter((s) => s !== 'health' && s !== 'documents'),
   );
 
   constructor() {
@@ -1232,6 +1365,7 @@ export class OrderNewPage implements OnInit {
       trashOutline, imageOutline, cardOutline, alertCircleOutline,
       addOutline, removeOutline, pricetagOutline, searchOutline,
       chevronDownOutline, chevronUpOutline,
+      shieldCheckmarkOutline, informationCircleOutline,
     });
   }
 
@@ -1245,6 +1379,9 @@ export class OrderNewPage implements OnInit {
     if (qp['type'] !== 'prescription' && this.cartItems().length > 0) {
       this.startedFromCart.set(true);
     }
+
+    // Load profile (for health documents pre-fill)
+    this.clientService.getProfile().subscribe();
 
     // Load addresses
     this.isLoadingAddresses.set(true);
@@ -1262,6 +1399,11 @@ export class OrderNewPage implements OnInit {
 
     // Block progression from 'products' step if no items AND no prescription
     if (this.currentStep() === 'products' && !this.hasPrescription() && this.cartItems().length === 0) {
+      return;
+    }
+
+    // Block progression from 'documents' step if no Carte Vitale and no bypass
+    if (this.currentStep() === 'documents' && !this.profile()?.carteVitaleUrl && !this.skipCarteVitale()) {
       return;
     }
 
@@ -1318,6 +1460,12 @@ export class OrderNewPage implements OnInit {
       },
       error: () => this.isUploading.set(false),
     });
+  }
+
+  // ─── Step: Documents de santé ─────────────────────────────
+
+  onDocumentUploaded(field: 'carteVitaleUrl' | 'mutuelleUrl', key: string): void {
+    this.clientService.updateProfile({ [field]: key }).subscribe();
   }
 
   // ─── Step 3: Products ──────────────────────────────────────
