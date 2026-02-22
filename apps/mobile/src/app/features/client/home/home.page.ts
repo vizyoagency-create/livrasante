@@ -24,6 +24,9 @@ import {
   refreshOutline,
   alertCircleOutline,
   personCircleOutline,
+  homeOutline,
+  locateOutline,
+  chevronDownOutline,
 } from 'ionicons/icons';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
@@ -33,6 +36,7 @@ import {
   GeoPosition,
 } from '../../../core/services/geolocation.service';
 import { PharmacyNearby } from '../../../core/models/pharmacy.models';
+import { Address } from '../../../core/models/client.models';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -78,6 +82,30 @@ import { environment } from '../../../../environments/environment';
           <p>Trouvez votre pharmacie à proximité</p>
         </div>
 
+        <!-- Address Selector -->
+        <div class="address-selector">
+          <div class="address-chips">
+            <button
+              class="address-chip"
+              [class.active]="selectedSource() === 'gps'"
+              (click)="selectGps()"
+            >
+              <ion-icon name="locate-outline"></ion-icon>
+              <span>Ma position</span>
+            </button>
+            @for (addr of addresses(); track addr.id) {
+              <button
+                class="address-chip"
+                [class.active]="selectedSource() === addr.id"
+                (click)="selectAddress(addr)"
+              >
+                <ion-icon name="home-outline"></ion-icon>
+                <span>{{ addr.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
         <!-- Location Info -->
         <div class="location-bar">
           <ion-icon name="location-outline" color="primary"></ion-icon>
@@ -86,7 +114,7 @@ import { environment } from '../../../../environments/environment';
             <ion-spinner name="dots" color="primary"></ion-spinner>
           } @else if (position()) {
             <span class="location-text">
-              {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
+              {{ locationLabel() }} — {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
               dans un rayon de {{ radiusKm() }} km
             </span>
           } @else {
@@ -230,6 +258,52 @@ import { environment } from '../../../../environments/environment';
           font-size: 15px;
           color: var(--ion-color-medium);
           margin: 0;
+        }
+      }
+
+      /* ─── Address Selector ─────────── */
+      .address-selector {
+        margin: 12px 0 4px;
+      }
+
+      .address-chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 0;
+        -webkit-overflow-scrolling: touch;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+      }
+
+      .address-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 20px;
+        border: 1.5px solid #e5e7eb;
+        background: white;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ion-color-medium);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+
+        ion-icon {
+          font-size: 16px;
+        }
+
+        &.active {
+          border-color: var(--ion-color-primary);
+          background: #f0faf4;
+          color: var(--ion-color-primary);
+          font-weight: 600;
         }
       }
 
@@ -464,6 +538,8 @@ export class HomePage implements OnInit {
   readonly permissionDenied = this.geoService.permissionDenied;
   readonly isLoading = signal(false);
   readonly searchTerm = signal('');
+  readonly addresses = this.clientService.addresses;
+  readonly selectedSource = signal<'gps' | string>('gps');
 
   readonly pharmacyCount = computed(() => this.pharmacies().length);
   readonly radiusKm = signal(5);
@@ -473,6 +549,13 @@ export class HomePage implements OnInit {
     if (!user) return '';
     if (user.firstName) return user.firstName;
     return user.displayName.split(' ')[0];
+  });
+
+  readonly locationLabel = computed(() => {
+    const source = this.selectedSource();
+    if (source === 'gps') return 'GPS';
+    const addr = this.addresses().find((a) => a.id === source);
+    return addr ? addr.label : '';
   });
 
   constructor() {
@@ -486,10 +569,14 @@ export class HomePage implements OnInit {
       refreshOutline,
       alertCircleOutline,
       personCircleOutline,
+      homeOutline,
+      locateOutline,
+      chevronDownOutline,
     });
   }
 
   ngOnInit(): void {
+    this.clientService.getAddresses().subscribe();
     this.requestLocation();
   }
 
@@ -535,6 +622,19 @@ export class HomePage implements OnInit {
 
   goToProfile(): void {
     this.router.navigate(['/client/profile']);
+  }
+
+  selectGps(): void {
+    this.selectedSource.set('gps');
+    this.requestLocation();
+  }
+
+  selectAddress(addr: Address): void {
+    this.selectedSource.set(addr.id);
+    if (this.hasValidCoords(addr.lat, addr.lng)) {
+      this.geoService.setManualPosition(addr.lat, addr.lng);
+      this.loadPharmacies({ lat: addr.lat, lng: addr.lng }, this.searchTerm() || undefined, false);
+    }
   }
 
   formatDistance(meters: number): string {

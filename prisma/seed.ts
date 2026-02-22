@@ -72,6 +72,19 @@ async function main() {
       isDefault: true,
     },
   });
+
+  await prisma.address.create({
+    data: {
+      clientId: client.id,
+      label: 'Bureau',
+      street: '15 Place du Capitole',
+      city: 'Toulouse',
+      postalCode: '31000',
+      lat: 43.6047,
+      lng: 1.4442,
+      isDefault: false,
+    },
+  });
   console.log(`  ✅ Client: ${clientUser.email} (${client.firstName} ${client.lastName})`);
 
   // ─── Pharmacy ──────────────────────────────────
@@ -155,7 +168,110 @@ async function main() {
       },
     }),
   ]);
-  console.log(`  ✅ ${products.length} produits créés`);
+  console.log(`  ✅ ${products.length} produits créés (Pharmacie du Centre)`);
+
+  // ─── Pharmacy Toulouse ───────────────────────────
+  const pharmacyUser2 = await prisma.user.create({
+    data: {
+      vizgoAuthId: 'vizyo_dev_pharma_002',
+      email: 'pharma2@test.fr',
+      displayName: 'Pharmacie Toulouse Capitole',
+      phone: '+33561123456',
+      role: UserRole.PHARMACY,
+      isVerified: true,
+    },
+  });
+
+  const pharmacyToulouse = await prisma.pharmacy.create({
+    data: {
+      userId: pharmacyUser2.id,
+      name: 'Pharmacie Toulouse Capitole',
+      siret: '98765432109876',
+      address: '8 Place du Capitole',
+      city: 'Toulouse',
+      postalCode: '31000',
+      lat: 43.6045,
+      lng: 1.4440,
+      phone: '+33561123456',
+      isValidated: true,
+      isOnline: true,
+      openingHours: {
+        lundi: { open: '08:00', close: '20:00' },
+        mardi: { open: '08:00', close: '20:00' },
+        mercredi: { open: '08:00', close: '20:00' },
+        jeudi: { open: '08:00', close: '20:00' },
+        vendredi: { open: '08:00', close: '20:00' },
+        samedi: { open: '09:00', close: '18:00' },
+        dimanche: null,
+      },
+    },
+  });
+  console.log(`  ✅ Pharmacie: ${pharmacyToulouse.name}`);
+
+  // ─── Products Toulouse ───────────────────────────
+  const productsToulouse = await Promise.all([
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Ibuprofène 400mg',
+        description: 'Anti-inflammatoire - Boîte de 10 comprimés',
+        category: 'Douleur & Fièvre',
+        price: 3.25,
+        inStock: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Doliprane 500mg',
+        description: 'Paracétamol 500mg - Boîte de 16 comprimés',
+        category: 'Douleur & Fièvre',
+        price: 1.95,
+        inStock: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Gaviscon Menthe',
+        description: 'Suspension buvable - 250ml',
+        category: 'Digestion',
+        price: 7.20,
+        inStock: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Strepsils Miel Citron',
+        description: 'Pastilles pour la gorge - 24 pastilles',
+        category: 'Nez & Gorge',
+        price: 5.80,
+        inStock: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Magnésium B6',
+        description: 'Comprimés pelliculés - 60 comprimés',
+        category: 'Vitamines',
+        price: 9.50,
+        inStock: true,
+      },
+    }),
+    prisma.product.create({
+      data: {
+        pharmacyId: pharmacyToulouse.id,
+        name: 'Crème solaire SPF50',
+        description: 'Protection haute - 50ml',
+        category: 'Hygiène & Beauté',
+        price: 12.90,
+        inStock: true,
+      },
+    }),
+  ]);
+  console.log(`  ✅ ${productsToulouse.length} produits créés (Pharmacie Toulouse)`);
 
   // ─── Driver ────────────────────────────────────
   const driverUser = await prisma.user.create({
@@ -233,7 +349,8 @@ async function main() {
   console.log('  ⚠️  Pour tester login, inscrivez-les d\'abord via POST /api/v1/auth/register');
   console.log('  Admin:     admin@livrasante.fr / AdminAdmin123!');
   console.log('  Client:    client@test.fr / ClientTest123!');
-  console.log('  Pharmacie: pharma@test.fr / PharmaTest123!');
+  console.log('  Pharmacie: pharma@test.fr / PharmaTest123! (Paris)');
+  console.log('  Pharmacie: pharma2@test.fr / PharmaTest123! (Toulouse)');
   console.log('  Livreur:   livreur@test.fr / DriverTest123!');
 }
 
