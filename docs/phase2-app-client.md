@@ -353,22 +353,24 @@ POST /orders/:id/review → { rating, comment }
   - Historique paginé avec filtres
   - Re-commande
 
-- [ ] **PaymentsModule** (le module existe, implémenter Stripe)
+- [x] **PaymentsModule** (le module existe, implémenter Stripe)
   - Intégration Stripe :
     - Création PaymentIntent
-    - Webhook de confirmation
+    - Webhook de confirmation (rawBody + signature)
     - Gestion des remboursements (annulation)
-  - Stripe Connect setup (pour les futurs payouts livreurs/pharmacies)
+    - Capture manuelle (ordonnances)
+  - Frontend : Stripe Elements intégré dans le flow commande (step payment)
 
 - [x] **ChatModule** (le module existe, implémenter Socket.io)
   - Gateway Socket.io (NestJS `@WebSocketGateway` — `@nestjs/websockets` + `socket.io` déjà installés)
   - CRUD messages (modèle `Message` avec `orderId`, `senderId`, `content`, `isRead`)
   - Broadcast temps réel par orderId
 
-- [ ] **NotificationsModule** (le module existe, implémenter Firebase)
-  - Envoi de notifications push via Firebase Admin SDK
-  - Stockage des FCM tokens par utilisateur
-  - Templates de notification par type d'événement
+- [x] **NotificationsModule** (le module existe, implémenter Firebase)
+  - Envoi de notifications push via Firebase Admin SDK (graceful fallback dev)
+  - Stockage des FCM tokens par utilisateur (modèle DeviceToken)
+  - Templates de notification par type d'événement (order status, new message)
+  - Frontend : PushNotificationService avec Capacitor push-notifications
 
 ---
 
