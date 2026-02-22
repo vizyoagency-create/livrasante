@@ -141,7 +141,7 @@ POST   /upload/mutuelle         → ✅ Déjà implémenté (UploadModule)
 
 ### 2.4 — Accueil & sélection de pharmacie
 
-- [ ] **Page Home** (`/tabs/home`)
+- [x] **Page Home** (`/client/home`)
   - Demande de permission géolocalisation (Capacitor Geolocation)
   - Carte Google Maps avec les pharmacies à proximité (markers)
   - Liste des pharmacies triées par distance
@@ -149,7 +149,7 @@ POST   /upload/mutuelle         → ✅ Déjà implémenté (UploadModule)
   - Barre de recherche par nom de pharmacie
   - Filtre : pharmacies de garde uniquement
 
-- [ ] **Page Pharmacie** (`/pharmacy/:id`)
+- [x] **Page Pharmacie** (`/client/pharmacy/:id`)
   - Informations complètes (nom, adresse, horaires, téléphone)
   - Catalogue des produits parapharmacie / OTC
   - Filtres par catégorie (Hygiène, Bébé, OTC, Parapharmacie, etc.)
@@ -157,7 +157,7 @@ POST   /upload/mutuelle         → ✅ Déjà implémenté (UploadModule)
   - Bouton "Commander avec ordonnance"
   - Bouton "Voir le panier"
 
-- [ ] **Service GeolocationService** (utilise `@capacitor/geolocation` — déjà installé)
+- [x] **Service GeolocationService** (utilise `@capacitor/geolocation` — déjà installé)
   - Demande de permission GPS
   - Récupération de la position actuelle
   - Fallback sur la dernière position connue (stockée via `@capacitor/preferences`)
@@ -341,7 +341,7 @@ POST /orders/:id/review → { rating, comment }
   - CRUD adresses (`/clients/me/addresses`)
   - Note : upload documents santé via UploadModule déjà en place
 
-- [ ] **PharmaciesModule** (le module existe, étendre les endpoints)
+- [x] **PharmaciesModule** (le module existe, étendre les endpoints)
   - Liste pharmacies géolocalisées (calcul Haversine sur lat/lng du modèle Pharmacy)
   - Détail pharmacie
   - Catalogue produits avec filtres et pagination
