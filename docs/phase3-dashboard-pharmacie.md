@@ -8,9 +8,11 @@
 
 ---
 
-## 📦 Acquis Phase 1 — Ce qui est déjà en place
+## 📦 Acquis Phases 1-2 — Ce qui est déjà en place
 
 > Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+### Infrastructure (Phase 1)
 
 | Composant | Détails |
 |-----------|---------|
@@ -20,9 +22,30 @@
 | **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes API protégées sauf `@Public()` |
 | **Decorators** | `@CurrentUser()` → `JwtPayload { sub, vizgoAuthId, email, role }`, `@CurrentUser('id')` → ID local |
 | **Upload endpoints** | `POST /upload/document-kyc` (licence pharmacie), `POST /upload/product-image` (images catalogue) — MIME validation, signed URLs |
-| **Prisma schema** | Modèles Pharmacy (`name`, `siret`, `licenceUrl`, `address`, `lat`, `lng`, `isValidated`, `openingHours`), Product, Order, OrderItem, etc. |
+| **Prisma schema** | Modèles Pharmacy, Product, Order, OrderItem, Message, Payment, Review, DeviceToken — tous définis et migrés |
 | **Swagger** | `http://localhost:3000/api/docs` |
-| **Modules NestJS** | PharmaciesModule, ProductsModule, OrdersModule, ChatModule, NotificationsModule — squelettes créés, à implémenter |
+
+### Backend implémenté (Phase 2)
+
+| Module | Endpoints / Fonctionnalités |
+|--------|---------------------------|
+| **ClientsModule** | CRUD profil client, CRUD adresses — pattern utilisable pour le profil pharmacie |
+| **PharmaciesModule** | `GET /pharmacies` (géoloc Haversine), `GET /pharmacies/:id`, `GET /pharmacies/:id/products` (filtres + pagination) |
+| **OrdersModule** | Création commande, state machine (`STATUS_TRANSITIONS`), annulation, historique paginé, re-commande, review. `updateStatus()` émet WebSocket + push notification |
+| **PaymentsModule** | `POST /payments/create-intent`, `POST /payments/confirm`, `POST /payments/webhook` (@Public, rawBody), `POST /payments/:orderId/refund`, `capture()` pour ordonnances. Stripe `capture_method: manual` pour ordonnances |
+| **ChatModule** | `ChatGateway` (Socket.io, JWT auth handshake, rooms par orderId), `ChatService` (getMessages, sendMessage, markAsRead, verifyOrderAccess) |
+| **NotificationsModule** | Firebase Admin SDK (graceful dev fallback), `POST /notifications/token`, `DELETE /notifications/token`, `sendPushNotification()`, `notifyOrderStatusChange()` (9 templates), `notifyNewMessage()` |
+| **WebSocket Gateway** | Namespace `/ws`, events: `join-order`, `leave-order`, `order-status`, `driver-location`, `new-message` |
+
+### Patterns et conventions (Phase 2)
+
+| Pattern | Détails |
+|---------|---------|
+| **State machine** | `STATUS_TRANSITIONS` dans `OrdersService` : map d'états → transitions autorisées. Toujours utiliser `updateStatus()` pour changer le statut |
+| **Haversine** | Fonction `haversineDistance()` dans `OrdersService` pour calcul de distance pharmacie ↔ adresse |
+| **Frais livraison** | Base 7.99€ < 3km, +1€/km au-delà. Commission plateforme 5% |
+| **rawBody** | Activé dans `main.ts` pour le webhook Stripe |
+| **Chat access** | `ChatService.verifyOrderAccess()` vérifie que l'utilisateur est client, pharmacie ou livreur de la commande |
 
 ---
 

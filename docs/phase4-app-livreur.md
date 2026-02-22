@@ -8,19 +8,43 @@
 
 ---
 
-## 📦 Acquis Phase 1 — Ce qui est déjà en place
+## 📦 Acquis Phases 1-2 — Ce qui est déjà en place
 
 > Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+### Infrastructure (Phase 1)
 
 | Composant | Détails |
 |-----------|---------|
 | **App Ionic/Capacitor** | `apps/mobile` — Ionic 8 + Angular 21 standalone + Capacitor 8, mode Material Design |
 | **Page Welcome** | `/welcome` — boutons "Je suis client" / "Je suis livreur" déjà en place |
-| **Capacitor plugins** | `@capacitor/camera` (photo KYC/livraison), `@capacitor/geolocation` (GPS tracking), `@capacitor/push-notifications` (missions), `@capacitor/keyboard`, `@capacitor/status-bar`, `@capacitor/splash-screen`, `@capacitor/preferences` (storage tokens) |
+| **Capacitor plugins** | `@capacitor/camera`, `geolocation`, `push-notifications`, `keyboard`, `status-bar`, `splash-screen`, `preferences` |
 | **Auth backend** | `POST /auth/register` (supporte `role: 'DRIVER'`), `POST /auth/login`, `GET /auth/me` (retourne le rôle) |
 | **Upload endpoints** | `POST /upload/document-kyc` (pièce d'identité, Kbis) — MIME validation (JPEG, PNG, PDF), signed URLs |
-| **Prisma schema** | Modèle Driver (`firstName`, `lastName`, `idDocUrl`, `kbisUrl`, `ribIban`, `vehicleType`, `isValidated`, `isAvailable`, `currentLat`, `currentLng`) |
+| **Prisma schema** | Modèle Driver (`firstName`, `lastName`, `idDocUrl`, `kbisUrl`, `ribIban`, `vehicleType`, `isValidated`, `isAvailable`, `currentLat`, `currentLng`) + DeviceToken (FCM) |
 | **Thème** | `src/theme/variables.scss` — primary `#1B7A4A`, secondary `#2563EB`, tertiary `#F59E0B` |
+
+### Services frontend réutilisables (Phase 2 — module client)
+
+| Service | Détails |
+|---------|---------|
+| **AuthService** | Login, register, logout, refresh, getMe, initAuth, role-based redirect (`DRIVER → /driver/home`). Initialise automatiquement les push notifications après auth |
+| **ApiService** | HTTP wrapper vers `environment.apiUrl` (GET, POST, PATCH, PUT, DELETE, upload) |
+| **StorageService** | Wrapper `@capacitor/preferences` : tokens, user data, remember email |
+| **authInterceptor** | Bearer token auto-inject, refresh sur 401, file d'attente, déconnexion sur token invalide |
+| **WebSocketService** | Socket.io client, auto-reconnect, RxJS subjects : `orderStatus$`, `driverLocation$`, `newMessage$`, join/leave rooms |
+| **PushNotificationService** | FCM token registration, deep linking (clic notif → ouvre la commande ou le chat) |
+| **PaymentService** | Stripe Elements (`@stripe/stripe-js`), createPaymentIntent, confirmPayment |
+| **Guards** | `authGuard` (redirige si non connecté), `roleGuard` (vérifie le rôle), `guestGuard` (redirige si connecté) |
+
+### Backend implémenté (Phase 2)
+
+| Module | Ce qui est utilisable pour le livreur |
+|--------|--------------------------------------|
+| **OrdersModule** | `updateStatus()` avec state machine complète (DRIVER_ASSIGNED → PICKED_UP → IN_DELIVERY → DELIVERED). Émet WebSocket + push notification auto |
+| **ChatModule** | `ChatGateway` (JWT auth, rooms par orderId), `ChatService` (messages, markAsRead). `verifyOrderAccess()` supporte déjà le rôle DRIVER |
+| **NotificationsModule** | `sendPushNotification()`, `notifyOrderStatusChange()`, `notifyNewMessage()`. FCM token CRUD |
+| **PaymentsModule** | `refund()`, `capture()` — utilisables pour les payouts livreurs (à étendre avec Stripe Connect) |
 
 ---
 

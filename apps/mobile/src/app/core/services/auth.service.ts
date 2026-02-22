@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Observable, tap, from, switchMap, catchError, of, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 import { StorageService } from './storage.service';
+import { PushNotificationService } from './push-notification.service';
 import {
   AuthTokens,
   LoginCredentials,
@@ -21,6 +22,7 @@ export class AuthService {
   private readonly api = inject(ApiService);
   private readonly storage = inject(StorageService);
   private readonly router = inject(Router);
+  private readonly pushService = inject(PushNotificationService);
 
   private readonly _currentUser = signal<MeResponse | null>(null);
   private readonly _isLoading = signal(false);
@@ -37,7 +39,10 @@ export class AuthService {
       switchMap((tokens) =>
         from(this.storage.setTokens(tokens.accessToken, tokens.refreshToken)).pipe(
           switchMap(() => this.getMe()),
-          tap(() => this._isLoading.set(false)),
+          tap(() => {
+            this._isLoading.set(false);
+            this.pushService.initialize();
+          }),
           switchMap(() => of(tokens)),
         ),
       ),
@@ -111,7 +116,11 @@ export class AuthService {
         return this.getMe().pipe(catchError(() => of(null)));
       }),
       tap((user) => {
-        if (!user) this._currentUser.set(null);
+        if (!user) {
+          this._currentUser.set(null);
+        } else {
+          this.pushService.initialize();
+        }
       }),
     );
   }

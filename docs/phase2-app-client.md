@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 4-5 semaines
 > **Priorité :** 🔴 Critique — Cœur de l'expérience utilisateur
-> **Statut :** 🟡 En cours
+> **Statut :** ✅ Terminé (code + build, tests manuels via `docs/test-flow-phase2.md`)
 > **Dépend de :** Phase 1 (Setup) ✅ Terminée
 > **Application :** `apps/mobile` (rôle CLIENT)
 
@@ -253,7 +253,7 @@ POST /payments/confirm       → Confirmer le paiement
   - Reconnexion automatique en cas de déconnexion
   - Gestion du passage en arrière-plan (Capacitor App Lifecycle)
 
-- [ ] **Notifications push**
+- [x] **Notifications push**
   - Notification à chaque changement de statut de la commande
   - Notification de message chat
   - Deep linking : cliquer sur la notification ouvre la commande concernée

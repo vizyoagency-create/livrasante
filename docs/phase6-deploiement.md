@@ -7,9 +7,11 @@
 
 ---
 
-## 📦 Acquis Phase 1 — Ce qui est déjà en place
+## 📦 Acquis Phases 1-2 — Ce qui est déjà en place
 
 > Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+### Infrastructure (Phase 1)
 
 | Composant | Détails |
 |-----------|---------|
@@ -25,6 +27,20 @@
 | **Rate limiting** | ThrottlerGuard global via `@nestjs/throttler` |
 | **Input validation** | `class-validator` + `class-transformer` avec `ValidationPipe` global |
 | **Tests** | Vitest (pas Jest) — `@analogjs/vitest-angular` pour Angular, Vitest natif pour NestJS |
+
+### Fonctionnalités implémentées (Phase 2) — à tester
+
+| App / Module | Ce qui nécessite des tests |
+|-------------|--------------------------|
+| **Mobile — Client** | 8 pages (home, orders, profile, pharmacy-detail, order-new, order-detail, chat, welcome), 12 services, guards, interceptor |
+| **API — OrdersModule** | State machine (`STATUS_TRANSITIONS`), création, annulation, historique, re-commande, review, `updateStatus()` |
+| **API — PaymentsModule** | Stripe : createPaymentIntent, confirmPayment, webhook (signature verification), refund, capture |
+| **API — ChatModule** | Gateway Socket.io (JWT auth, rooms), messages CRUD, markAsRead, access control |
+| **API — NotificationsModule** | Firebase Admin SDK, FCM token CRUD, push templates, deep linking |
+| **API — ClientsModule** | CRUD profil, CRUD adresses |
+| **API — PharmaciesModule** | Liste géoloc (Haversine), détail, catalogue filtré + paginé |
+| **Stripe test cards** | `4242 4242 4242 4242` (succès), `4000 0000 0000 0002` (refus), `4000 0025 0000 3155` (3DS) |
+| **Guide de test** | `docs/test-flow-phase2.md` — script E2E manuel complet avec checklist de validation |
 
 ---
 

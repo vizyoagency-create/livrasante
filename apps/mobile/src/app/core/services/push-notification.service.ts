@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { ApiService } from './api.service';
@@ -6,6 +7,7 @@ import { ApiService } from './api.service';
 @Injectable({ providedIn: 'root' })
 export class PushNotificationService {
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
   private initialized = false;
 
   async initialize(): Promise<void> {
@@ -29,7 +31,14 @@ export class PushNotificationService {
     });
 
     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-      console.log('[Push] Action:', action);
+      const data = action.notification.data;
+      if (data?.orderId) {
+        if (data.type === 'new_message') {
+          this.router.navigate(['/client/chat', data.orderId]);
+        } else {
+          this.router.navigate(['/client/order', data.orderId]);
+        }
+      }
     });
 
     this.initialized = true;

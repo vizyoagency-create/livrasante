@@ -8,9 +8,11 @@
 
 ---
 
-## 📦 Acquis Phase 1 — Ce qui est déjà en place
+## 📦 Acquis Phases 1-2 — Ce qui est déjà en place
 
 > Ces éléments sont **déjà implémentés et fonctionnels**. Ne pas les recréer.
+
+### Infrastructure (Phase 1)
 
 | Composant | Détails |
 |-----------|---------|
@@ -18,9 +20,20 @@
 | **Auth backend** | Login partagé via Vizyo Auth. `GET /auth/me` retourne `role: 'ADMIN'` → redirection côté frontend |
 | **Guard global** | `JwtAuthGuard` via `APP_GUARD` — toutes les routes API protégées. Ajouter `@Roles('ADMIN')` sur les endpoints admin |
 | **Compte admin seed** | `admin@livrasante.fr` / `Admin123!` (vizgoAuthId: `vizyo_dev_admin`) |
-| **Prisma schema** | Modèle Settings (`key`, `value`), plus tous les modèles métier (User, Pharmacy, Driver, Client, Order, Payment, Review) |
 | **Upload endpoints** | Tous les endpoints upload déjà en place (ordonnance, carte-vitale, mutuelle, document-kyc, product-image) — pour la visualisation admin |
 | **Swagger** | `http://localhost:3000/api/docs` — référence complète des endpoints |
+
+### Backend implémenté (Phase 2)
+
+| Module | Fonctionnalités admin-relevant |
+|--------|-------------------------------|
+| **Prisma schema** | Modèles User, Client, Address, Pharmacy, Driver, Product, Order, OrderItem, Message, Payment, Review, DeviceToken, Setting, AuditLog — tous définis et migrés |
+| **OrdersModule** | State machine complète (`updateStatus()`), création, annulation, historique paginé, re-commande, review. Les transitions de statut émettent WebSocket + push |
+| **PaymentsModule** | Stripe : createPaymentIntent, confirmPayment, webhook, refund, capture (ordonnances). Le refund sera utilisable par l'admin |
+| **NotificationsModule** | Firebase Admin SDK, FCM tokens CRUD, push templates (9 statuts + new_message). L'admin peut déclencher des notifications via les changements de statut |
+| **ChatModule** | Messages temps réel par commande, lecture seule possible pour l'admin (via `verifyOrderAccess` à étendre) |
+| **ClientsModule** | CRUD profil, CRUD adresses — consultable par l'admin |
+| **PharmaciesModule** | Liste géolocalisée, détail, catalogue — consultable et modifiable par l'admin |
 
 ---
 
