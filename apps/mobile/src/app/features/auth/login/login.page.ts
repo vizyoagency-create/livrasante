@@ -26,6 +26,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { StorageService } from '../../../core/services/storage.service';
 import { VizgoAuthErrorCode } from '../../../core/models/auth.models';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -430,11 +431,14 @@ export class LoginPage {
   readonly showPassword = signal(false);
   readonly errorMessage = signal('');
 
-  // Note: les comptes seed (client@test.fr etc.) n'existent PAS sur Vizyo Auth.
-  // Il faut d'abord les inscrire via /auth/register ou utiliser un compte déjà inscrit.
+  // Dev credentials: compte inscrit sur Vizyo Auth (PAS un compte seed)
+  private readonly devCredentials = !environment.production
+    ? { email: 'test-new@example.com', password: 'TestClient123!' }
+    : { email: '', password: '' };
+
   loginForm: FormGroup = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]],
+    email: [this.devCredentials.email, [Validators.required, Validators.email]],
+    password: [this.devCredentials.password, [Validators.required]],
     rememberMe: [false],
   });
 
@@ -503,6 +507,8 @@ export class LoginPage {
         'Session expirée. Veuillez vous reconnecter.',
       [VizgoAuthErrorCode.TOKEN_INVALID]:
         'Session invalide. Veuillez vous reconnecter.',
+      [VizgoAuthErrorCode.HMAC_ERROR]:
+        "Erreur de synchronisation horloge. Vérifiez l'heure de votre système.",
       [VizgoAuthErrorCode.VIZYO_AUTH_UNAVAILABLE]:
         'Service temporairement indisponible. Réessayez dans quelques instants.',
       [VizgoAuthErrorCode.EMAIL_ALREADY_EXISTS]: 'Cet email est déjà utilisé.',

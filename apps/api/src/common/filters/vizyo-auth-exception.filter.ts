@@ -14,6 +14,7 @@ import { Response } from 'express';
 export enum VizgoAuthErrorCode {
   TOKEN_EXPIRED = 'TOKEN_EXPIRED',
   TOKEN_INVALID = 'TOKEN_INVALID',
+  HMAC_ERROR = 'HMAC_ERROR',
   VIZYO_AUTH_UNAVAILABLE = 'VIZYO_AUTH_UNAVAILABLE',
   INVALID_CREDENTIALS = 'INVALID_CREDENTIALS',
   USER_NOT_FOUND = 'USER_NOT_FOUND',
@@ -96,6 +97,10 @@ export class VizgoAuthExceptionFilter implements ExceptionFilter {
     }
 
     if (status === HttpStatus.UNAUTHORIZED) {
+      // HMAC errors (timestamp drift, bad signature) — server clock issue
+      if (lowerMessage.includes('hmac') || lowerMessage.includes('timestamp')) {
+        return VizgoAuthErrorCode.HMAC_ERROR;
+      }
       if (lowerMessage.includes('expired') || lowerMessage.includes('expir')) {
         return VizgoAuthErrorCode.TOKEN_EXPIRED;
       }
@@ -132,6 +137,7 @@ export class VizgoAuthExceptionFilter implements ExceptionFilter {
     const labels: Record<VizgoAuthErrorCode, string> = {
       [VizgoAuthErrorCode.TOKEN_EXPIRED]: 'Token Expired',
       [VizgoAuthErrorCode.TOKEN_INVALID]: 'Invalid Token',
+      [VizgoAuthErrorCode.HMAC_ERROR]: 'HMAC Validation Error',
       [VizgoAuthErrorCode.VIZYO_AUTH_UNAVAILABLE]: 'Authentication Service Unavailable',
       [VizgoAuthErrorCode.INVALID_CREDENTIALS]: 'Invalid Credentials',
       [VizgoAuthErrorCode.USER_NOT_FOUND]: 'User Not Found',
@@ -151,6 +157,8 @@ export class VizgoAuthExceptionFilter implements ExceptionFilter {
         'Votre session a expiré. Veuillez vous reconnecter.',
       [VizgoAuthErrorCode.TOKEN_INVALID]:
         'Session invalide. Veuillez vous reconnecter.',
+      [VizgoAuthErrorCode.HMAC_ERROR]:
+        "Erreur de synchronisation horloge serveur. Vérifiez que l'heure système est correcte.",
       [VizgoAuthErrorCode.VIZYO_AUTH_UNAVAILABLE]:
         "Le service d'authentification est temporairement indisponible. Réessayez dans quelques instants.",
       [VizgoAuthErrorCode.INVALID_CREDENTIALS]:
