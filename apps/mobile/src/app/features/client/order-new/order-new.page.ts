@@ -12,6 +12,7 @@ import {
   IonIcon,
   IonSpinner,
   IonCheckbox,
+  IonSearchbar,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -30,6 +31,12 @@ import {
   trashOutline,
   imageOutline,
   alertCircleOutline,
+  addOutline,
+  removeOutline,
+  pricetagOutline,
+  searchOutline,
+  chevronDownOutline,
+  chevronUpOutline,
 } from 'ionicons/icons';
 import { CartService } from '../../../core/services/cart.service';
 import { OrderService } from '../../../core/services/order.service';
@@ -39,6 +46,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { PaymentService } from '../../../core/services/payment.service';
 import { Address } from '../../../core/models/client.models';
 import { CartItem, CreateOrderData } from '../../../core/models/order.models';
+import { Product } from '../../../core/models/pharmacy.models';
 import { cardOutline } from 'ionicons/icons';
 
 type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'address' | 'summary' | 'payment';
@@ -60,6 +68,7 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
     IonIcon,
     IonSpinner,
     IonCheckbox,
+    IonSearchbar,
   ],
   template: `
     <ion-header>
@@ -174,39 +183,128 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
         @if (currentStep() === 'products') {
           <div class="step-section">
             <h2>Produits</h2>
-            <p class="step-desc">Ajoutez des produits (optionnel)</p>
+            <p class="step-desc">
+              {{ hasPrescription() ? 'Ajoutez des produits en complément de votre ordonnance' : 'Ajoutez des produits à votre commande' }}
+            </p>
 
-            <!-- Cart Items -->
+            <!-- Cart Summary (collapsible) -->
             @if (cartItems().length > 0) {
-              <div class="cart-list">
-                @for (item of cartItems(); track item.productId) {
-                  <div class="cart-item">
-                    <div class="cart-item-info">
-                      <strong>{{ item.name }}</strong>
-                      <span class="cart-item-price">{{ item.price | number:'1.2-2' }} €</span>
+              <button class="cart-toggle" (click)="showCartDetail.set(!showCartDetail())">
+                <div class="cart-toggle-info">
+                  <ion-icon name="cart-outline"></ion-icon>
+                  <span>{{ cartItemCount() }} article{{ cartItemCount() > 1 ? 's' : '' }} · {{ cartSubtotal() | number:'1.2-2' }} €</span>
+                </div>
+                <ion-icon [name]="showCartDetail() ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+              </button>
+
+              @if (showCartDetail()) {
+                <div class="cart-list">
+                  @for (item of cartItems(); track item.productId) {
+                    <div class="cart-item">
+                      <div class="cart-item-info">
+                        <strong>{{ item.name }}</strong>
+                        <span class="cart-item-price">{{ item.price | number:'1.2-2' }} €</span>
+                      </div>
+                      <div class="quantity-control">
+                        <button (click)="decreaseQty(item)">
+                          <ion-icon name="remove-circle-outline"></ion-icon>
+                        </button>
+                        <span>{{ item.quantity }}</span>
+                        <button (click)="increaseQty(item)">
+                          <ion-icon name="add-circle-outline"></ion-icon>
+                        </button>
+                      </div>
                     </div>
-                    <div class="quantity-control">
-                      <button (click)="decreaseQty(item)">
-                        <ion-icon name="remove-circle-outline"></ion-icon>
-                      </button>
-                      <span>{{ item.quantity }}</span>
-                      <button (click)="increaseQty(item)">
-                        <ion-icon name="add-circle-outline"></ion-icon>
-                      </button>
+                  }
+                </div>
+              }
+            }
+
+            <!-- Inline Product Catalog -->
+            <div class="inline-catalog">
+              <h3 class="catalog-title">
+                <ion-icon name="bag-handle-outline"></ion-icon>
+                Parcourir les produits
+              </h3>
+
+              <!-- Category Chips -->
+              @if (catalogCategories().length > 0) {
+                <div class="cat-scroll">
+                  <button class="cat-chip" [class.active]="!catalogCategory()" (click)="selectCatalogCategory(null)">Tous</button>
+                  @for (cat of catalogCategories(); track cat) {
+                    <button class="cat-chip" [class.active]="catalogCategory() === cat" (click)="selectCatalogCategory(cat)">{{ cat }}</button>
+                  }
+                </div>
+              }
+
+              <!-- Search -->
+              <ion-searchbar
+                mode="md"
+                placeholder="Rechercher un produit..."
+                [debounce]="400"
+                (ionInput)="onCatalogSearch($event)"
+                class="catalog-search"
+              ></ion-searchbar>
+
+              <!-- Product List -->
+              @if (isLoadingCatalog()) {
+                <div class="loading-sm"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
+              } @else if (catalogProducts().length > 0) {
+                <div class="catalog-grid">
+                  @for (product of catalogProducts(); track product.id) {
+                    <div class="mini-product-card">
+                      <div class="mini-product-img">
+                        @if (product.imageUrl) {
+                          <img [src]="product.imageUrl" [alt]="product.name" />
+                        } @else {
+                          <ion-icon name="image-outline"></ion-icon>
+                        }
+                      </div>
+                      <div class="mini-product-info">
+                        <span class="mini-cat">
+                          <ion-icon name="pricetag-outline"></ion-icon>
+                          {{ product.category }}
+                        </span>
+                        <strong>{{ product.name }}</strong>
+                        <div class="mini-product-footer">
+                          <span class="mini-price">{{ product.price | number:'1.2-2' }} €</span>
+                          @if (getProductQty(product.id) === 0) {
+                            <button class="mini-add-btn" (click)="addProductToCart(product)">
+                              <ion-icon name="add-outline"></ion-icon>
+                              Ajouter
+                            </button>
+                          } @else {
+                            <div class="mini-qty-ctrl">
+                              <button class="mini-qty-btn minus" (click)="decrementCatalogProduct(product.id)">
+                                <ion-icon [name]="getProductQty(product.id) === 1 ? 'trash-outline' : 'remove-outline'"></ion-icon>
+                              </button>
+                              <span class="mini-qty-val">{{ getProductQty(product.id) }}</span>
+                              <button class="mini-qty-btn plus" (click)="incrementCatalogProduct(product)">
+                                <ion-icon name="add-outline"></ion-icon>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      </div>
                     </div>
+                  }
+                </div>
+
+                <!-- Pagination -->
+                @if (catalogTotalPages() > 1) {
+                  <div class="catalog-pagination">
+                    <button [disabled]="catalogPage() <= 1" (click)="changeCatalogPage(catalogPage() - 1)">←</button>
+                    <span>{{ catalogPage() }} / {{ catalogTotalPages() }}</span>
+                    <button [disabled]="catalogPage() >= catalogTotalPages()" (click)="changeCatalogPage(catalogPage() + 1)">→</button>
                   </div>
                 }
-                <div class="cart-subtotal">
-                  <span>Sous-total</span>
-                  <strong>{{ cartSubtotal() | number:'1.2-2' }} €</strong>
+              } @else {
+                <div class="empty-cart">
+                  <ion-icon name="bag-handle-outline"></ion-icon>
+                  <p>Aucun produit trouvé</p>
                 </div>
-              </div>
-            } @else {
-              <div class="empty-cart">
-                <ion-icon name="cart-outline"></ion-icon>
-                <p>Panier vide — vous pouvez ajouter des produits depuis la fiche pharmacie</p>
-              </div>
-            }
+              }
+            </div>
 
             <button class="next-btn" (click)="nextStep()">
               Continuer
@@ -537,11 +635,24 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
       }
 
       /* ─── Cart ───────────────────────── */
-      .cart-list { margin-bottom: 20px; }
+      .cart-toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; padding: 12px 16px; border-radius: 12px;
+        background: #f0fdf4; border: 1.5px solid #bbf7d0;
+        cursor: pointer; font-family: inherit; margin-bottom: 12px;
+        ion-icon { font-size: 18px; color: var(--ion-color-primary); }
+      }
+
+      .cart-toggle-info {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 14px; font-weight: 600; color: var(--ion-color-primary);
+      }
+
+      .cart-list { margin-bottom: 12px; }
 
       .cart-item {
         display: flex; align-items: center; justify-content: space-between;
-        padding: 12px 0; border-bottom: 1px solid #f3f4f6;
+        padding: 10px 0; border-bottom: 1px solid #f3f4f6;
       }
 
       .cart-item-info { flex: 1; strong { font-size: 14px; display: block; } }
@@ -556,16 +667,118 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
         span { font-size: 16px; font-weight: 600; min-width: 24px; text-align: center; }
       }
 
-      .cart-subtotal {
-        display: flex; justify-content: space-between;
-        padding: 12px 0; font-size: 15px;
-        strong { color: var(--ion-color-primary); }
+      .empty-cart {
+        text-align: center; padding: 24px 0;
+        ion-icon { font-size: 36px; color: #d1d5db; margin-bottom: 8px; }
+        p { font-size: 14px; color: var(--ion-color-medium); margin: 0; }
       }
 
-      .empty-cart {
-        text-align: center; padding: 32px 0;
-        ion-icon { font-size: 40px; color: #d1d5db; margin-bottom: 8px; }
-        p { font-size: 14px; color: var(--ion-color-medium); margin: 0; }
+      /* ─── Inline Catalog ────────────── */
+      .inline-catalog {
+        margin-bottom: 16px; padding: 16px;
+        background: #f9fafb; border-radius: 14px;
+        border: 1.5px solid #e5e7eb;
+      }
+
+      .catalog-title {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 16px; font-weight: 600; margin: 0 0 12px;
+        ion-icon { font-size: 20px; color: var(--ion-color-primary); }
+      }
+
+      .cat-scroll {
+        display: flex; gap: 6px; overflow-x: auto;
+        padding-bottom: 4px; margin-bottom: 8px;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+      }
+
+      .cat-chip {
+        white-space: nowrap; padding: 6px 14px;
+        border-radius: 18px; border: 1.5px solid #e5e7eb;
+        background: white; font-size: 12px; font-weight: 500;
+        font-family: inherit; color: var(--ion-color-medium);
+        cursor: pointer; transition: all 0.2s;
+        &.active { background: var(--ion-color-primary); color: white; border-color: var(--ion-color-primary); }
+      }
+
+      .catalog-search {
+        --border-radius: 10px; --background: white;
+        --box-shadow: none; padding: 0; margin: 0 0 12px;
+        font-size: 14px;
+      }
+
+      .catalog-grid { display: flex; flex-direction: column; gap: 8px; }
+
+      .mini-product-card {
+        display: flex; background: white; border: 1px solid #e5e7eb;
+        border-radius: 12px; overflow: hidden;
+      }
+
+      .mini-product-img {
+        width: 72px; min-height: 72px; background: #f3f4f6;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        img { width: 100%; height: 100%; object-fit: cover; }
+        ion-icon { font-size: 24px; color: #d1d5db; }
+      }
+
+      .mini-product-info {
+        flex: 1; padding: 8px 10px; display: flex; flex-direction: column;
+        min-width: 0;
+        strong { font-size: 13px; line-height: 1.2; margin-bottom: 4px; }
+      }
+
+      .mini-cat {
+        display: flex; align-items: center; gap: 3px;
+        font-size: 10px; color: var(--ion-color-medium); margin-bottom: 2px;
+        ion-icon { font-size: 11px; }
+      }
+
+      .mini-product-footer {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-top: auto;
+      }
+
+      .mini-price { font-size: 14px; font-weight: 700; color: var(--ion-color-primary); }
+
+      .mini-add-btn {
+        display: flex; align-items: center; gap: 3px;
+        padding: 5px 10px; border-radius: 8px; border: none;
+        background: var(--ion-color-primary); color: white;
+        font-size: 11px; font-weight: 600; font-family: inherit; cursor: pointer;
+        ion-icon { font-size: 13px; }
+      }
+
+      .mini-qty-ctrl {
+        display: flex; align-items: center;
+        border-radius: 8px; overflow: hidden;
+        border: 1.5px solid var(--ion-color-primary);
+      }
+
+      .mini-qty-btn {
+        width: 30px; height: 30px; border: none;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; padding: 0;
+        ion-icon { font-size: 14px; }
+        &.minus { background: #f0faf4; color: var(--ion-color-primary); }
+        &.plus { background: var(--ion-color-primary); color: white; }
+      }
+
+      .mini-qty-val {
+        min-width: 26px; text-align: center;
+        font-size: 13px; font-weight: 700; color: var(--ion-color-primary);
+      }
+
+      .catalog-pagination {
+        display: flex; align-items: center; justify-content: center;
+        gap: 12px; padding: 12px 0 0;
+        button {
+          width: 36px; height: 36px; border-radius: 8px;
+          border: 1.5px solid #e5e7eb; background: white;
+          font-size: 16px; cursor: pointer; color: var(--ion-color-primary);
+          &:disabled { color: #d1d5db; cursor: not-allowed; }
+        }
+        span { font-size: 13px; color: var(--ion-color-medium); }
       }
 
       /* ─── Health Form ────────────────── */
@@ -745,6 +958,17 @@ export class OrderNewPage implements OnInit {
   readonly cartItems = this.cartService.items;
   readonly cartSubtotal = this.cartService.subtotal;
   readonly cartItemCount = this.cartService.itemCount;
+  readonly showCartDetail = signal(false);
+
+  // Inline Catalog
+  readonly catalogProducts = signal<Product[]>([]);
+  readonly catalogCategories = signal<string[]>([]);
+  readonly catalogCategory = signal<string | null>(null);
+  readonly catalogSearch = signal('');
+  readonly catalogPage = signal(1);
+  readonly catalogTotalPages = signal(1);
+  readonly isLoadingCatalog = signal(false);
+  private catalogLoaded = false;
 
   // Health form
   healthForm: FormGroup = this.fb.group({
@@ -797,6 +1021,8 @@ export class OrderNewPage implements OnInit {
       arrowForwardOutline, arrowBackOutline,
       cartOutline, medicalOutline, receiptOutline,
       trashOutline, imageOutline, cardOutline, alertCircleOutline,
+      addOutline, removeOutline, pricetagOutline, searchOutline,
+      chevronDownOutline, chevronUpOutline,
     });
   }
 
@@ -820,7 +1046,11 @@ export class OrderNewPage implements OnInit {
     const steps = this.visibleSteps();
     const idx = steps.indexOf(this.currentStep());
     if (idx < steps.length - 1) {
-      this.currentStep.set(steps[idx + 1]);
+      const next = steps[idx + 1];
+      this.currentStep.set(next);
+      if (next === 'products' && !this.catalogLoaded) {
+        this.loadCatalog();
+      }
     }
   }
 
@@ -865,6 +1095,92 @@ export class OrderNewPage implements OnInit {
 
   decreaseQty(item: CartItem): void {
     this.cartService.updateQuantity(item.productId, item.quantity - 1);
+  }
+
+  // ─── Step 3: Inline Catalog ─────────────────────────────────
+
+  private loadCatalog(): void {
+    const pharmacyId = this.selectedPharmacy()?.id;
+    if (!pharmacyId) return;
+
+    this.catalogLoaded = true;
+
+    // Load categories
+    this.pharmacyService.findCategories(pharmacyId).subscribe({
+      next: (cats) => this.catalogCategories.set(cats),
+    });
+
+    // Load products
+    this.loadCatalogProducts();
+  }
+
+  private loadCatalogProducts(): void {
+    const pharmacyId = this.selectedPharmacy()?.id;
+    if (!pharmacyId) return;
+
+    this.isLoadingCatalog.set(true);
+    this.pharmacyService
+      .findProducts(pharmacyId, {
+        category: this.catalogCategory() || undefined,
+        search: this.catalogSearch() || undefined,
+        page: this.catalogPage(),
+        limit: 10,
+      })
+      .subscribe({
+        next: (result) => {
+          this.catalogProducts.set(result.data);
+          this.catalogTotalPages.set(result.meta.totalPages);
+          this.isLoadingCatalog.set(false);
+        },
+        error: () => this.isLoadingCatalog.set(false),
+      });
+  }
+
+  selectCatalogCategory(category: string | null): void {
+    this.catalogCategory.set(category);
+    this.catalogPage.set(1);
+    this.loadCatalogProducts();
+  }
+
+  onCatalogSearch(event: CustomEvent): void {
+    const value = (event.detail?.value as string) || '';
+    this.catalogSearch.set(value);
+    this.catalogPage.set(1);
+    this.loadCatalogProducts();
+  }
+
+  changeCatalogPage(page: number): void {
+    this.catalogPage.set(page);
+    this.loadCatalogProducts();
+  }
+
+  getProductQty(productId: string): number {
+    const item = this.cartItems().find((i) => i.productId === productId);
+    return item ? item.quantity : 0;
+  }
+
+  addProductToCart(product: Product): void {
+    const pharmacyId = this.selectedPharmacy()?.id;
+    if (!pharmacyId) return;
+
+    const cartItem: CartItem = {
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      quantity: 1,
+      imageUrl: product.imageUrl || null,
+    };
+    this.cartService.addItem(cartItem, pharmacyId);
+  }
+
+  incrementCatalogProduct(product: Product): void {
+    const currentQty = this.getProductQty(product.id);
+    this.cartService.updateQuantity(product.id, currentQty + 1);
+  }
+
+  decrementCatalogProduct(productId: string): void {
+    const currentQty = this.getProductQty(productId);
+    this.cartService.updateQuantity(productId, currentQty - 1);
   }
 
   // ─── Step 5: Address ───────────────────────────────────────

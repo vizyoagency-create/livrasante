@@ -492,8 +492,8 @@ export class OrderDetailPage implements OnInit, OnDestroy {
           handler: (data) => {
             this.orderService.cancel(this.orderId, data.reason).subscribe({
               next: () => {
-                this.loadOrder();
                 this.showToast('Commande annulée', 'warning');
+                this.router.navigate(['/client/orders']);
               },
               error: () => this.showToast('Impossible d\'annuler', 'danger'),
             });
