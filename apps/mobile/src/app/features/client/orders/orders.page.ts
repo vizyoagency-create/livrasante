@@ -12,6 +12,7 @@ import {
   IonRefresher,
   IonRefresherContent,
   ToastController,
+  ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -21,8 +22,12 @@ import {
   bagHandleOutline,
   chevronForwardOutline,
 } from 'ionicons/icons';
+import { switchMap } from 'rxjs';
 import { OrderService } from '../../../core/services/order.service';
+import { CartService } from '../../../core/services/cart.service';
+import { PharmacyService } from '../../../core/services/pharmacy.service';
 import {
+  CartItem,
   OrderSummary,
   OrderStatus,
   ORDER_STATUS_LABELS,
@@ -232,9 +237,11 @@ const ACTIVE_STATUSES: OrderStatus[] = [
     }
   `],
 })
-export class OrdersPage implements OnInit {
+export class OrdersPage implements OnInit, ViewWillEnter {
   private readonly router = inject(Router);
   private readonly orderService = inject(OrderService);
+  private readonly cartService = inject(CartService);
+  private readonly pharmacyService = inject(PharmacyService);
   private readonly toastCtrl = inject(ToastController);
 
   readonly tabs: { key: FilterTab; label: string }[] = [
@@ -266,6 +273,11 @@ export class OrdersPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadOrders();
+  }
+
+  ionViewWillEnter(): void {
+    // Reload orders every time the tab becomes active
     this.loadOrders();
   }
 
@@ -302,11 +314,27 @@ export class OrdersPage implements OnInit {
 
   reorder(order: OrderSummary, event: Event): void {
     event.stopPropagation();
-    this.orderService.reorder(order.id).subscribe({
-      next: (newOrder) => {
-        this.showToast('Nouvelle commande créée', 'success');
-        this.router.navigate(['/client/order', newOrder.id]);
-      },
+
+    // Pre-fill cart with original order items, then navigate to wizard
+    this.cartService.clear();
+    for (const item of order.items) {
+      const cartItem: CartItem = {
+        productId: item.productId || '',
+        name: item.label,
+        price: item.unitPrice,
+        quantity: item.quantity,
+        imageUrl: null,
+      };
+      this.cartService.addItem(cartItem, order.pharmacy.id);
+    }
+
+    // Pre-select the pharmacy, then navigate to the order wizard
+    this.pharmacyService.findById(order.pharmacy.id).pipe(
+      switchMap(() => {
+        this.showToast('Panier pré-rempli — finalisez votre commande', 'success');
+        return this.router.navigate(['/client/order/new']);
+      }),
+    ).subscribe({
       error: () => this.showToast('Impossible de re-commander', 'danger'),
     });
   }

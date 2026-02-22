@@ -13,6 +13,7 @@ import {
   IonSearchbar,
   IonRefresher,
   IonRefresherContent,
+  ViewWillEnter,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -737,7 +738,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
     `,
   ],
 })
-export class HomePage implements OnInit, OnDestroy {
+export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly pharmacyService = inject(PharmacyService);
@@ -806,6 +807,11 @@ export class HomePage implements OnInit, OnDestroy {
     this.statusSub = this.wsService.orderStatus$.subscribe(() => {
       this.loadActiveOrders();
     });
+  }
+
+  ionViewWillEnter(): void {
+    // Reload active orders every time the tab becomes active
+    this.loadActiveOrders();
   }
 
   async requestLocation(): Promise<void> {
