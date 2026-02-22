@@ -6,6 +6,7 @@ import {
   VizgoAuthUser,
 } from '../vizyo-auth';
 import { UsersService } from '../users/users.service';
+import { ClientsService } from '../clients/clients.service';
 import { UserRole } from '@prisma/client';
 
 /**
@@ -27,6 +28,7 @@ export class AuthService {
   constructor(
     private readonly vizgoAuthService: VizgoAuthService,
     private readonly usersService: UsersService,
+    private readonly clientsService: ClientsService,
   ) {}
 
   /**
@@ -45,7 +47,7 @@ export class AuthService {
     });
 
     // 2. Create local user with the specified role
-    await this.usersService.createWithRole({
+    const localUser = await this.usersService.createWithRole({
       vizgoAuthId: vizgoUser.id,
       email: vizgoUser.email,
       displayName: vizgoUser.displayName,
@@ -54,6 +56,15 @@ export class AuthService {
       phone: registerDto.phone,
       role: registerDto.role as UserRole,
     });
+
+    // 3. Create role-specific record (Client, Driver, etc.)
+    if (registerDto.role === UserRole.CLIENT) {
+      await this.clientsService.createClientRecord(
+        localUser.id,
+        registerDto.firstName || vizgoUser.displayName.split(' ')[0] || '',
+        registerDto.lastName || vizgoUser.displayName.split(' ').slice(1).join(' ') || '',
+      );
+    }
 
     this.logger.log(
       `User registered: ${vizgoUser.email} (role: ${registerDto.role})`,
@@ -95,15 +106,27 @@ export class AuthService {
     // 2. Sync with local database (creates user if not exists)
     const localUser = await this.usersService.syncFromVizgoAuth(vizgoUser);
 
-    // 3. Return merged data
-    // Note: firstName/lastName will be enriched in Phase 2-4 when Client/Driver modules are expanded
+    // 3. Enrich with role-specific data (Client firstName/lastName)
+    let firstName: string | null = null;
+    let lastName: string | null = null;
+
+    if (localUser.role === UserRole.CLIENT) {
+      try {
+        const client = await this.clientsService.getProfile(localUser.id);
+        firstName = client.firstName;
+        lastName = client.lastName;
+      } catch {
+        // Client record may not exist yet for legacy users
+      }
+    }
+
     return {
       ...vizgoUser,
       localId: localUser.id,
       role: localUser.role,
       status: localUser.isActive ? 'ACTIVE' : 'SUSPENDED',
-      firstName: null,
-      lastName: null,
+      firstName,
+      lastName,
       phone: localUser.phone,
     };
   }

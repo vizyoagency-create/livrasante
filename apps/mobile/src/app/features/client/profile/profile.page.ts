@@ -1,14 +1,762 @@
-import { Component } from '@angular/core';
-import { IonContent, IonText } from '@ionic/angular/standalone';
+import { Component, inject, signal, OnInit } from '@angular/core';
+import {
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router } from '@angular/router';
+import {
+  IonContent,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonBackButton,
+  IonButtons,
+  IonIcon,
+  IonSpinner,
+  ModalController,
+} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import {
+  personOutline,
+  locationOutline,
+  documentTextOutline,
+  logOutOutline,
+  createOutline,
+  trashOutline,
+  addOutline,
+  checkmarkCircleOutline,
+  starOutline,
+  star,
+  callOutline,
+  mailOutline,
+  chevronForwardOutline,
+  shieldCheckmarkOutline,
+  cardOutline,
+} from 'ionicons/icons';
+import { AuthService } from '../../../core/services/auth.service';
+import { ClientService } from '../../../core/services/client.service';
+import { Address } from '../../../core/models/client.models';
+import { AddressFormComponent } from './address-form.component';
+import { DocumentUploadComponent } from './document-upload.component';
 
 @Component({
   selector: 'app-client-profile',
   standalone: true,
-  imports: [IonContent, IonText],
+  imports: [
+    ReactiveFormsModule,
+    IonContent,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonBackButton,
+    IonButtons,
+    IonIcon,
+    IonSpinner,
+    DocumentUploadComponent,
+  ],
   template: `
-    <ion-content class="ion-padding">
-      <ion-text><h1>Mon profil</h1></ion-text>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-back-button defaultHref="/client/home"></ion-back-button>
+        </ion-buttons>
+        <ion-title>Mon profil</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content [fullscreen]="true">
+      @if (isLoading()) {
+        <div class="loading-container">
+          <ion-spinner name="crescent" color="primary"></ion-spinner>
+        </div>
+      } @else if (profile()) {
+        <div class="profile-content">
+          <!-- Avatar & Name -->
+          <div class="profile-header">
+            <div class="avatar">
+              <span>{{ getInitials() }}</span>
+            </div>
+            <h2>{{ profile()!.firstName }} {{ profile()!.lastName }}</h2>
+            <p class="email">{{ profile()!.user.email }}</p>
+          </div>
+
+          <!-- Personal Info Section -->
+          <section class="profile-section">
+            <div class="section-header">
+              <ion-icon name="person-outline"></ion-icon>
+              <h3>Informations personnelles</h3>
+              @if (!isEditing()) {
+                <button class="edit-btn" (click)="startEditing()">
+                  <ion-icon name="create-outline"></ion-icon>
+                </button>
+              }
+            </div>
+
+            @if (isEditing()) {
+              <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="edit-form">
+                <div class="form-field">
+                  <label class="field-label" for="profile-firstName">Prénom</label>
+                  <div class="input-wrapper">
+                    <input
+                      id="profile-firstName"
+                      type="text"
+                      formControlName="firstName"
+                      placeholder="Votre prénom"
+                    />
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="profile-lastName">Nom</label>
+                  <div class="input-wrapper">
+                    <input
+                      id="profile-lastName"
+                      type="text"
+                      formControlName="lastName"
+                      placeholder="Votre nom"
+                    />
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="profile-phone">Téléphone</label>
+                  <div class="input-wrapper">
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      formControlName="phone"
+                      placeholder="+33 6 12 34 56 78"
+                      inputmode="tel"
+                    />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn-secondary" (click)="cancelEditing()">
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    [disabled]="profileForm.invalid || isSaving()"
+                  >
+                    @if (isSaving()) {
+                      <ion-spinner name="crescent"></ion-spinner>
+                    } @else {
+                      Enregistrer
+                    }
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="info-list">
+                <div class="info-item">
+                  <ion-icon name="person-outline"></ion-icon>
+                  <div>
+                    <span class="info-label">Prénom</span>
+                    <span class="info-value">{{ profile()!.firstName }}</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <ion-icon name="person-outline"></ion-icon>
+                  <div>
+                    <span class="info-label">Nom</span>
+                    <span class="info-value">{{ profile()!.lastName }}</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <ion-icon name="mail-outline"></ion-icon>
+                  <div>
+                    <span class="info-label">Email</span>
+                    <span class="info-value">{{ profile()!.user.email }}</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <ion-icon name="call-outline"></ion-icon>
+                  <div>
+                    <span class="info-label">Téléphone</span>
+                    <span class="info-value">{{ profile()!.user.phone || 'Non renseigné' }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </section>
+
+          <!-- Addresses Section -->
+          <section class="profile-section">
+            <div class="section-header">
+              <ion-icon name="location-outline"></ion-icon>
+              <h3>Mes adresses</h3>
+              <button class="edit-btn" (click)="openAddressForm()">
+                <ion-icon name="add-outline"></ion-icon>
+              </button>
+            </div>
+
+            @if (addresses().length === 0) {
+              <div class="empty-state">
+                <ion-icon name="location-outline"></ion-icon>
+                <p>Aucune adresse enregistrée</p>
+                <button class="btn-outline" (click)="openAddressForm()">
+                  Ajouter une adresse
+                </button>
+              </div>
+            } @else {
+              <div class="address-list">
+                @for (address of addresses(); track address.id) {
+                  <div class="address-card" [class.default]="address.isDefault">
+                    <div class="address-info">
+                      <div class="address-label">
+                        @if (address.isDefault) {
+                          <ion-icon name="star" color="warning"></ion-icon>
+                        }
+                        <strong>{{ address.label }}</strong>
+                      </div>
+                      <p class="address-detail">{{ address.street }}</p>
+                      <p class="address-detail">{{ address.postalCode }} {{ address.city }}</p>
+                    </div>
+                    <div class="address-actions">
+                      <button class="icon-btn" (click)="openAddressForm(address)">
+                        <ion-icon name="create-outline"></ion-icon>
+                      </button>
+                      <button class="icon-btn danger" (click)="deleteAddress(address)">
+                        <ion-icon name="trash-outline"></ion-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- Documents Section -->
+          <section class="profile-section">
+            <div class="section-header">
+              <ion-icon name="document-text-outline"></ion-icon>
+              <h3>Documents de santé</h3>
+            </div>
+
+            <div class="documents-grid">
+              <app-document-upload
+                label="Carte Vitale"
+                icon="shield-checkmark-outline"
+                [currentUrl]="profile()!.carteVitaleUrl"
+                uploadEndpoint="/upload/carte-vitale"
+                (uploaded)="onDocumentUploaded('carteVitaleUrl', $event)"
+              ></app-document-upload>
+
+              <app-document-upload
+                label="Mutuelle"
+                icon="card-outline"
+                [currentUrl]="profile()!.mutuelleUrl"
+                uploadEndpoint="/upload/mutuelle"
+                (uploaded)="onDocumentUploaded('mutuelleUrl', $event)"
+              ></app-document-upload>
+            </div>
+          </section>
+
+          <!-- Logout Button -->
+          <section class="profile-section logout-section">
+            <button class="logout-btn" (click)="logout()">
+              <ion-icon name="log-out-outline"></ion-icon>
+              <span>Se déconnecter</span>
+            </button>
+          </section>
+        </div>
+      }
     </ion-content>
   `,
+  styles: [
+    `
+      .loading-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 200px;
+      }
+
+      .profile-content {
+        padding: 0 16px 40px;
+      }
+
+      /* ─── Header ─────────────────────── */
+      .profile-header {
+        text-align: center;
+        padding: 24px 0;
+      }
+
+      .avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--ion-color-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 12px;
+
+        span {
+          color: white;
+          font-size: 28px;
+          font-weight: 700;
+        }
+      }
+
+      .profile-header h2 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ion-text-color);
+      }
+
+      .email {
+        color: var(--ion-color-medium);
+        font-size: 14px;
+        margin: 0;
+      }
+
+      /* ─── Sections ───────────────────── */
+      .profile-section {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+
+        > ion-icon {
+          font-size: 22px;
+          color: var(--ion-color-primary);
+        }
+
+        h3 {
+          margin: 0;
+          font-size: 17px;
+          font-weight: 600;
+          flex: 1;
+        }
+      }
+
+      .edit-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1.5px solid #e5e7eb;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        ion-icon {
+          font-size: 18px;
+          color: var(--ion-color-primary);
+        }
+      }
+
+      /* ─── Info List ──────────────────── */
+      .info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .info-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        > ion-icon {
+          font-size: 20px;
+          color: var(--ion-color-medium);
+          flex-shrink: 0;
+        }
+
+        > div {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+      }
+
+      .info-label {
+        font-size: 12px;
+        color: var(--ion-color-medium);
+      }
+
+      .info-value {
+        font-size: 15px;
+        color: var(--ion-text-color);
+      }
+
+      /* ─── Edit Form ──────────────────── */
+      .edit-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ion-text-color);
+      }
+
+      .input-wrapper {
+        height: 46px;
+        padding: 0 14px;
+        background: #f9fafb;
+        border-radius: 12px;
+        border: 1.5px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        transition: border-color 0.2s;
+
+        &:focus-within {
+          border-color: var(--ion-color-primary);
+          background: white;
+        }
+
+        input {
+          flex: 1;
+          border: none;
+          outline: none;
+          background: transparent;
+          font-size: 15px;
+          font-family: inherit;
+          color: var(--ion-text-color);
+          height: 100%;
+
+          &::placeholder {
+            color: #9ca3af;
+          }
+        }
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        flex: 1;
+        height: 44px;
+        border-radius: 12px;
+        border: none;
+        font-size: 15px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        ion-spinner {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      .btn-primary {
+        background: var(--ion-color-primary);
+        color: white;
+
+        &:disabled {
+          opacity: 0.5;
+        }
+
+        ion-spinner {
+          color: white;
+        }
+      }
+
+      .btn-secondary {
+        background: #f3f4f6;
+        color: var(--ion-text-color);
+      }
+
+      /* ─── Addresses ──────────────────── */
+      .empty-state {
+        text-align: center;
+        padding: 24px 0;
+
+        > ion-icon {
+          font-size: 40px;
+          color: #d1d5db;
+          margin-bottom: 8px;
+        }
+
+        p {
+          color: var(--ion-color-medium);
+          font-size: 14px;
+          margin: 0 0 16px;
+        }
+      }
+
+      .btn-outline {
+        height: 40px;
+        padding: 0 24px;
+        border-radius: 12px;
+        border: 1.5px solid var(--ion-color-primary);
+        background: transparent;
+        color: var(--ion-color-primary);
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+      }
+
+      .address-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .address-card {
+        display: flex;
+        align-items: center;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1.5px solid #e5e7eb;
+        background: #fafafa;
+
+        &.default {
+          border-color: var(--ion-color-warning);
+          background: #fffbeb;
+        }
+      }
+
+      .address-info {
+        flex: 1;
+      }
+
+      .address-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+
+        strong {
+          font-size: 15px;
+        }
+
+        ion-icon {
+          font-size: 16px;
+        }
+      }
+
+      .address-detail {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ion-color-medium);
+        line-height: 1.4;
+      }
+
+      .address-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: none;
+        background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        ion-icon {
+          font-size: 18px;
+          color: var(--ion-color-medium);
+        }
+
+        &.danger ion-icon {
+          color: var(--ion-color-danger);
+        }
+      }
+
+      /* ─── Documents ──────────────────── */
+      .documents-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* ─── Logout ─────────────────────── */
+      .logout-section {
+        background: transparent;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .logout-btn {
+        width: 100%;
+        height: 50px;
+        border-radius: 12px;
+        border: 1.5px solid var(--ion-color-danger);
+        background: transparent;
+        color: var(--ion-color-danger);
+        font-size: 16px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+
+        ion-icon {
+          font-size: 22px;
+        }
+      }
+    `,
+  ],
 })
-export class ProfilePage {}
+export class ProfilePage implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly clientService = inject(ClientService);
+  private readonly modalCtrl = inject(ModalController);
+
+  readonly profile = this.clientService.profile;
+  readonly addresses = this.clientService.addresses;
+  readonly isLoading = signal(true);
+  readonly isEditing = signal(false);
+  readonly isSaving = signal(false);
+
+  profileForm: FormGroup = this.fb.group({
+    firstName: ['', [Validators.required, Validators.minLength(2)]],
+    lastName: ['', [Validators.required, Validators.minLength(2)]],
+    phone: [''],
+  });
+
+  constructor() {
+    addIcons({
+      personOutline,
+      locationOutline,
+      documentTextOutline,
+      logOutOutline,
+      createOutline,
+      trashOutline,
+      addOutline,
+      checkmarkCircleOutline,
+      starOutline,
+      star,
+      callOutline,
+      mailOutline,
+      chevronForwardOutline,
+      shieldCheckmarkOutline,
+      cardOutline,
+    });
+  }
+
+  ngOnInit(): void {
+    this.loadProfile();
+  }
+
+  getInitials(): string {
+    const p = this.profile();
+    if (!p) return '';
+    const first = p.firstName.charAt(0).toUpperCase();
+    const last = p.lastName.charAt(0).toUpperCase();
+    return first + last;
+  }
+
+  // ─── Profile editing ──────────────────────────────────────
+
+  startEditing(): void {
+    const p = this.profile();
+    if (p) {
+      this.profileForm.patchValue({
+        firstName: p.firstName,
+        lastName: p.lastName,
+        phone: p.user.phone || '',
+      });
+    }
+    this.isEditing.set(true);
+  }
+
+  cancelEditing(): void {
+    this.isEditing.set(false);
+  }
+
+  saveProfile(): void {
+    if (this.profileForm.invalid) return;
+
+    this.isSaving.set(true);
+    const { firstName, lastName, phone } = this.profileForm.value;
+
+    this.clientService
+      .updateProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        ...(phone ? { phone: phone.trim() } : {}),
+      })
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.isEditing.set(false);
+        },
+        error: () => {
+          this.isSaving.set(false);
+        },
+      });
+  }
+
+  // ─── Addresses ─────────────────────────────────────────────
+
+  async openAddressForm(address?: Address): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: AddressFormComponent,
+      componentProps: address ? { address } : {},
+    });
+    await modal.present();
+
+    const { data } = await modal.onDidDismiss();
+    if (data?.saved) {
+      this.clientService.getAddresses().subscribe();
+    }
+  }
+
+  deleteAddress(address: Address): void {
+    this.clientService.deleteAddress(address.id).subscribe();
+  }
+
+  // ─── Documents ─────────────────────────────────────────────
+
+  onDocumentUploaded(field: 'carteVitaleUrl' | 'mutuelleUrl', key: string): void {
+    this.clientService.updateProfile({ [field]: key }).subscribe();
+  }
+
+  // ─── Logout ────────────────────────────────────────────────
+
+  logout(): void {
+    this.authService.logout().subscribe();
+  }
+
+  // ─── Private ───────────────────────────────────────────────
+
+  private loadProfile(): void {
+    this.isLoading.set(true);
+    this.clientService.getProfile().subscribe({
+      next: () => this.isLoading.set(false),
+      error: () => this.isLoading.set(false),
+    });
+  }
+}

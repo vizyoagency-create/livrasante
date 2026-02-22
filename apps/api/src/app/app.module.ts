@@ -19,6 +19,7 @@ import { ChatModule } from './chat/chat.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { UploadModule } from './upload/upload.module';
 import { AdminModule } from './admin/admin.module';
+import { ClientsModule } from './clients/clients.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { AdminModule } from './admin/admin.module';
 
     // Modules métier
     UsersModule,
+    ClientsModule,
     PharmaciesModule,
     DriversModule,
     OrdersModule,

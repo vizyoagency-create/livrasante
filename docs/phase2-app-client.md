@@ -101,7 +101,7 @@ GET  /auth/me       → VizgoAuthUser + données locales (rôle, statut, etc.)
 
 ### 2.3 — Profil client & documents de santé
 
-- [ ] **Page Profil** (`/tabs/profile`)
+- [x] **Page Profil** (`/client/profile`)
   - Affichage et modification des infos personnelles
   - Gestion des adresses de livraison (CRUD)
   - Upload carte vitale (photo via Capacitor Camera ou galerie)
@@ -109,13 +109,13 @@ GET  /auth/me       → VizgoAuthUser + données locales (rôle, statut, etc.)
   - Bouton déconnexion
   - Lien vers les CGU et politique de confidentialité
 
-- [ ] **Composant AddressForm** (modal)
+- [x] **Composant AddressForm** (modal)
   - Champs : label, rue, ville, code postal
   - Autocomplétion d'adresse (Google Places API)
   - Géocodage automatique (lat/lng)
   - Définir comme adresse par défaut
 
-- [ ] **Composant DocumentUpload** (réutilisable)
+- [x] **Composant DocumentUpload** (réutilisable)
   - Prise de photo via `@capacitor/camera` (déjà installé)
   - Sélection depuis la galerie
   - Sélection de fichier PDF
@@ -336,7 +336,7 @@ POST /orders/:id/review → { rating, comment }
 
 > **Déjà en place (Phase 1) :** AuthModule (register, login, refresh, logout, me), UsersModule (findByVizgoAuthId, createWithRole, syncFromVizgoAuth), UploadModule (5 endpoints), VizgoAuthModule (global), JwtAuthGuard (global via APP_GUARD), ThrottlerGuard (global), Swagger, Pino logger. Tous les modèles Prisma sont définis et migrés.
 
-- [ ] **ClientsModule** (extension du UsersModule existant)
+- [x] **ClientsModule** (extension du UsersModule existant)
   - CRUD profil client (`/clients/me`)
   - CRUD adresses (`/clients/me/addresses`)
   - Note : upload documents santé via UploadModule déjà en place

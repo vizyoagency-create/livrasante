@@ -5,11 +5,13 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies';
 import { JwtAuthGuard } from './guards';
 import { UsersModule } from '../users/users.module';
+import { ClientsModule } from '../clients/clients.module';
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     UsersModule,
+    ClientsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, JwtAuthGuard],
