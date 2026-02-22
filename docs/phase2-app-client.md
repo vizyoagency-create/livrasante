@@ -75,14 +75,14 @@ Développer le module client de l'application mobile : inscription, commande ave
 
 > L'authentification est déléguée à **Vizyo Auth**. Le frontend communique avec l'API backend qui relaie vers Vizyo Auth.
 
-- [ ] **Page Login** (`/auth/login`)
+- [x] **Page Login** (`/auth/login`)
   - Formulaire email + mot de passe
   - Toggle "Se souvenir de moi" (sauvegarde email dans localStorage)
   - Bouton de connexion avec loading state
   - Gestion des erreurs par code Vizyo Auth (`INVALID_CREDENTIALS`, `VIZYO_AUTH_UNAVAILABLE`, compte suspendu)
   - Lien "Créer un compte"
 
-- [ ] **Page Register** (`/auth/register`)
+- [x] **Page Register** (`/auth/register`)
   - Formulaire : displayName, email, mot de passe (+ confirmation), prénom, nom, téléphone
   - Validation en temps réel (reactive forms)
   - Règles de mot de passe (min 8 chars)
