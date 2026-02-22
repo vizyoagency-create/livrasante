@@ -522,7 +522,7 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
                 <ion-spinner name="crescent"></ion-spinner>
               } @else {
                 <ion-icon name="card-outline"></ion-icon>
-                <span>Payer {{ estimatedTotal() | number:'1.2-2' }} €</span>
+                <span>Payer {{ displayTotal() | number:'1.2-2' }} €</span>
               }
             </button>
           </div>
@@ -1004,7 +1004,11 @@ export class OrderNewPage implements OnInit {
   readonly createdOrderId = signal<string | null>(null);
   readonly isPaymentReady = signal(false);
   readonly paymentError = signal('');
+  readonly finalTotal = signal<number | null>(null);
   private stripeCardElement: unknown = null;
+
+  // Display total: use saved finalTotal after cart clear, or estimatedTotal before
+  readonly displayTotal = computed(() => this.finalTotal() ?? this.estimatedTotal());
 
   // Visible steps (skip 'health' if no prescription, skip 'payment' until order created)
   readonly visibleSteps = computed(() =>
@@ -1222,6 +1226,7 @@ export class OrderNewPage implements OnInit {
     this.orderService.create(data).subscribe({
       next: (order) => {
         this.isSubmitting.set(false);
+        this.finalTotal.set(this.estimatedTotal());
         this.cartService.clear();
         this.createdOrderId.set(order.id);
         // Move to payment step
