@@ -58,6 +58,15 @@ export class OrdersService {
   // ─── Create Order ──────────────────────────────────────────
 
   async create(userId: string, dto: CreateOrderDto) {
+    // 0. Validate order has content (items or prescription)
+    const hasItems = dto.items && dto.items.length > 0;
+    const hasPrescription = !!dto.ordonnanceUrl;
+    if (!hasItems && !hasPrescription) {
+      throw new BadRequestException(
+        'Une commande doit contenir au moins un article ou une ordonnance',
+      );
+    }
+
     // 1. Verify the client exists
     const client = await this.prisma.client.findUnique({ where: { userId } });
     if (!client) {

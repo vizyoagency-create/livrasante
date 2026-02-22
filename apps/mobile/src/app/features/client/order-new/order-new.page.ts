@@ -306,7 +306,14 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
               }
             </div>
 
-            <button class="next-btn" (click)="nextStep()">
+            @if (!hasPrescription() && cartItems().length === 0) {
+              <div class="validation-hint">
+                <ion-icon name="alert-circle-outline"></ion-icon>
+                <p>Ajoutez au moins un produit pour continuer</p>
+              </div>
+            }
+
+            <button class="next-btn" [disabled]="!hasPrescription() && cartItems().length === 0" (click)="nextStep()">
               Continuer
               <ion-icon name="arrow-forward-outline"></ion-icon>
             </button>
@@ -900,6 +907,14 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
 
       .error-text { color: var(--ion-color-danger); font-size: 13px; text-align: center; margin-top: 8px; }
 
+      .validation-hint {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px; background: #fff7ed; border: 1px solid #fed7aa;
+        border-radius: 10px; margin-top: 12px;
+        ion-icon { font-size: 18px; color: #f59e0b; flex-shrink: 0; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; }
+      }
+
       /* ─── Payment ────────────────────── */
       .payment-card {
         background: white; border: 1.5px solid #e5e7eb; border-radius: 14px;
@@ -1049,6 +1064,12 @@ export class OrderNewPage implements OnInit {
   nextStep(): void {
     const steps = this.visibleSteps();
     const idx = steps.indexOf(this.currentStep());
+
+    // Block progression from 'products' step if no items AND no prescription
+    if (this.currentStep() === 'products' && !this.hasPrescription() && this.cartItems().length === 0) {
+      return;
+    }
+
     if (idx < steps.length - 1) {
       const next = steps[idx + 1];
       this.currentStep.set(next);
@@ -1206,6 +1227,12 @@ export class OrderNewPage implements OnInit {
     const pharmacy = this.selectedPharmacy();
     const addressId = this.selectedAddressId();
     if (!pharmacy || !addressId) return;
+
+    // Validate: must have items or prescription
+    if (this.cartItems().length === 0 && !this.ordonnanceUrl()) {
+      this.submitError.set('Ajoutez au moins un produit ou une ordonnance');
+      return;
+    }
 
     this.isSubmitting.set(true);
     this.submitError.set('');
