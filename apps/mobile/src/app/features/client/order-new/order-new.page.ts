@@ -485,6 +485,10 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
                 <span>Frais de livraison</span>
                 <span>{{ deliveryFeeResult()?.deliveryFee ?? 0 | number:'1.2-2' }} €</span>
               </div>
+              <div class="total-row">
+                <span>Frais de service</span>
+                <span>{{ platformFee() | number:'1.2-2' }} €</span>
+              </div>
               <div class="total-row grand-total">
                 <strong>Total estimé</strong>
                 <strong>{{ estimatedTotal() | number:'1.2-2' }} €</strong>
@@ -1017,11 +1021,18 @@ export class OrderNewPage implements OnInit {
   // Delivery fee
   readonly deliveryFeeResult = signal<{ distance: number; deliveryFee: number; outOfRange: boolean } | null>(null);
 
-  // Summary
+  // Summary (must match backend: PLATFORM_FEE_RATE = 0.05)
+  readonly platformFee = computed(() => {
+    const sub = this.cartSubtotal();
+    const fee = this.deliveryFeeResult()?.deliveryFee ?? 0;
+    return Math.round((sub + fee) * 0.05 * 100) / 100;
+  });
+
   readonly estimatedTotal = computed(() => {
     const sub = this.cartSubtotal();
     const fee = this.deliveryFeeResult()?.deliveryFee ?? 0;
-    return Math.round((sub + fee) * 100) / 100;
+    const platform = this.platformFee();
+    return Math.round((sub + fee + platform) * 100) / 100;
   });
 
   // Submit
