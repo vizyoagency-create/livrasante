@@ -1,14 +1,858 @@
-import { Component } from '@angular/core';
-import { IonContent, IonText } from '@ionic/angular/standalone';
+import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import {
+  IonContent,
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonBackButton,
+  IonButtons,
+  IonIcon,
+  IonSpinner,
+  IonCheckbox,
+} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import {
+  documentTextOutline,
+  bagHandleOutline,
+  locationOutline,
+  checkmarkCircleOutline,
+  cloudUploadOutline,
+  removeCircleOutline,
+  addCircleOutline,
+  arrowForwardOutline,
+  arrowBackOutline,
+  cartOutline,
+  medicalOutline,
+  receiptOutline,
+  trashOutline,
+  imageOutline,
+} from 'ionicons/icons';
+import { CartService } from '../../../core/services/cart.service';
+import { OrderService } from '../../../core/services/order.service';
+import { ClientService } from '../../../core/services/client.service';
+import { PharmacyService } from '../../../core/services/pharmacy.service';
+import { ApiService } from '../../../core/services/api.service';
+import { Address } from '../../../core/models/client.models';
+import { CartItem, CreateOrderData } from '../../../core/models/order.models';
+
+type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'address' | 'summary';
+
+const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address', 'summary'];
 
 @Component({
   selector: 'app-order-new',
   standalone: true,
-  imports: [IonContent, IonText],
+  imports: [
+    DecimalPipe,
+    ReactiveFormsModule,
+    IonContent,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonBackButton,
+    IonButtons,
+    IonIcon,
+    IonSpinner,
+    IonCheckbox,
+  ],
   template: `
-    <ion-content class="ion-padding">
-      <ion-text><h1>Nouvelle commande</h1></ion-text>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          @if (stepIndex() > 0) {
+            <button class="nav-btn" (click)="prevStep()">
+              <ion-icon name="arrow-back-outline"></ion-icon>
+            </button>
+          } @else {
+            <ion-back-button defaultHref="/client/home"></ion-back-button>
+          }
+        </ion-buttons>
+        <ion-title>Nouvelle commande</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content [fullscreen]="true">
+      <!-- Progress Bar -->
+      <div class="progress-bar">
+        @for (step of visibleSteps(); track step; let i = $index) {
+          <div class="progress-dot" [class.active]="i <= stepIndex()" [class.current]="i === stepIndex()"></div>
+        }
+      </div>
+
+      <div class="step-content">
+        <!-- STEP 1: Type -->
+        @if (currentStep() === 'type') {
+          <div class="step-section">
+            <h2>Type de commande</h2>
+            <p class="step-desc">Choisissez le type de commande</p>
+
+            <div class="type-cards">
+              <button class="type-card" [class.selected]="hasPrescription()" (click)="selectType(true)">
+                <div class="type-icon">
+                  <ion-icon name="document-text-outline"></ion-icon>
+                </div>
+                <h3>Avec ordonnance</h3>
+                <p>Médicaments sur prescription</p>
+              </button>
+
+              <button class="type-card" [class.selected]="!hasPrescription()" (click)="selectType(false)">
+                <div class="type-icon">
+                  <ion-icon name="bag-handle-outline"></ion-icon>
+                </div>
+                <h3>Sans ordonnance</h3>
+                <p>Parapharmacie & OTC</p>
+              </button>
+            </div>
+
+            @if (hasPrescription()) {
+              <div class="upload-section">
+                <h3>Téléchargez votre ordonnance</h3>
+                @if (ordonnanceUrl()) {
+                  <div class="upload-done">
+                    <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+                    <span>Ordonnance envoyée</span>
+                    <button class="link-btn" (click)="ordonnanceUrl.set(null)">Changer</button>
+                  </div>
+                } @else {
+                  <label class="upload-area" for="ordonnance-upload">
+                    <ion-icon name="cloud-upload-outline"></ion-icon>
+                    <span>Photo ou PDF de l'ordonnance</span>
+                    @if (isUploading()) {
+                      <ion-spinner name="crescent" color="primary"></ion-spinner>
+                    }
+                  </label>
+                  <input
+                    id="ordonnance-upload"
+                    type="file"
+                    accept="image/jpeg,image/png,application/pdf"
+                    class="hidden-input"
+                    (change)="uploadOrdonnance($event)"
+                  />
+                }
+              </div>
+            }
+
+            <button class="next-btn" [disabled]="hasPrescription() && !ordonnanceUrl()" (click)="nextStep()">
+              Continuer
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        }
+
+        <!-- STEP 2: Pharmacy (skip if already selected) -->
+        @if (currentStep() === 'pharmacy') {
+          <div class="step-section">
+            <h2>Pharmacie</h2>
+            @if (selectedPharmacy()) {
+              <div class="selected-pharmacy">
+                <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+                <div>
+                  <strong>{{ selectedPharmacy()!.name }}</strong>
+                  <p>{{ selectedPharmacy()!.address }}, {{ selectedPharmacy()!.city }}</p>
+                </div>
+              </div>
+              <button class="next-btn" (click)="nextStep()">
+                Continuer
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+              </button>
+            } @else {
+              <p class="step-desc">Veuillez sélectionner une pharmacie depuis l'accueil</p>
+              <button class="outline-btn" (click)="goToHome()">
+                Choisir une pharmacie
+              </button>
+            }
+          </div>
+        }
+
+        <!-- STEP 3: Products -->
+        @if (currentStep() === 'products') {
+          <div class="step-section">
+            <h2>Produits</h2>
+            <p class="step-desc">Ajoutez des produits (optionnel)</p>
+
+            <!-- Cart Items -->
+            @if (cartItems().length > 0) {
+              <div class="cart-list">
+                @for (item of cartItems(); track item.productId) {
+                  <div class="cart-item">
+                    <div class="cart-item-info">
+                      <strong>{{ item.name }}</strong>
+                      <span class="cart-item-price">{{ item.price | number:'1.2-2' }} €</span>
+                    </div>
+                    <div class="quantity-control">
+                      <button (click)="decreaseQty(item)">
+                        <ion-icon name="remove-circle-outline"></ion-icon>
+                      </button>
+                      <span>{{ item.quantity }}</span>
+                      <button (click)="increaseQty(item)">
+                        <ion-icon name="add-circle-outline"></ion-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+                <div class="cart-subtotal">
+                  <span>Sous-total</span>
+                  <strong>{{ cartSubtotal() | number:'1.2-2' }} €</strong>
+                </div>
+              </div>
+            } @else {
+              <div class="empty-cart">
+                <ion-icon name="cart-outline"></ion-icon>
+                <p>Panier vide — vous pouvez ajouter des produits depuis la fiche pharmacie</p>
+              </div>
+            }
+
+            <button class="next-btn" (click)="nextStep()">
+              Continuer
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        }
+
+        <!-- STEP 4: Health Form (only if prescription) -->
+        @if (currentStep() === 'health') {
+          <div class="step-section">
+            <h2>Questionnaire de santé</h2>
+            <p class="step-desc">Informations pour votre pharmacien</p>
+
+            <form [formGroup]="healthForm" class="health-form">
+              <div class="form-field">
+                <label class="field-label" for="health-allergies">Allergies connues</label>
+                <div class="input-wrapper">
+                  <textarea
+                    id="health-allergies"
+                    formControlName="allergies"
+                    placeholder="Ex: pénicilline, aspirine..."
+                    rows="2"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="health-treatments">Traitements en cours</label>
+                <div class="input-wrapper">
+                  <textarea
+                    id="health-treatments"
+                    formControlName="currentTreatments"
+                    placeholder="Médicaments actuels..."
+                    rows="2"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="checkbox-field">
+                <ion-checkbox formControlName="pregnant" labelPlacement="end">
+                  Femme enceinte ou allaitante
+                </ion-checkbox>
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="health-history">Antécédents médicaux</label>
+                <div class="input-wrapper">
+                  <textarea
+                    id="health-history"
+                    formControlName="medicalHistory"
+                    placeholder="Informations pertinentes..."
+                    rows="2"
+                  ></textarea>
+                </div>
+              </div>
+            </form>
+
+            <button class="next-btn" (click)="nextStep()">
+              Continuer
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        }
+
+        <!-- STEP 5: Address -->
+        @if (currentStep() === 'address') {
+          <div class="step-section">
+            <h2>Adresse de livraison</h2>
+
+            @if (isLoadingAddresses()) {
+              <div class="loading-sm"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
+            } @else if (addresses().length === 0) {
+              <div class="empty-cart">
+                <ion-icon name="location-outline"></ion-icon>
+                <p>Aucune adresse enregistrée. Ajoutez-en une dans votre profil.</p>
+              </div>
+              <button class="outline-btn" (click)="goToProfile()">Gérer mes adresses</button>
+            } @else {
+              <div class="address-options">
+                @for (addr of addresses(); track addr.id) {
+                  <button
+                    class="address-option"
+                    [class.selected]="selectedAddressId() === addr.id"
+                    (click)="selectAddress(addr)"
+                  >
+                    <div class="address-option-info">
+                      <strong>{{ addr.label }}</strong>
+                      <p>{{ addr.street }}, {{ addr.postalCode }} {{ addr.city }}</p>
+                    </div>
+                    @if (selectedAddressId() === addr.id) {
+                      <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
+                    }
+                  </button>
+                }
+              </div>
+
+              @if (deliveryFeeResult()) {
+                <div class="fee-info">
+                  <span>Frais de livraison estimés</span>
+                  <strong>{{ deliveryFeeResult()!.deliveryFee | number:'1.2-2' }} €</strong>
+                </div>
+              }
+
+              <button class="next-btn" [disabled]="!selectedAddressId()" (click)="nextStep()">
+                Continuer
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+              </button>
+            }
+          </div>
+        }
+
+        <!-- STEP 6: Summary -->
+        @if (currentStep() === 'summary') {
+          <div class="step-section">
+            <h2>Récapitulatif</h2>
+
+            <div class="summary-card">
+              <div class="summary-row">
+                <ion-icon name="medical-outline"></ion-icon>
+                <span>{{ hasPrescription() ? 'Avec ordonnance' : 'Sans ordonnance' }}</span>
+              </div>
+              <div class="summary-row">
+                <ion-icon name="location-outline"></ion-icon>
+                <span>{{ selectedPharmacy()?.name }}</span>
+              </div>
+              <div class="summary-row">
+                <ion-icon name="location-outline"></ion-icon>
+                <span>{{ selectedAddress()?.label }} — {{ selectedAddress()?.street }}</span>
+              </div>
+            </div>
+
+            @if (cartItems().length > 0) {
+              <div class="summary-items">
+                <h3>Articles ({{ cartItemCount() }})</h3>
+                @for (item of cartItems(); track item.productId) {
+                  <div class="summary-item-row">
+                    <span>{{ item.name }} × {{ item.quantity }}</span>
+                    <span>{{ item.price * item.quantity | number:'1.2-2' }} €</span>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (hasPrescription()) {
+              <div class="summary-note">
+                <ion-icon name="document-text-outline"></ion-icon>
+                <p>Le prix des médicaments sur ordonnance sera confirmé par la pharmacie.</p>
+              </div>
+            }
+
+            <div class="summary-totals">
+              <div class="total-row">
+                <span>Sous-total produits</span>
+                <span>{{ cartSubtotal() | number:'1.2-2' }} €</span>
+              </div>
+              <div class="total-row">
+                <span>Frais de livraison</span>
+                <span>{{ deliveryFeeResult()?.deliveryFee ?? 0 | number:'1.2-2' }} €</span>
+              </div>
+              <div class="total-row grand-total">
+                <strong>Total estimé</strong>
+                <strong>{{ estimatedTotal() | number:'1.2-2' }} €</strong>
+              </div>
+            </div>
+
+            <button class="confirm-btn" [disabled]="isSubmitting()" (click)="submitOrder()">
+              @if (isSubmitting()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              } @else {
+                <ion-icon name="receipt-outline"></ion-icon>
+                <span>Confirmer la commande</span>
+              }
+            </button>
+
+            @if (submitError()) {
+              <p class="error-text">{{ submitError() }}</p>
+            }
+          </div>
+        }
+      </div>
     </ion-content>
   `,
+  styles: [
+    `
+      .progress-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 16px 24px 8px;
+      }
+
+      .progress-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        transition: all 0.3s;
+
+        &.active { background: var(--ion-color-primary); }
+        &.current { width: 24px; border-radius: 5px; }
+      }
+
+      .step-content { padding: 0 16px 40px; }
+
+      .step-section h2 {
+        font-size: 22px;
+        font-weight: 700;
+        margin: 16px 0 4px;
+      }
+
+      .step-desc {
+        font-size: 14px;
+        color: var(--ion-color-medium);
+        margin: 0 0 20px;
+      }
+
+      /* ─── Type Cards ─────────────────── */
+      .type-cards { display: flex; gap: 12px; margin-bottom: 20px; }
+
+      .type-card {
+        flex: 1;
+        padding: 20px 14px;
+        border-radius: 16px;
+        border: 2px solid #e5e7eb;
+        background: white;
+        text-align: center;
+        cursor: pointer;
+        font-family: inherit;
+        transition: all 0.2s;
+
+        &.selected {
+          border-color: var(--ion-color-primary);
+          background: #f0faf4;
+        }
+
+        h3 { font-size: 15px; margin: 8px 0 4px; font-weight: 600; }
+        p { font-size: 12px; color: var(--ion-color-medium); margin: 0; }
+      }
+
+      .type-icon {
+        width: 48px; height: 48px; border-radius: 14px;
+        background: #f3f4f6; margin: 0 auto;
+        display: flex; align-items: center; justify-content: center;
+        ion-icon { font-size: 24px; color: var(--ion-color-primary); }
+      }
+
+      .type-card.selected .type-icon { background: var(--ion-color-primary); }
+      .type-card.selected .type-icon ion-icon { color: white; }
+
+      /* ─── Upload ─────────────────────── */
+      .upload-section { margin-bottom: 20px; h3 { font-size: 15px; margin: 0 0 10px; } }
+
+      .upload-area {
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        padding: 32px; border: 2px dashed #d1d5db; border-radius: 16px;
+        background: #f9fafb; cursor: pointer; text-align: center;
+        ion-icon { font-size: 32px; color: var(--ion-color-primary); }
+        span { font-size: 14px; color: var(--ion-color-medium); }
+      }
+
+      .upload-done {
+        display: flex; align-items: center; gap: 10px;
+        padding: 14px 16px; background: #f0fdf4;
+        border-radius: 12px; border: 1px solid #bbf7d0;
+        ion-icon { font-size: 24px; }
+        span { flex: 1; font-size: 15px; font-weight: 500; }
+      }
+
+      .link-btn {
+        background: none; border: none; color: var(--ion-color-primary);
+        font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit;
+      }
+
+      .hidden-input { display: none; }
+
+      /* ─── Selected Pharmacy ──────────── */
+      .selected-pharmacy {
+        display: flex; align-items: center; gap: 12px;
+        padding: 16px; background: #f0fdf4; border-radius: 14px;
+        border: 1px solid #bbf7d0; margin-bottom: 20px;
+        ion-icon { font-size: 24px; flex-shrink: 0; }
+        strong { font-size: 15px; }
+        p { font-size: 13px; color: var(--ion-color-medium); margin: 4px 0 0; }
+      }
+
+      /* ─── Cart ───────────────────────── */
+      .cart-list { margin-bottom: 20px; }
+
+      .cart-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 0; border-bottom: 1px solid #f3f4f6;
+      }
+
+      .cart-item-info { flex: 1; strong { font-size: 14px; display: block; } }
+      .cart-item-price { font-size: 13px; color: var(--ion-color-primary); font-weight: 600; }
+
+      .quantity-control {
+        display: flex; align-items: center; gap: 8px;
+        button {
+          background: none; border: none; cursor: pointer; padding: 4px;
+          ion-icon { font-size: 24px; color: var(--ion-color-primary); }
+        }
+        span { font-size: 16px; font-weight: 600; min-width: 24px; text-align: center; }
+      }
+
+      .cart-subtotal {
+        display: flex; justify-content: space-between;
+        padding: 12px 0; font-size: 15px;
+        strong { color: var(--ion-color-primary); }
+      }
+
+      .empty-cart {
+        text-align: center; padding: 32px 0;
+        ion-icon { font-size: 40px; color: #d1d5db; margin-bottom: 8px; }
+        p { font-size: 14px; color: var(--ion-color-medium); margin: 0; }
+      }
+
+      /* ─── Health Form ────────────────── */
+      .health-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+
+      .form-field { display: flex; flex-direction: column; gap: 4px; }
+
+      .field-label { font-size: 13px; font-weight: 500; }
+
+      .input-wrapper {
+        background: #f9fafb; border: 1.5px solid #e5e7eb; border-radius: 12px;
+        padding: 10px 14px; transition: border-color 0.2s;
+        &:focus-within { border-color: var(--ion-color-primary); background: white; }
+        textarea {
+          width: 100%; border: none; outline: none; background: transparent;
+          font-size: 15px; font-family: inherit; color: var(--ion-text-color);
+          resize: none;
+          &::placeholder { color: #9ca3af; }
+        }
+      }
+
+      .checkbox-field {
+        padding: 8px 0;
+        ion-checkbox { --background: #f9fafb; --background-checked: var(--ion-color-primary); }
+      }
+
+      /* ─── Address ────────────────────── */
+      .loading-sm { display: flex; justify-content: center; padding: 32px 0; }
+
+      .address-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+
+      .address-option {
+        display: flex; align-items: center; gap: 12px;
+        padding: 14px 16px; border: 2px solid #e5e7eb; border-radius: 14px;
+        background: white; cursor: pointer; text-align: left;
+        font-family: inherit; width: 100%;
+        transition: border-color 0.2s;
+
+        &.selected { border-color: var(--ion-color-success); background: #f0fdf4; }
+        ion-icon { font-size: 24px; flex-shrink: 0; }
+      }
+
+      .address-option-info {
+        flex: 1;
+        strong { font-size: 14px; display: block; }
+        p { font-size: 13px; color: var(--ion-color-medium); margin: 4px 0 0; }
+      }
+
+      .fee-info {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 14px 16px; background: #f0faf4; border-radius: 12px; margin-bottom: 16px;
+        span { font-size: 14px; }
+        strong { font-size: 16px; color: var(--ion-color-primary); }
+      }
+
+      /* ─── Summary ────────────────────── */
+      .summary-card {
+        background: white; border: 1.5px solid #e5e7eb; border-radius: 14px;
+        padding: 16px; margin-bottom: 16px;
+      }
+
+      .summary-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 0; font-size: 14px;
+        ion-icon { font-size: 18px; color: var(--ion-color-medium); }
+        &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
+      }
+
+      .summary-items {
+        margin-bottom: 16px;
+        h3 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+      }
+
+      .summary-item-row {
+        display: flex; justify-content: space-between;
+        padding: 6px 0; font-size: 14px;
+      }
+
+      .summary-note {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 12px 16px; background: #fff7ed; border: 1px solid #fed7aa;
+        border-radius: 12px; margin-bottom: 16px;
+        ion-icon { font-size: 20px; color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; }
+      }
+
+      .summary-totals { margin-bottom: 20px; }
+
+      .total-row {
+        display: flex; justify-content: space-between;
+        padding: 8px 0; font-size: 14px;
+        &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
+        &.grand-total { padding-top: 12px; font-size: 16px; }
+      }
+
+      .confirm-btn {
+        width: 100%; height: 52px; background: var(--ion-color-primary);
+        border: none; border-radius: 14px; color: white;
+        font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        &:disabled { opacity: 0.5; }
+        ion-icon { font-size: 20px; }
+        ion-spinner { color: white; width: 24px; height: 24px; }
+      }
+
+      .error-text { color: var(--ion-color-danger); font-size: 13px; text-align: center; margin-top: 8px; }
+
+      /* ─── Shared Buttons ─────────────── */
+      .next-btn {
+        width: 100%; height: 48px; background: var(--ion-color-primary);
+        border: none; border-radius: 12px; color: white;
+        font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        margin-top: 8px;
+        &:disabled { opacity: 0.5; }
+        ion-icon { font-size: 18px; }
+      }
+
+      .outline-btn {
+        width: 100%; height: 48px; border: 2px solid var(--ion-color-primary);
+        border-radius: 12px; background: transparent; color: var(--ion-color-primary);
+        font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer;
+        margin-top: 12px;
+      }
+
+      .nav-btn {
+        background: none; border: none; padding: 8px 16px; cursor: pointer;
+        ion-icon { font-size: 24px; color: var(--ion-text-color); }
+      }
+    `,
+  ],
 })
-export class OrderNewPage {}
+export class OrderNewPage implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+  private readonly cartService = inject(CartService);
+  private readonly orderService = inject(OrderService);
+  private readonly clientService = inject(ClientService);
+  private readonly pharmacyService = inject(PharmacyService);
+  private readonly api = inject(ApiService);
+
+  // Step management
+  readonly currentStep = signal<OrderStep>('type');
+  readonly stepIndex = computed(() => this.visibleSteps().indexOf(this.currentStep()));
+
+  // Order data
+  readonly hasPrescription = signal(false);
+  readonly ordonnanceUrl = signal<string | null>(null);
+  readonly isUploading = signal(false);
+
+  // Pharmacy
+  readonly selectedPharmacy = this.pharmacyService.selectedPharmacy;
+
+  // Cart
+  readonly cartItems = this.cartService.items;
+  readonly cartSubtotal = this.cartService.subtotal;
+  readonly cartItemCount = this.cartService.itemCount;
+
+  // Health form
+  healthForm: FormGroup = this.fb.group({
+    allergies: [''],
+    currentTreatments: [''],
+    pregnant: [false],
+    medicalHistory: [''],
+  });
+
+  // Address
+  readonly addresses = this.clientService.addresses;
+  readonly isLoadingAddresses = signal(false);
+  readonly selectedAddressId = signal<string | null>(null);
+  readonly selectedAddress = computed(() =>
+    this.addresses().find((a) => a.id === this.selectedAddressId()),
+  );
+
+  // Delivery fee
+  readonly deliveryFeeResult = signal<{ distance: number; deliveryFee: number } | null>(null);
+
+  // Summary
+  readonly estimatedTotal = computed(() => {
+    const sub = this.cartSubtotal();
+    const fee = this.deliveryFeeResult()?.deliveryFee ?? 0;
+    return Math.round((sub + fee) * 100) / 100;
+  });
+
+  // Submit
+  readonly isSubmitting = signal(false);
+  readonly submitError = signal('');
+
+  // Visible steps (skip 'health' if no prescription)
+  readonly visibleSteps = computed(() =>
+    this.hasPrescription()
+      ? STEPS
+      : STEPS.filter((s) => s !== 'health'),
+  );
+
+  constructor() {
+    addIcons({
+      documentTextOutline, bagHandleOutline, locationOutline,
+      checkmarkCircleOutline, cloudUploadOutline,
+      removeCircleOutline, addCircleOutline,
+      arrowForwardOutline, arrowBackOutline,
+      cartOutline, medicalOutline, receiptOutline,
+      trashOutline, imageOutline,
+    });
+  }
+
+  ngOnInit(): void {
+    // Pre-select pharmacy from query params
+    const qp = this.route.snapshot.queryParams;
+    if (qp['type'] === 'prescription') {
+      this.hasPrescription.set(true);
+    }
+    // Load addresses
+    this.isLoadingAddresses.set(true);
+    this.clientService.getAddresses().subscribe({
+      next: () => this.isLoadingAddresses.set(false),
+      error: () => this.isLoadingAddresses.set(false),
+    });
+  }
+
+  // ─── Step Navigation ───────────────────────────────────────
+
+  nextStep(): void {
+    const steps = this.visibleSteps();
+    const idx = steps.indexOf(this.currentStep());
+    if (idx < steps.length - 1) {
+      this.currentStep.set(steps[idx + 1]);
+    }
+  }
+
+  prevStep(): void {
+    const steps = this.visibleSteps();
+    const idx = steps.indexOf(this.currentStep());
+    if (idx > 0) {
+      this.currentStep.set(steps[idx - 1]);
+    }
+  }
+
+  // ─── Step 1: Type ──────────────────────────────────────────
+
+  selectType(prescription: boolean): void {
+    this.hasPrescription.set(prescription);
+    if (!prescription) {
+      this.ordonnanceUrl.set(null);
+    }
+  }
+
+  uploadOrdonnance(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+
+    this.isUploading.set(true);
+    this.api.upload<{ key: string }>('/upload/ordonnance', file).subscribe({
+      next: (result) => {
+        this.ordonnanceUrl.set(result.key);
+        this.isUploading.set(false);
+      },
+      error: () => this.isUploading.set(false),
+    });
+  }
+
+  // ─── Step 3: Products ──────────────────────────────────────
+
+  increaseQty(item: CartItem): void {
+    this.cartService.updateQuantity(item.productId, item.quantity + 1);
+  }
+
+  decreaseQty(item: CartItem): void {
+    this.cartService.updateQuantity(item.productId, item.quantity - 1);
+  }
+
+  // ─── Step 5: Address ───────────────────────────────────────
+
+  selectAddress(addr: Address): void {
+    this.selectedAddressId.set(addr.id);
+    // Calculate delivery fee
+    const pharmacy = this.selectedPharmacy();
+    if (pharmacy) {
+      this.orderService.getDeliveryFee(pharmacy.id, addr.id).subscribe({
+        next: (result) => this.deliveryFeeResult.set(result),
+      });
+    }
+  }
+
+  // ─── Step 6: Submit ────────────────────────────────────────
+
+  submitOrder(): void {
+    const pharmacy = this.selectedPharmacy();
+    const addressId = this.selectedAddressId();
+    if (!pharmacy || !addressId) return;
+
+    this.isSubmitting.set(true);
+    this.submitError.set('');
+
+    const data: CreateOrderData = {
+      pharmacyId: pharmacy.id,
+      addressId,
+      ordonnanceUrl: this.ordonnanceUrl() || undefined,
+      healthFormData: this.hasPrescription() ? this.healthForm.value : undefined,
+      items: this.cartItems().map((item) => ({
+        productId: item.productId,
+        label: item.name,
+        quantity: item.quantity,
+        unitPrice: item.price,
+      })),
+    };
+
+    this.orderService.create(data).subscribe({
+      next: (order) => {
+        this.isSubmitting.set(false);
+        this.cartService.clear();
+        this.router.navigate(['/client/order', order.id]);
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.submitError.set(
+          err.error?.message || 'Erreur lors de la création de la commande',
+        );
+      },
+    });
+  }
+
+  // ─── Navigation ────────────────────────────────────────────
+
+  goToHome(): void {
+    this.router.navigate(['/client/home']);
+  }
+
+  goToProfile(): void {
+    this.router.navigate(['/client/profile']);
+  }
+}

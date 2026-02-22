@@ -175,7 +175,7 @@ GET /pharmacies/on-duty?city=Toulouse     → Pharmacies de garde
 
 ### 2.5 — Commande (avec ou sans ordonnance)
 
-- [ ] **Page Nouvelle Commande** (`/tabs/order`) — Flow multi-étapes :
+- [x] **Page Nouvelle Commande** (`/tabs/order`) — Flow multi-étapes :
 
   **Étape 1 — Type de commande**
   - Choix : "Avec ordonnance" / "Sans ordonnance (parapharmacie)"
@@ -211,7 +211,7 @@ GET /pharmacies/on-duty?city=Toulouse     → Pharmacies de garde
   - Intégration Stripe Elements (CB, Apple Pay, Google Pay)
   - Bouton "Confirmer et payer"
 
-- [ ] **Service CartService** (state management)
+- [x] **Service CartService** (state management)
   - Gestion locale du panier (produits + quantités)
   - Calcul du sous-total produits
   - Calcul des frais de livraison (7,99€ < 3km, +1€/km)
@@ -346,7 +346,7 @@ POST /orders/:id/review → { rating, comment }
   - Détail pharmacie
   - Catalogue produits avec filtres et pagination
 
-- [ ] **OrdersModule** (le module existe, implémenter la logique)
+- [x] **OrdersModule** (le module existe, implémenter la logique)
   - Création de commande (validation, calcul frais, lien avec Address existante)
   - Changement de statut (state machine avec validation des transitions — enum `OrderStatus` déjà défini : CREATED → PENDING_PHARMACY → ACCEPTED/REFUSED → READY → DRIVER_ASSIGNED → PICKED_UP → IN_DELIVERY → DELIVERED/CANCELLED)
   - Annulation (vérification du statut)
