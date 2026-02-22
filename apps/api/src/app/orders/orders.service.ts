@@ -309,6 +309,50 @@ export class OrdersService {
     });
   }
 
+  // ─── Review (rate the driver) ──────────────────────────────
+
+  async createReview(
+    userId: string,
+    orderId: string,
+    rating: number,
+    comment?: string,
+  ) {
+    const order = await this.findById(userId, orderId);
+
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new BadRequestException('Seules les commandes livrées peuvent être notées');
+    }
+    if (!order.driver) {
+      throw new BadRequestException('Aucun livreur assigné à cette commande');
+    }
+
+    // Check if already reviewed
+    const existing = await this.prisma.review.findUnique({
+      where: { orderId },
+    });
+    if (existing) {
+      throw new BadRequestException('Cette commande a déjà été notée');
+    }
+
+    const client = await this.prisma.client.findUnique({ where: { userId } });
+    if (!client) {
+      throw new BadRequestException('Profil client introuvable');
+    }
+
+    const review = await this.prisma.review.create({
+      data: {
+        orderId,
+        clientId: client.id,
+        driverId: order.driver.id,
+        rating,
+        comment,
+      },
+    });
+
+    this.logger.log(`Review created for order ${orderId}: ${rating}/5`);
+    return review;
+  }
+
   // TODO: Phase 3 — Accept/refuse/set-price/ready (côté pharmacie)
   // TODO: Phase 4 — Assignation livreur, pickup, deliver (côté livreur)
 }

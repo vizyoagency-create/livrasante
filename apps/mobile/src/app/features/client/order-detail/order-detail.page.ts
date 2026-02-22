@@ -13,6 +13,7 @@ import {
   IonBadge,
   AlertController,
   ToastController,
+  ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -25,8 +26,10 @@ import {
   carOutline,
   receiptOutline,
   navigateOutline,
+  starOutline,
 } from 'ionicons/icons';
 import { Subscription } from 'rxjs';
+import { RatingModalComponent } from './rating-modal.component';
 import { OrderService } from '../../../core/services/order.service';
 import { WebSocketService, OrderStatusEvent, DriverLocationEvent } from '../../../core/services/websocket.service';
 import {
@@ -227,6 +230,11 @@ const CANCELLABLE: OrderStatus[] = [
               <ion-icon name="close-circle-outline" /> Annuler la commande
             </button>
           }
+          @if (canRate()) {
+            <button class="btn btn-warning" (click)="openRatingModal()">
+              <ion-icon name="star-outline" /> Noter le livreur
+            </button>
+          }
           <button class="btn btn-outline" (click)="goToChat()">
             <ion-icon name="chatbubble-ellipses-outline" /> Contacter
           </button>
@@ -340,6 +348,7 @@ const CANCELLABLE: OrderStatus[] = [
       font-weight: 600; border: none; cursor: pointer; width: 100%;
     }
     .btn-danger { background: var(--ion-color-danger); color: #fff; }
+    .btn-warning { background: var(--ion-color-warning); color: #fff; }
     .btn-outline {
       background: transparent; color: var(--ion-color-primary);
       border: 2px solid var(--ion-color-primary);
@@ -353,10 +362,12 @@ export class OrderDetailPage implements OnInit, OnDestroy {
   private readonly wsService = inject(WebSocketService);
   private readonly alertCtrl = inject(AlertController);
   private readonly toastCtrl = inject(ToastController);
+  private readonly modalCtrl = inject(ModalController);
 
   readonly order = signal<OrderDetail | null>(null);
   readonly isLoading = signal(true);
   readonly driverLocation = signal<{ lat: number; lng: number } | null>(null);
+  readonly hasReviewed = signal(false);
 
   readonly stepperSteps = STEPPER_STEPS;
   readonly stepLabels = ORDER_STATUS_LABELS;
@@ -387,6 +398,11 @@ export class OrderDetailPage implements OnInit, OnDestroy {
     return o ? CANCELLABLE.includes(o.status) : false;
   });
 
+  readonly canRate = computed(() => {
+    const o = this.order();
+    return o?.status === OrderStatus.DELIVERED && o.driver && !this.hasReviewed();
+  });
+
   readonly grandTotal = computed(() => {
     const o = this.order();
     if (!o) return 0;
@@ -407,6 +423,7 @@ export class OrderDetailPage implements OnInit, OnDestroy {
       carOutline,
       receiptOutline,
       navigateOutline,
+      starOutline,
     });
   }
 
@@ -485,6 +502,26 @@ export class OrderDetailPage implements OnInit, OnDestroy {
       ],
     });
     await alert.present();
+  }
+
+  async openRatingModal(): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: RatingModalComponent,
+      breakpoints: [0, 0.6],
+      initialBreakpoint: 0.6,
+    });
+    await modal.present();
+
+    const { data } = await modal.onDidDismiss();
+    if (data?.rating) {
+      this.orderService.createReview(this.orderId, data.rating, data.comment).subscribe({
+        next: () => {
+          this.hasReviewed.set(true);
+          this.showToast('Merci pour votre avis !', 'success');
+        },
+        error: () => this.showToast('Impossible d\'envoyer l\'avis', 'danger'),
+      });
+    }
   }
 
   goToChat(): void {

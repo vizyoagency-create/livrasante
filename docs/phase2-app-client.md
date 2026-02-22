@@ -318,7 +318,7 @@ POST /orders/:id/reorder                      → Re-commander (clone)
 
 ### 2.9 — Notation du livreur
 
-- [ ] **Modal Rating** (après livraison)
+- [x] **Modal Rating** (après livraison)
   - Apparaît automatiquement après le passage au statut DELIVERED
   - Étoiles 1-5 avec animation
   - Commentaire optionnel

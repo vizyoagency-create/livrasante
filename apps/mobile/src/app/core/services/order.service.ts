@@ -42,6 +42,10 @@ export class OrderService {
     return this.api.post<OrderSummary>(`/orders/${id}/reorder`);
   }
 
+  createReview(id: string, rating: number, comment?: string): Observable<{ id: string }> {
+    return this.api.post<{ id: string }>(`/orders/${id}/review`, { rating, comment });
+  }
+
   getDeliveryFee(pharmacyId: string, addressId: string): Observable<DeliveryFeeResult> {
     return this.api.get<DeliveryFeeResult>('/orders/delivery-fee', {
       pharmacyId,

@@ -138,5 +138,20 @@ export class OrdersController {
     return this.chatService.markAsRead(userId, orderId);
   }
 
-  // TODO: Phase 2.9 — POST /orders/:id/review
+  // ─── Review ────────────────────────────────────────────────
+
+  @Post(':id/review')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Noter le livreur' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 201, description: 'Avis créé' })
+  @ApiResponse({ status: 400, description: 'Notation impossible' })
+  createReview(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+    @Body('rating') rating: number,
+    @Body('comment') comment?: string,
+  ) {
+    return this.ordersService.createReview(userId, orderId, rating, comment);
+  }
 }
