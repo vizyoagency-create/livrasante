@@ -569,10 +569,8 @@ export class HomePage implements OnInit {
         // Only use address if it has valid GPS coordinates (not 0,0)
         if (defaultAddr && this.hasValidCoords(defaultAddr.lat, defaultAddr.lng)) {
           this.geoService.setManualPosition(defaultAddr.lat, defaultAddr.lng);
-          this.loadPharmacies(
+          this.loadPharmaciesWithDevFallback(
             { lat: defaultAddr.lat, lng: defaultAddr.lng },
-            undefined,
-            false,
           );
           return;
         }
@@ -581,6 +579,27 @@ export class HomePage implements OnInit {
       },
       error: () => this.useDevFallback(),
     });
+  }
+
+  private loadPharmaciesWithDevFallback(pos: GeoPosition): void {
+    this.isLoading.set(true);
+    this.pharmacyService
+      .findNearby(pos.lat, pos.lng, {
+        radius: this.radiusKm() * 1000,
+      })
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+          // If address also returned 0 results, try dev fallback
+          if (this.pharmacies().length === 0) {
+            this.useDevFallback();
+          }
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.useDevFallback();
+        },
+      });
   }
 
   private hasValidCoords(lat: number, lng: number): boolean {
