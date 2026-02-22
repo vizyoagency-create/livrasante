@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   IonContent,
   IonButton,
@@ -29,7 +30,12 @@ import {
         </div>
 
         <div class="welcome-actions">
-          <ion-button expand="block" size="large" class="btn-client">
+          <ion-button
+            expand="block"
+            size="large"
+            class="btn-client"
+            (click)="goToClientLogin()"
+          >
             Je suis client
           </ion-button>
 
@@ -38,6 +44,7 @@ import {
             fill="clear"
             size="small"
             class="btn-driver"
+            (click)="goToDriverLogin()"
           >
             Je suis livreur
           </ion-button>
@@ -101,4 +108,15 @@ import {
     `,
   ],
 })
-export class WelcomePage {}
+export class WelcomePage {
+  private readonly router = inject(Router);
+
+  goToClientLogin(): void {
+    this.router.navigate(['/auth/client/login']);
+  }
+
+  goToDriverLogin(): void {
+    // Phase 4 — pour l'instant, redirige vers welcome
+    this.router.navigate(['/welcome']);
+  }
+}

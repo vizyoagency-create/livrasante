@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 4-5 semaines
 > **Priorité :** 🔴 Critique — Cœur de l'expérience utilisateur
-> **Statut :** ⬜ Non commencé
+> **Statut :** 🟡 En cours
 > **Dépend de :** Phase 1 (Setup) ✅ Terminée
 > **Application :** `apps/mobile` (rôle CLIENT)
 
@@ -43,7 +43,7 @@ Développer le module client de l'application mobile : inscription, commande ave
 
 > **Déjà en place :** `app.routes.ts` avec `PreloadAllModules`, `IonicRouteStrategy`, `provideHttpClient()`. La page `/welcome` existe déjà.
 
-- [ ] Étendre le routing dans `app.routes.ts` (lazy-loaded, rôle CLIENT) :
+- [x] Étendre le routing dans `app.routes.ts` (lazy-loaded, rôle CLIENT) :
   ```
   /welcome              → ✅ Déjà implémenté (choix du rôle)
   /auth/client/login    → Connexion client
@@ -57,13 +57,13 @@ Développer le module client de l'application mobile : inscription, commande ave
   /client/order/:id     → Détail commande + suivi temps réel
   /client/chat/:orderId → Chat avec pharmacien/livreur
   ```
-- [ ] Configurer les guards de navigation :
+- [x] Configurer les guards de navigation :
   - `authGuard` — Redirige vers `/auth/client/login` si non connecté (vérifie `AuthService.isLoggedIn()`)
   - `roleGuard` — Vérifie que le rôle est `CLIENT` (empêche un livreur d'accéder aux pages client)
-- [ ] Créer le service `AuthService` (appelle le backend NestJS qui relaie vers Vizyo Auth : login, register, refresh, logout, getMe, état via Signals)
-- [ ] Créer le service `ApiService` (HTTP client vers `http://localhost:3000` / `API_URL`)
-- [ ] Créer le service `StorageService` (wrapper `@capacitor/preferences` : tokens, user, remember email)
-- [ ] Configurer l'`authInterceptor` HTTP (via `withInterceptors()` dans `app.config.ts`) :
+- [x] Créer le service `AuthService` (appelle le backend NestJS qui relaie vers Vizyo Auth : login, register, refresh, logout, getMe, état via Signals)
+- [x] Créer le service `ApiService` (HTTP client vers `http://localhost:3000` / `API_URL`)
+- [x] Créer le service `StorageService` (wrapper `@capacitor/preferences` : tokens, user, remember email)
+- [x] Configurer l'`authInterceptor` HTTP (via `withInterceptors()` dans `app.config.ts`) :
   - Injection automatique du Bearer token (`Authorization: Bearer <accessToken>`)
   - Refresh auto sur 401 avec code `TOKEN_EXPIRED` (appel `POST /auth/refresh`)
   - File d'attente des requêtes pendant le refresh
