@@ -566,7 +566,8 @@ export class HomePage implements OnInit {
     this.clientService.getAddresses().subscribe({
       next: (addresses) => {
         const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
-        if (defaultAddr) {
+        // Only use address if it has valid GPS coordinates (not 0,0)
+        if (defaultAddr && this.hasValidCoords(defaultAddr.lat, defaultAddr.lng)) {
           this.geoService.setManualPosition(defaultAddr.lat, defaultAddr.lng);
           this.loadPharmacies(
             { lat: defaultAddr.lat, lng: defaultAddr.lng },
@@ -575,11 +576,16 @@ export class HomePage implements OnInit {
           );
           return;
         }
-        // No address saved — use dev fallback
+        // No valid address — use dev fallback
         this.useDevFallback();
       },
       error: () => this.useDevFallback(),
     });
+  }
+
+  private hasValidCoords(lat: number, lng: number): boolean {
+    // Reject (0,0) and out-of-range values
+    return lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   }
 
   private useDevFallback(): void {
