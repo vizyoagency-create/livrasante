@@ -3,7 +3,7 @@
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans livreurs, pas de livraison
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (OrdersModule, WebSocketService)
+> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/mobile` (rôle DRIVER)
 
 ---
@@ -28,18 +28,29 @@
 | **Zone.js polyfill** | Configuré dans `project.json` → `"polyfills": ["zone.js"]` |
 | **Port mobile** | `serve.options.port: 4201` (dashboard = 4200) |
 
-### Services frontend réutilisables (Phase 2 — module client)
+### Services frontend réutilisables (Phase 2 — module client, testés et validés)
 
 | Service | Détails |
 |---------|---------|
-| **AuthService** | Login, register, logout, refresh, getMe, initAuth, role-based redirect (`DRIVER → /driver/home`). Initialise automatiquement les push notifications après auth |
+| **AuthService** | Login, register, logout, refresh, getMe, initAuth, role-based redirect (`DRIVER → /driver/home`). Initialise automatiquement les push notifications après auth. Sync données Vizyo Auth ↔ base locale |
 | **ApiService** | HTTP wrapper vers `environment.apiUrl` (GET, POST, PATCH, PUT, DELETE, upload) |
-| **StorageService** | Wrapper `@capacitor/preferences` : tokens, user data, remember email |
-| **authInterceptor** | Bearer token auto-inject, refresh sur 401, file d'attente, déconnexion sur token invalide |
-| **WebSocketService** | Socket.io client, auto-reconnect, RxJS subjects : `orderStatus$`, `driverLocation$`, `newMessage$`, join/leave rooms |
-| **PushNotificationService** | FCM token registration, deep linking (clic notif → ouvre la commande ou le chat) |
-| **PaymentService** | Stripe Elements (`@stripe/stripe-js`), createPaymentIntent, confirmPayment |
-| **Guards** | `authGuard` (redirige si non connecté), `roleGuard` (vérifie le rôle), `guestGuard` (redirige si connecté) |
+| **StorageService** | Wrapper `@capacitor/preferences` : tokens (clé `access_token`), user data, remember email |
+| **authInterceptor** | Bearer token auto-inject, refresh sur 401 (`TOKEN_EXPIRED`), file d'attente des requêtes pendant le refresh, déconnexion sur `TOKEN_INVALID` |
+| **WebSocketService** | Socket.io client (`/ws` namespace), auto-reconnect, RxJS subjects : `orderStatus$`, `driverLocation$`, `newMessage$`, join/leave rooms. Token envoyé dans le handshake auth |
+| **PushNotificationService** | FCM token registration, deep linking (clic notif → navigate to order detail or chat) |
+| **PaymentService** | Stripe Elements (`@stripe/stripe-js@8.8.0`), Payment Element (pas Card Element), createPaymentIntent, confirmPayment |
+| **Guards** | `authGuard` (redirige si non connecté), `roleGuard` (vérifie le rôle), `guestGuard` (redirige si connecté — restaure session depuis tokens stockés) |
+| **CartService** | Panier local avec persistance `@capacitor/preferences`, calcul sous-total, frais livraison (7.99€ < 3km), clear/addItem/removeItem |
+
+### Patterns UX mobiles (Phase 2 — à réutiliser)
+
+| Pattern | Détails |
+|---------|---------|
+| **Tab navigation** | `ClientTabsPage` avec `IonTabs` / `IonTabBar` / `IonTabButton` — barre d'onglets en bas. Pages de détail en plein écran (routes siblings, pas children des tabs) |
+| **ionViewWillEnter** | Implémenter `ViewWillEnter` + `ionViewWillEnter()` pour recharger les données quand l'onglet redevient actif (Ionic cache les tab pages, `ngOnInit` ne se relance pas) |
+| **Chat dedup** | Vérifier `alreadyExists` par `msg.id` avant d'ajouter un message reçu (race condition HTTP response vs WebSocket broadcast) |
+| **Reorder via wizard** | Pré-remplir le panier + sélectionner la pharmacie + naviguer vers le wizard (pas de création directe de commande) |
+| **Signals** | Utiliser Angular `signal()` pour l'état local des composants, pas de BehaviorSubject |
 
 ### Backend implémenté (Phase 2)
 

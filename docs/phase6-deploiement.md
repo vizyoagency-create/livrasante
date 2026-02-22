@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🔴 Critique — Mise en production
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ à Phase 5 (tout le MVP est développé)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phases 3-5 (tout le MVP est développé)
 
 ---
 
@@ -28,19 +28,20 @@
 | **Input validation** | `class-validator` + `class-transformer` avec `ValidationPipe` global |
 | **Tests** | Vitest (pas Jest) — `@analogjs/vitest-angular` pour Angular, Vitest natif pour NestJS |
 
-### Fonctionnalités implémentées (Phase 2) — à tester
+### Fonctionnalités implémentées et testées manuellement (Phase 2) ✅
 
-| App / Module | Ce qui nécessite des tests |
-|-------------|--------------------------|
-| **Mobile — Client** | 8 pages (home, orders, profile, pharmacy-detail, order-new, order-detail, chat, welcome), 12 services, guards, interceptor |
-| **API — OrdersModule** | State machine (`STATUS_TRANSITIONS`), création, annulation, historique, re-commande, review, `updateStatus()` |
-| **API — PaymentsModule** | Stripe : createPaymentIntent, confirmPayment, webhook (signature verification), refund, capture |
-| **API — ChatModule** | Gateway Socket.io (JWT auth, rooms), messages CRUD, markAsRead, access control |
-| **API — NotificationsModule** | Firebase Admin SDK, FCM token CRUD, push templates, deep linking |
-| **API — ClientsModule** | CRUD profil, CRUD adresses |
-| **API — PharmaciesModule** | Liste géoloc (Haversine), détail, catalogue filtré + paginé |
-| **Stripe test cards** | `4242 4242 4242 4242` (succès), `4000 0000 0000 0002` (refus), `4000 0025 0000 3155` (3DS) |
-| **Guide de test** | `docs/test-flow-phase2.md` — script E2E manuel complet avec checklist de validation |
+> Tests manuels réalisés via `docs/test-flow-phase2.md` — 10 flows validés (sauf push natif, différé à post-Phase 5).
+
+| App / Module | Statut | Détails |
+|-------------|--------|---------|
+| **Mobile — Client** | ✅ Testé | 9 pages (home, orders, profile, pharmacy-detail, order-new, order-detail, chat, welcome, client-tabs), 13 services, guards, interceptor, tab navigation |
+| **API — OrdersModule** | ✅ Testé | State machine complète validée (toutes les transitions), création, annulation, historique, re-commande via wizard, review |
+| **API — PaymentsModule** | ✅ Testé | Stripe : createPaymentIntent, confirmPayment, webhook (signature), refund, capture. Cartes test : `4242...4242` (succès), `4000...0002` (refus) |
+| **API — ChatModule** | ✅ Testé | Gateway Socket.io (JWT auth, rooms), messages CRUD, markAsRead, dedup côté client |
+| **API — NotificationsModule** | ⚠️ Partiel | Firebase Admin SDK ok en mode fallback (console.log), FCM token CRUD. Push natif à tester sur device |
+| **API — ClientsModule** | ✅ Testé | CRUD profil, CRUD adresses |
+| **API — PharmaciesModule** | ✅ Testé | Liste géoloc (Haversine), détail, catalogue filtré + paginé |
+| **Guide de test** | ✅ Rédigé | `docs/test-flow-phase2.md` — script E2E manuel complet avec checklist de validation |
 
 ---
 

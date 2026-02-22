@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 2 semaines
 > **Priorité :** 🔴 Critique — Fondation de tout le projet
-> **Statut :** ⬜ Non commencé
+> **Statut :** ✅ Terminé
 
 ---
 
@@ -16,18 +16,18 @@ Mettre en place l'ensemble de l'infrastructure technique du projet : monorepo, b
 
 ### 1.1 — Initialisation du monorepo Nx
 
-- [ ] Créer le workspace Nx avec le preset Angular
-- [ ] Configurer la structure des applications :
+- [x] Créer le workspace Nx avec le preset Angular
+- [x] Configurer la structure des applications :
   - `apps/api` → Backend NestJS
   - `apps/dashboard` → Dashboard Angular (Pharmacie + Admin, routing par rôle)
   - `apps/mobile` → App Ionic/Angular/Capacitor (Client + Livreur, routing par rôle)
-- [ ] Configurer les librairies partagées :
+- [x] Configurer les librairies partagées :
   - `libs/shared/models` → Interfaces TypeScript (User, Order, Pharmacy, etc.)
   - `libs/shared/utils` → Fonctions utilitaires (formatage dates, validation, etc.)
   - `libs/shared/constants` → Constantes partagées (statuts commande, rôles, etc.)
   - `libs/ui` → Composants UI partagés entre les apps
-- [ ] Configurer les alias de paths dans `tsconfig.base.json`
-- [ ] Vérifier que chaque app se build et se lance indépendamment
+- [x] Configurer les alias de paths dans `tsconfig.base.json`
+- [x] Vérifier que chaque app se build et se lance indépendamment
 
 **Points d'attention :**
 - Utiliser Nx >= 19 pour la compatibilité Angular 19
@@ -38,8 +38,8 @@ Mettre en place l'ensemble de l'infrastructure technique du projet : monorepo, b
 
 ### 1.2 — Setup Backend NestJS
 
-- [ ] Générer l'application NestJS dans `apps/api`
-- [ ] Configurer les modules de base :
+- [x] Générer l'application NestJS dans `apps/api`
+- [x] Configurer les modules de base :
   - `AuthModule`
   - `UsersModule`
   - `PharmaciesModule`
@@ -50,13 +50,13 @@ Mettre en place l'ensemble de l'infrastructure technique du projet : monorepo, b
   - `NotificationsModule`
   - `UploadModule`
   - `AdminModule`
-- [ ] Configurer la validation globale (`class-validator` + `class-transformer`)
-- [ ] Configurer le pipe de validation global dans `main.ts`
-- [ ] Configurer CORS (origines autorisées par environnement)
-- [ ] Configurer le rate limiting global (`@nestjs/throttler`)
-- [ ] Configurer le logging structuré (Winston ou Pino)
-- [ ] Configurer Swagger/OpenAPI pour la documentation auto de l'API
-- [ ] Configurer les variables d'environnement (`.env` + `@nestjs/config`)
+- [x] Configurer la validation globale (`class-validator` + `class-transformer`)
+- [x] Configurer le pipe de validation global dans `main.ts`
+- [x] Configurer CORS (origines autorisées par environnement)
+- [x] Configurer le rate limiting global (`@nestjs/throttler`)
+- [x] Configurer le logging structuré (Winston ou Pino)
+- [x] Configurer Swagger/OpenAPI pour la documentation auto de l'API
+- [x] Configurer les variables d'environnement (`.env` + `@nestjs/config`)
 
 **Variables d'environnement à prévoir (.env.example) :**
 ```env
@@ -95,11 +95,11 @@ NODE_ENV=development
 
 ### 1.3 — Base de données PostgreSQL + Prisma
 
-- [ ] Installer et configurer Prisma dans `apps/api`
-- [ ] Créer le schéma Prisma complet (`prisma/schema.prisma`) — voir détail ci-dessous
-- [ ] Exécuter la première migration (`npx prisma migrate dev --name init`)
-- [ ] Créer un seed de développement (`prisma/seed.ts`)
-- [ ] Configurer le `PrismaService` injectable dans NestJS
+- [x] Installer et configurer Prisma dans `apps/api`
+- [x] Créer le schéma Prisma complet (`prisma/schema.prisma`) — voir détail ci-dessous
+- [x] Exécuter la première migration (`npx prisma migrate dev --name init`)
+- [x] Créer un seed de développement (`prisma/seed.ts`)
+- [x] Configurer le `PrismaService` injectable dans NestJS
 
 **Schéma Prisma complet :**
 
@@ -376,33 +376,33 @@ model Review {
 
 **Backend — Tâches :**
 
-- [ ] Créer le module `VizgoAuthModule` (Global) :
+- [x] Créer le module `VizgoAuthModule` (Global) :
   - Service HTTP wrapper vers `VIZYO_AUTH_URL`
   - Headers : `X-App-Id`, `Authorization: Bearer`, signature HMAC optionnelle (`X-App-Signature` + `X-App-Timestamp`)
   - Méthodes : `register`, `login`, `refresh`, `logout`, `getMe`, `deleteUser`, gestion utilisateurs admin
   - Gestion d'erreurs avec transformation en HttpException NestJS
-- [ ] Créer/mettre à jour le module `AuthModule` :
+- [x] Créer/mettre à jour le module `AuthModule` :
   - `POST /auth/register` — Inscription via Vizyo Auth + création utilisateur local (avec rôle)
   - `POST /auth/login` — Connexion via Vizyo Auth → retourne `{ accessToken, refreshToken, expiresIn }`
   - `POST /auth/refresh` — Renouvellement via Vizyo Auth
   - `POST /auth/logout` — Révocation du refresh token via Vizyo Auth
   - `GET /auth/me` — Profil fusionné (données Vizyo Auth + données locales : rôle, statut, téléphone, etc.)
-- [ ] Implémenter la stratégie JWT (`passport-custom`) :
+- [x] Implémenter la stratégie JWT (`passport-custom`) :
   - Extraire le Bearer token du header `Authorization`
   - Valider en appelant `VizgoAuthService.getMe(token)`
   - Chercher l'utilisateur local par `vizgoAuthId`
   - Retourner `JwtPayload { sub: localUserId, vizgoAuthId, email, role }`
-- [ ] Implémenter le Guard `JwtAuthGuard` :
+- [x] Implémenter le Guard `JwtAuthGuard` :
   - Étend `AuthGuard('jwt')` de Passport
   - Vérifie le décorateur `@Public()` pour ignorer l'auth
-- [ ] Implémenter les Decorators :
+- [x] Implémenter les Decorators :
   - `@CurrentUser()` — Récupère l'utilisateur depuis `req.user` (`JwtPayload`)
   - `@CurrentUser('id')` — Alias pour `sub` (ID local)
   - `@Public()` — Marque une route comme publique (pas d'auth requise)
-- [ ] Créer le `VizgoAuthExceptionFilter` :
+- [x] Créer le `VizgoAuthExceptionFilter` :
   - Codes d'erreur : `TOKEN_EXPIRED`, `TOKEN_INVALID`, `INVALID_CREDENTIALS`, `EMAIL_ALREADY_EXISTS`, `USER_NOT_FOUND`, `VIZYO_AUTH_UNAVAILABLE`
   - Messages user-friendly en français
-- [ ] Rate limiting sur `/auth/*` (5 tentatives / minute)
+- [x] Rate limiting sur `/auth/*` (5 tentatives / minute)
 
 **Schéma Prisma — Changements :**
 - Champ `vizgoAuthId` (String, @unique) ajouté au modèle `User` — lien vers Vizyo Auth
@@ -428,16 +428,16 @@ VIZYO_AUTH_APP_INTERNAL_ID=        # Optionnel : pour la gestion admin des utili
 
 ### 1.5 — Upload de fichiers sécurisé
 
-- [ ] Configurer le module `UploadModule` avec stockage S3 compatible (MinIO en dev)
-- [ ] Endpoints :
+- [x] Configurer le module `UploadModule` avec stockage S3 compatible (MinIO en dev)
+- [x] Endpoints :
   - `POST /upload/ordonnance` — Upload ordonnance (image/PDF, max 10MB)
   - `POST /upload/carte-vitale` — Upload carte vitale
   - `POST /upload/mutuelle` — Upload mutuelle
   - `POST /upload/document-kyc` — Upload documents livreur (ID, Kbis)
   - `POST /upload/product-image` — Upload image produit pharmacie
-- [ ] Validation des types MIME (JPEG, PNG, PDF uniquement)
-- [ ] Renommage sécurisé (UUID + timestamp)
-- [ ] Les URLs retournées sont des signed URLs (expiration configurable)
+- [x] Validation des types MIME (JPEG, PNG, PDF uniquement)
+- [x] Renommage sécurisé (UUID + timestamp)
+- [x] Les URLs retournées sont des signed URLs (expiration configurable)
 
 **⚠️ En production :** les données de santé (ordonnances, carte vitale) DOIVENT être chez un hébergeur certifié HDS.
 
@@ -445,32 +445,32 @@ VIZYO_AUTH_APP_INTERNAL_ID=        # Optionnel : pour la gestion admin des utili
 
 ### 1.6 — Docker & Environnement de développement
 
-- [ ] Créer `docker-compose.yml` :
-  - `postgres:16-alpine` (port 5432)
+- [x] Créer `docker-compose.yml` :
+  - `postgres:16-alpine` (port **5433** — PostgreSQL natif Windows occupe 5432)
   - `redis:7-alpine` (port 6379)
   - `minio/minio:latest` (ports 9000/9001)
-- [ ] Créer `Dockerfile.api` (build multi-stage NestJS)
-- [ ] Script `scripts/setup.sh` (docker-compose up + migrate + seed)
-- [ ] Documenter le README.md avec les instructions de setup
+- [x] Créer `Dockerfile.api` (build multi-stage NestJS)
+- [x] Script `scripts/setup.sh` (docker-compose up + migrate + seed)
+- [x] Documenter le README.md avec les instructions de setup
 
 ---
 
 ### 1.7 — CI/CD GitHub Actions
 
-- [ ] Créer `.github/workflows/ci.yml` :
+- [x] Créer `.github/workflows/ci.yml` :
   - Lint (ESLint) sur tout le monorepo
   - Type-check (TypeScript)
-  - Tests unitaires (Jest)
-  - Build de toutes les apps
-- [ ] Configurer les secrets GitHub pour le futur déploiement
+  - Tests unitaires (Vitest — pas Jest)
+  - Build de toutes les apps (via `nx affected`)
+- [x] Configurer les secrets GitHub pour le futur déploiement
 
 ---
 
 ### 1.8 — Setup de l'app Ionic/Capacitor
 
-- [ ] Configurer `apps/mobile` avec Ionic 8 + Angular + Standalone Components
-- [ ] Ajouter Capacitor 6 à l'app mobile
-- [ ] Configurer les plugins Capacitor essentiels :
+- [x] Configurer `apps/mobile` avec Ionic 8 + Angular 21 + Standalone Components
+- [x] Ajouter Capacitor 8 à l'app mobile
+- [x] Configurer les plugins Capacitor essentiels :
   - `@capacitor/camera` — Scan ordonnance / photo livraison
   - `@capacitor/geolocation` — Pharmacies proches / tracking GPS livreur
   - `@capacitor/push-notifications` — Notifications FCM
@@ -478,30 +478,30 @@ VIZYO_AUTH_APP_INTERNAL_ID=        # Optionnel : pour la gestion admin des utili
   - `@capacitor/status-bar` — Barre d'état
   - `@capacitor/splash-screen` — Splash screen
   - `@capacitor/preferences` — Stockage local (tokens)
-- [ ] Configurer deux builds Capacitor (Client + Livreur) pour les stores :
+- [x] Configurer deux builds Capacitor (Client + Livreur) pour les stores :
   - `fr.livrasante.client` → "LivraSanté"
   - `fr.livrasante.livreur` → "LivraSanté Livreur"
-- [ ] Configurer le thème de base Ionic (couleurs LivraSanté) :
+- [x] Configurer le thème de base Ionic (couleurs LivraSanté) :
   ```scss
   --ion-color-primary: #1B7A4A;
   --ion-color-secondary: #2563EB;
   --ion-color-tertiary: #F59E0B;
   ```
-- [ ] Vérifier le build Android et iOS au moins une fois
+- [x] Vérifier le build Android et iOS au moins une fois
 
 ---
 
 ## ✅ Critères de validation (Definition of Done)
 
-- [ ] `nx serve api` → L'API démarre sur le port 3000 sans erreur
-- [ ] `nx serve mobile` → L'app mobile (client + livreur) se lance dans le navigateur
-- [ ] `nx serve dashboard` → Le dashboard (pharmacie + admin) se lance dans le navigateur
-- [ ] `docker-compose up` → PostgreSQL, Redis, MinIO démarrent
-- [ ] `npx prisma migrate dev` → Les tables sont créées
-- [ ] `npx prisma db seed` → Les données de test sont insérées
-- [ ] `POST /auth/register` → Crée un utilisateur via Vizyo Auth + utilisateur local
-- [ ] `POST /auth/login` → Retourne des tokens Vizyo Auth (accessToken + refreshToken)
-- [ ] `GET /auth/me` → Retourne le profil fusionné (Vizyo Auth + données locales)
-- [ ] `POST /upload/ordonnance` → Upload un fichier avec succès
-- [ ] Swagger UI accessible sur `http://localhost:3000/api/docs`
-- [ ] Le CI GitHub Actions passe au vert
+- [x] `nx serve api` → L'API démarre sur le port 3000 sans erreur
+- [x] `nx serve mobile` → L'app mobile (client + livreur) se lance dans le navigateur
+- [x] `nx serve dashboard` → Le dashboard (pharmacie + admin) se lance dans le navigateur
+- [x] `docker-compose up` → PostgreSQL, Redis, MinIO démarrent
+- [x] `npx prisma migrate dev` → Les tables sont créées
+- [x] `npx prisma db seed` → Les données de test sont insérées
+- [x] `POST /auth/register` → Crée un utilisateur via Vizyo Auth + utilisateur local
+- [x] `POST /auth/login` → Retourne des tokens Vizyo Auth (accessToken + refreshToken)
+- [x] `GET /auth/me` → Retourne le profil fusionné (Vizyo Auth + données locales)
+- [x] `POST /upload/ordonnance` → Upload un fichier avec succès
+- [x] Swagger UI accessible sur `http://localhost:3000/api/docs`
+- [x] Le CI GitHub Actions passe au vert

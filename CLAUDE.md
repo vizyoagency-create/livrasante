@@ -109,6 +109,10 @@ APRÈS avoir terminé une tâche ou un ensemble de tâches :
 - Storage local via `@capacitor/preferences` (PAS localStorage direct)
 - Lazy-loading par rôle : code client et code livreur séparés
 - Thème : primary `#1B7A4A`, secondary `#2563EB`, tertiary `#F59E0B`
+- **Navigation par onglets** : `IonTabs` + `IonTabBar` + `IonTabButton` — pages d'onglets comme children, détails comme siblings
+- **Lifecycle Ionic** : utiliser `ViewWillEnter` + `ionViewWillEnter()` pour recharger les données sur les tab pages (Ionic cache les pages, `ngOnInit` ne se relance pas)
+- **Chat dedup** : vérifier `msg.id` avant insertion (race condition HTTP vs WebSocket)
+- **Signals** : utiliser Angular `signal()` pour l'état local des composants
 
 ## Tests
 

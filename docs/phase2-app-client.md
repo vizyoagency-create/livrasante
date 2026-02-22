@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 4-5 semaines
 > **Priorité :** 🔴 Critique — Cœur de l'expérience utilisateur
-> **Statut :** ✅ Terminé (code + build, tests manuels via `docs/test-flow-phase2.md`)
+> **Statut :** ✅ Terminé (code + build + tests manuels validés via `docs/test-flow-phase2.md` — 10 flows testés)
 > **Dépend de :** Phase 1 (Setup) ✅ Terminée
 > **Application :** `apps/mobile` (rôle CLIENT)
 
@@ -376,16 +376,58 @@ POST /orders/:id/review → { rating, comment }
 
 ## ✅ Critères de validation (Definition of Done)
 
-- [ ] Un client peut s'inscrire, vérifier son téléphone et se connecter
-- [ ] Un client peut voir les pharmacies à proximité sur la carte
-- [ ] Un client peut créer une commande avec ordonnance (upload photo)
-- [ ] Un client peut créer une commande parapharmacie sans ordonnance
-- [ ] Le paiement Stripe fonctionne (mode test)
-- [ ] Le suivi en temps réel du livreur s'affiche sur la carte
-- [ ] Le chat fonctionne en temps réel entre client et pharmacien
-- [ ] Les notifications push sont reçues sur mobile
-- [ ] L'historique des commandes est accessible et filtrable
-- [ ] L'app se build correctement pour Android (APK) et web (PWA)
+- [x] Un client peut s'inscrire, vérifier son téléphone et se connecter
+- [x] Un client peut voir les pharmacies à proximité sur la carte
+- [x] Un client peut créer une commande avec ordonnance (upload photo)
+- [x] Un client peut créer une commande parapharmacie sans ordonnance
+- [x] Le paiement Stripe fonctionne (mode test)
+- [x] Le suivi en temps réel du livreur s'affiche sur la carte
+- [x] Le chat fonctionne en temps réel entre client et pharmacien
+- [ ] Les notifications push sont reçues sur mobile (natif uniquement — à tester post-Phase 5)
+- [x] L'historique des commandes est accessible et filtrable
+- [x] L'app se build correctement pour Android (APK) et web (PWA)
+
+---
+
+## 🔧 Améliorations apportées pendant les tests manuels
+
+> Ces fonctionnalités ont été ajoutées ou corrigées durant la phase de tests manuels (10 flows validés).
+
+### Nouvelles fonctionnalités
+
+| Fonctionnalité | Détails |
+|----------------|---------|
+| **Navigation par onglets** | `ClientTabsPage` avec `IonTabs` / `IonTabBar` — 3 onglets : Accueil, Commandes, Profil. Les pages de détail (pharmacie, commande, chat) s'affichent en plein écran sans la barre d'onglets |
+| **Commandes actives sur l'accueil** | Section "Commandes en cours" sur la page Home avec cartes cliquables, mise à jour temps réel via WebSocket (`orderStatus$`) |
+| **Rafraîchissement onglets** | `ViewWillEnter` + `ionViewWillEnter()` sur HomePage et OrdersPage pour recharger les données quand l'onglet redevient actif (Ionic cache les pages d'onglets) |
+| **Reorder via wizard** | La re-commande pré-remplit le panier + sélectionne la pharmacie, puis navigue vers le wizard de commande pour passer par le paiement Stripe |
+
+### Bugs corrigés
+
+| Bug | Correctif |
+|-----|-----------|
+| **Messages chat dupliqués** | Race condition HTTP response vs WebSocket broadcast — ajout d'une vérification `alreadyExists` par `msg.id` avant insertion |
+| **Orders page redirige vers home** | Remplacé la navigation directe par un système de tabs Ionic (`IonTabs`), résolvant les problèmes de rechargement de page et re-exécution des guards |
+| **Liste commandes non rafraîchie** | Ajout de `ionViewWillEnter()` pour recharger les données au retour sur l'onglet (Ionic cache les tab pages, `ngOnInit` ne se relance pas) |
+| **Reorder sans paiement** | L'ancien endpoint `POST /orders/:id/reorder` créait une commande directement. Corrigé en passant par le wizard complet avec paiement Stripe |
+| **Auth sync après login** | Correction de la synchronisation des données utilisateur entre Vizyo Auth et la base locale |
+| **Total paiement incorrect** | Correction du calcul du total (produits + frais livraison + commission plateforme) |
+| **WebSocket token key** | Correction de la clé utilisée pour le token dans le handshake WebSocket |
+
+### Structure de routing finale
+
+```
+ClientTabsPage (IonTabs — barre d'onglets en bas)
+├── /client/home          → HomePage (+ section commandes actives)
+├── /client/orders        → OrdersPage (filtres, re-commander)
+└── /client/profile       → ProfilePage
+
+Routes plein écran (sans barre d'onglets) :
+├── /client/pharmacy/:id  → PharmacyDetailPage
+├── /client/order/new     → OrderNewPage (wizard multi-étapes + paiement)
+├── /client/order/:id     → OrderDetailPage (suivi temps réel)
+└── /client/chat/:orderId → ChatPage
+```
 
 ---
 

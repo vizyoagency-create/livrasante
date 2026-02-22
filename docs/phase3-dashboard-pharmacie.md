@@ -3,7 +3,7 @@
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans pharmacies, pas de service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (OrdersModule, ChatModule)
+> **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/dashboard` (rôle PHARMACY)
 
 ---
@@ -40,15 +40,21 @@
 | **NotificationsModule** | Firebase Admin SDK (graceful dev fallback), `POST /notifications/token`, `DELETE /notifications/token`, `sendPushNotification()`, `notifyOrderStatusChange()` (9 templates), `notifyNewMessage()` |
 | **WebSocket Gateway** | Namespace `/ws`, events: `join-order`, `leave-order`, `order-status`, `driver-location`, `new-message` |
 
-### Patterns et conventions (Phase 2)
+### Patterns et conventions (Phase 2 — testés et validés)
 
 | Pattern | Détails |
 |---------|---------|
-| **State machine** | `STATUS_TRANSITIONS` dans `OrdersService` : map d'états → transitions autorisées. Toujours utiliser `updateStatus()` pour changer le statut |
+| **State machine** | `STATUS_TRANSITIONS` dans `OrdersService` : map d'états → transitions autorisées (CREATED→PENDING_PHARMACY→ACCEPTED→READY→DRIVER_ASSIGNED→PICKED_UP→IN_DELIVERY→DELIVERED). Toujours utiliser `updateStatus()` pour changer le statut. Émet WebSocket + push notification automatiquement |
 | **Haversine** | Fonction `haversineDistance()` dans `OrdersService` pour calcul de distance pharmacie ↔ adresse |
 | **Frais livraison** | Base 7.99€ < 3km, +1€/km au-delà. Commission plateforme 5% |
-| **rawBody** | Activé dans `main.ts` pour le webhook Stripe |
+| **rawBody** | Activé dans `main.ts` pour le webhook Stripe (`rawBody: true` dans `NestFactory.create`) |
 | **Chat access** | `ChatService.verifyOrderAccess()` vérifie que l'utilisateur est client, pharmacie ou livreur de la commande |
+| **Chat dedup** | Le frontend vérifie `alreadyExists` par `msg.id` avant insertion pour éviter les doublons HTTP/WebSocket |
+| **Stripe** | `stripe@20.3.1`, Payment Element (pas Card Element), `capture_method: manual` pour ordonnances, webhook avec `@Public()` + signature |
+| **Firebase push** | `firebase-admin@13.6.1`, graceful fallback en dev (console.log si `FIREBASE_PRIVATE_KEY` vide), 9 templates de notification par statut |
+| **Tab navigation** | Pattern `IonTabs` avec `ViewWillEnter` pour rafraîchir les données au retour sur un onglet (Ionic cache les tab pages) |
+| **DeviceToken** | Modèle Prisma pour stocker les FCM tokens par utilisateur (`POST /notifications/token`, `DELETE /notifications/token`) |
+| **PATCH :id/status** | Endpoint de simulation de changement de statut en dev (utile pour tester le flow complet côté pharmacie) |
 
 ---
 

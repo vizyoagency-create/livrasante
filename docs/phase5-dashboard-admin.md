@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🟡 Important — Nécessaire pour opérer le service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ à Phase 4 (toutes les entités existent)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 + Phase 4 (toutes les entités existent)
 > **Application :** `apps/dashboard` (rôle ADMIN)
 
 ---
@@ -26,17 +26,25 @@
 | **Zone.js polyfill** | Configuré dans `project.json` → `"polyfills": ["zone.js"]` |
 | **Vizyo Auth** | HMAC obligatoire, `APP_PUBLIC_ID` (prioritaire), passwords 12+ chars |
 
-### Backend implémenté (Phase 2)
+### Backend implémenté (Phase 2 — testé et validé)
 
 | Module | Fonctionnalités admin-relevant |
 |--------|-------------------------------|
 | **Prisma schema** | Modèles User, Client, Address, Pharmacy, Driver, Product, Order, OrderItem, Message, Payment, Review, DeviceToken, Setting, AuditLog — tous définis et migrés |
-| **OrdersModule** | State machine complète (`updateStatus()`), création, annulation, historique paginé, re-commande, review. Les transitions de statut émettent WebSocket + push |
-| **PaymentsModule** | Stripe : createPaymentIntent, confirmPayment, webhook, refund, capture (ordonnances). Le refund sera utilisable par l'admin |
-| **NotificationsModule** | Firebase Admin SDK, FCM tokens CRUD, push templates (9 statuts + new_message). L'admin peut déclencher des notifications via les changements de statut |
-| **ChatModule** | Messages temps réel par commande, lecture seule possible pour l'admin (via `verifyOrderAccess` à étendre) |
+| **OrdersModule** | State machine complète (`STATUS_TRANSITIONS` : CREATED→...→DELIVERED/CANCELLED/REFUSED), `updateStatus()` émet WebSocket + push auto, création, annulation, historique paginé, re-commande, review. `PATCH :id/status` pour simulation en dev |
+| **PaymentsModule** | Stripe (`stripe@20.3.1`) : createPaymentIntent, confirmPayment, webhook (`@Public()`, rawBody, signature), refund, capture (`capture_method: manual` pour ordonnances). Le refund sera utilisable par l'admin |
+| **NotificationsModule** | Firebase Admin SDK (`firebase-admin@13.6.1`), graceful fallback dev (console.log si `FIREBASE_PRIVATE_KEY` vide), FCM tokens CRUD (`DeviceToken`), push templates (9 statuts + new_message) |
+| **ChatModule** | `ChatGateway` (Socket.io `/ws`, JWT auth handshake, rooms par orderId), messages CRUD, markAsRead, `verifyOrderAccess()` (client, pharmacie, livreur). Lecture seule à étendre pour l'admin |
 | **ClientsModule** | CRUD profil, CRUD adresses — consultable par l'admin |
-| **PharmaciesModule** | Liste géolocalisée, détail, catalogue — consultable et modifiable par l'admin |
+| **PharmaciesModule** | Liste géolocalisée (Haversine), détail, catalogue filtré + paginé — consultable et modifiable par l'admin |
+
+### Patterns validés (Phase 2)
+
+| Pattern | Détails |
+|---------|---------|
+| **State machine** | `STATUS_TRANSITIONS` map dans `OrdersService`. Transitions validées en test : CREATED→PENDING_PHARMACY→ACCEPTED→READY→DRIVER_ASSIGNED→PICKED_UP→IN_DELIVERY→DELIVERED. Transitions invalides rejetées (400) |
+| **Stripe flow** | Payment Element, cartes test : `4242...4242` (succès), `4000...0002` (refus), `4000...3155` (3DS). Webhook vérifié avec rawBody |
+| **WebSocket** | Namespace `/ws`, events : `join-order`, `leave-order`, `order-status`, `driver-location`, `new-message`. Authentification JWT dans le handshake |
 
 ---
 
