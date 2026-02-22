@@ -1,18 +1,18 @@
-import {
-  IsEmail,
-  IsString,
-  MinLength,
-  IsOptional,
-  IsEnum,
-  Matches,
-} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import {
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({
     description: "Email de l'utilisateur",
-    example: 'client@test.fr',
+    example: 'test-new@example.com',
   })
   @IsEmail({}, { message: 'Email invalide' })
   email!: string;

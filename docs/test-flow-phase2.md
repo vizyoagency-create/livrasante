@@ -27,12 +27,12 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 ## Comptes de test (seed)
 
-| Rôle | Email | Mot de passe |
-|------|-------|-------------|
-| Admin | admin@livrasante.fr | AdminAdmin123! |
-| Client | client@test.fr | ClientTest123! |
-| Pharmacie | pharma@test.fr | PharmaTest123! |
-| Livreur | livreur@test.fr | DriverTest123! |
+| Rôle      | Email                | Mot de passe   |
+| --------- | -------------------- | -------------- |
+| Admin     | admin@livrasante.fr  | AdminAdmin123! |
+| Client    | test-new@example.com | ClientTest123! |
+| Pharmacie | pharma@test.fr       | PharmaTest123! |
+| Livreur   | livreur@test.fr      | DriverTest123! |
 
 ---
 
@@ -57,7 +57,7 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 ### 1.2 — Connexion
 
 1. Page Login, entrer : `test-new@example.com` / `TestClient123!`
-2. (Ou utiliser le compte seed : `client@test.fr` / `ClientTest123!`)
+2. (Ou utiliser le compte seed : `test-new@example.com` / `ClientTest123!`)
 3. **Résultat attendu** : redirection vers `/client/home`
 
 ### 1.3 — Déconnexion
@@ -72,7 +72,7 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 ### 2.1 — Consulter le profil
 
-1. Se connecter avec `client@test.fr` / `ClientTest123!`
+1. Se connecter avec `test-new@example.com` / `ClientTest123!`
 2. Aller dans l'onglet **Profil** (`/client/profile`)
 3. **Résultat attendu** : infos personnelles affichées
 
@@ -129,13 +129,13 @@ Vérifier que le Swagger est accessible : http://localhost:3000/api/docs
 
 #### Cartes de test Stripe
 
-| Scénario | Numéro de carte | Expiration | CVC |
-|----------|----------------|------------|-----|
-| **Paiement réussi** | `4242 4242 4242 4242` | N'importe quelle date future (ex: `12/30`) | N'importe quel CVC (ex: `123`) |
-| **Paiement refusé** | `4000 0000 0000 0002` | Idem | Idem |
-| **Authentification 3D Secure** | `4000 0025 0000 3155` | Idem | Idem |
-| **Fonds insuffisants** | `4000 0000 0000 9995` | Idem | Idem |
-| **Carte expirée** | `4000 0000 0000 0069` | Idem | Idem |
+| Scénario                       | Numéro de carte       | Expiration                                 | CVC                            |
+| ------------------------------ | --------------------- | ------------------------------------------ | ------------------------------ |
+| **Paiement réussi**            | `4242 4242 4242 4242` | N'importe quelle date future (ex: `12/30`) | N'importe quel CVC (ex: `123`) |
+| **Paiement refusé**            | `4000 0000 0000 0002` | Idem                                       | Idem                           |
+| **Authentification 3D Secure** | `4000 0025 0000 3155` | Idem                                       | Idem                           |
+| **Fonds insuffisants**         | `4000 0000 0000 9995` | Idem                                       | Idem                           |
+| **Carte expirée**              | `4000 0000 0000 0069` | Idem                                       | Idem                           |
 
 **Pour un test rapide :** utiliser `4242 4242 4242 4242` + date future + CVC quelconque.
 
@@ -204,9 +204,11 @@ Pour tester le suivi temps réel sans avoir le module pharmacie/livreur :
 5. **Résultat attendu** : le stepper se met à jour en temps réel via WebSocket
 
 > **Note** : L'endpoint `updateStatus` est interne au service. Pour simuler, modifier directement en base via Prisma Studio :
+>
 > ```bash
 > npx prisma studio --schema=prisma/schema.prisma
 > ```
+>
 > Puis modifier le champ `status` de la commande.
 
 ---
@@ -260,29 +262,32 @@ Pour tester le suivi temps réel sans avoir le module pharmacie/livreur :
 Les notifications push ne fonctionnent que sur **appareil natif** (Android/iOS), pas en mode web.
 
 ### En mode web (dev)
+
 - Les notifications sont loguées côté serveur (`[DEV] Push → userId: "titre"`)
 - Le `PushNotificationService` ne s'initialise pas (`!Capacitor.isNativePlatform()`)
 
 ### Pour tester sur Android
+
 ```bash
 # Builder l'app Android
 npx nx build mobile
 npx cap sync android
 npx cap open android     # Ouvre Android Studio
 ```
+
 Puis lancer sur un émulateur ou appareil réel.
 
 ---
 
 ## Vérifications rapides via API (Swagger)
 
-| Test | Méthode | URL | Auth |
-|------|---------|-----|------|
-| Profil client | GET | `/api/v1/clients/me` | Bearer token client |
-| Adresses | GET | `/api/v1/clients/me/addresses` | Bearer token client |
-| Pharmacies | GET | `/api/v1/pharmacies?lat=43.6&lng=1.44&radius=10000` | Bearer token |
-| Commandes | GET | `/api/v1/orders` | Bearer token client |
-| Messages | GET | `/api/v1/orders/:id/messages` | Bearer token |
+| Test          | Méthode | URL                                                 | Auth                |
+| ------------- | ------- | --------------------------------------------------- | ------------------- |
+| Profil client | GET     | `/api/v1/clients/me`                                | Bearer token client |
+| Adresses      | GET     | `/api/v1/clients/me/addresses`                      | Bearer token client |
+| Pharmacies    | GET     | `/api/v1/pharmacies?lat=43.6&lng=1.44&radius=10000` | Bearer token        |
+| Commandes     | GET     | `/api/v1/orders`                                    | Bearer token client |
+| Messages      | GET     | `/api/v1/orders/:id/messages`                       | Bearer token        |
 
 ---
 

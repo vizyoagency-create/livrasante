@@ -1,5 +1,5 @@
-import { PrismaClient, UserRole, VehicleType } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, UserRole, VehicleType } from '@prisma/client';
 import pg from 'pg';
 
 const pool = new pg.Pool({
@@ -44,8 +44,8 @@ async function main() {
   const clientUser = await prisma.user.create({
     data: {
       vizgoAuthId: 'vizyo_dev_client_001',
-      email: 'client@test.fr',
-      displayName: 'Marie Dupont',
+      email: 'test-new@example.com',
+      displayName: 'Client Test',
       phone: '+33600000002',
       role: UserRole.CLIENT,
       isVerified: true,
@@ -68,7 +68,7 @@ async function main() {
       street: '12 Rue de la Paix',
       city: 'Paris',
       postalCode: '75002',
-      lat: 48.8689,   // Real coords for 12 Rue de la Paix, Paris
+      lat: 48.8689, // Real coords for 12 Rue de la Paix, Paris
       lng: 2.3308,
       isDefault: true,
     },
@@ -81,12 +81,14 @@ async function main() {
       street: '125 chemin de Tucaut',
       city: 'Toulouse',
       postalCode: '31100',
-      lat: 43.5682,   // Real coords for Chemin de Tucaut, Toulouse-Lardenne
+      lat: 43.5682, // Real coords for Chemin de Tucaut, Toulouse-Lardenne
       lng: 1.3802,
       isDefault: false,
     },
   });
-  console.log(`  ✅ Client: ${clientUser.email} (${client.firstName} ${client.lastName})`);
+  console.log(
+    `  ✅ Client: ${clientUser.email} (${client.firstName} ${client.lastName})`,
+  );
 
   // ─── Pharmacy ──────────────────────────────────
   const pharmacyUser = await prisma.user.create({
@@ -154,7 +156,7 @@ async function main() {
         name: 'Vitamines C 1000mg',
         description: 'Comprimés effervescents - 20 comprimés',
         category: 'Vitamines',
-        price: 6.90,
+        price: 6.9,
         inStock: true,
       },
     }),
@@ -164,7 +166,7 @@ async function main() {
         name: 'Spray nasal Physiomer',
         description: 'Eau de mer hypertonique - 135ml',
         category: 'Nez & Gorge',
-        price: 8.50,
+        price: 8.5,
         inStock: false,
       },
     }),
@@ -192,7 +194,7 @@ async function main() {
       city: 'Toulouse',
       postalCode: '31000',
       lat: 43.6045,
-      lng: 1.4440,
+      lng: 1.444,
       phone: '+33561123456',
       isValidated: true,
       isOnline: true,
@@ -237,7 +239,7 @@ async function main() {
         name: 'Gaviscon Menthe',
         description: 'Suspension buvable - 250ml',
         category: 'Digestion',
-        price: 7.20,
+        price: 7.2,
         inStock: true,
       },
     }),
@@ -247,7 +249,7 @@ async function main() {
         name: 'Strepsils Miel Citron',
         description: 'Pastilles pour la gorge - 24 pastilles',
         category: 'Nez & Gorge',
-        price: 5.80,
+        price: 5.8,
         inStock: true,
       },
     }),
@@ -257,7 +259,7 @@ async function main() {
         name: 'Magnésium B6',
         description: 'Comprimés pelliculés - 60 comprimés',
         category: 'Vitamines',
-        price: 9.50,
+        price: 9.5,
         inStock: true,
       },
     }),
@@ -267,12 +269,14 @@ async function main() {
         name: 'Crème solaire SPF50',
         description: 'Protection haute - 50ml',
         category: 'Hygiène & Beauté',
-        price: 12.90,
+        price: 12.9,
         inStock: true,
       },
     }),
   ]);
-  console.log(`  ✅ ${productsToulouse.length} produits créés (Pharmacie Toulouse)`);
+  console.log(
+    `  ✅ ${productsToulouse.length} produits créés (Pharmacie Toulouse)`,
+  );
 
   // ─── Driver ────────────────────────────────────
   const driverUser = await prisma.user.create({
@@ -309,7 +313,7 @@ async function main() {
       addressId: address.id,
       status: 'DELIVERED',
       totalAmount: 7.67,
-      deliveryFee: 2.90,
+      deliveryFee: 2.9,
       platformFee: 0.77,
       deliveredAt: new Date('2026-02-19T14:30:00Z'),
       items: {
@@ -335,7 +339,7 @@ async function main() {
   // ─── Settings ──────────────────────────────────
   await prisma.setting.createMany({
     data: [
-      { key: 'delivery_fee_base', value: 2.90 },
+      { key: 'delivery_fee_base', value: 2.9 },
       { key: 'platform_fee_percent', value: 10 },
       { key: 'driver_payout_percent', value: 80 },
       { key: 'max_delivery_radius_km', value: 15 },
@@ -347,9 +351,11 @@ async function main() {
   console.log('\n🎉 Seed terminé avec succès !');
   console.log('\n📋 Comptes de test (DB locale uniquement) :');
   console.log('  ⚠️  Ces comptes ont des vizgoAuthId fictifs.');
-  console.log('  ⚠️  Pour tester login, inscrivez-les d\'abord via POST /api/v1/auth/register');
+  console.log(
+    "  ⚠️  Pour tester login, inscrivez-les d'abord via POST /api/v1/auth/register",
+  );
   console.log('  Admin:     admin@livrasante.fr / AdminAdmin123!');
-  console.log('  Client:    client@test.fr / ClientTest123!');
+  console.log('  Client:    test-new@example.com / ClientTest123!');
   console.log('  Pharmacie: pharma@test.fr / PharmaTest123! (Paris)');
   console.log('  Pharmacie: pharma2@test.fr / PharmaTest123! (Toulouse)');
   console.log('  Livreur:   livreur@test.fr / DriverTest123!');

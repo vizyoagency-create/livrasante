@@ -170,25 +170,25 @@ docker compose up -d          # PostgreSQL (5433), Redis (6379), MinIO (9000/900
 
 ## Comptes de test (seed)
 
-| Rôle | Email | Mot de passe |
-|------|-------|-------------|
-| Admin | admin@livrasante.fr | AdminAdmin123! |
-| Client | client@test.fr | ClientTest123! |
-| Pharmacie | pharma@test.fr | PharmaTest123! |
-| Livreur | livreur@test.fr | DriverTest123! |
+| Rôle      | Email                | Mot de passe   |
+| --------- | -------------------- | -------------- |
+| Admin     | admin@livrasante.fr  | AdminAdmin123! |
+| Client    | test-new@example.com | ClientTest123! |
+| Pharmacie | pharma@test.fr       | PharmaTest123! |
+| Livreur   | livreur@test.fr      | DriverTest123! |
 
 ---
 
 # Phases du projet
 
-| Phase | Description | Statut |
-|-------|-------------|--------|
-| Phase 1 | Setup & Infrastructure | ✅ Terminé |
-| Phase 2 | App Mobile : Module Client | ✅ Terminé |
+| Phase   | Description                  | Statut          |
+| ------- | ---------------------------- | --------------- |
+| Phase 1 | Setup & Infrastructure       | ✅ Terminé      |
+| Phase 2 | App Mobile : Module Client   | ✅ Terminé      |
 | Phase 3 | Dashboard : Module Pharmacie | ⬜ Non commencé |
-| Phase 4 | App Mobile : Module Livreur | ⬜ Non commencé |
-| Phase 5 | Dashboard : Module Admin | ⬜ Non commencé |
-| Phase 6 | Déploiement & Production | ⬜ Non commencé |
+| Phase 4 | App Mobile : Module Livreur  | ⬜ Non commencé |
+| Phase 5 | Dashboard : Module Admin     | ⬜ Non commencé |
+| Phase 6 | Déploiement & Production     | ⬜ Non commencé |
 
 Détails complets dans `docs/phase{1-6}-*.md`.
 

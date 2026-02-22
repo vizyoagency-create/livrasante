@@ -20,16 +20,16 @@ libs/
 
 ## Stack technique
 
-| Couche | Technologie |
-|--------|-------------|
-| Backend | NestJS 11, Prisma 7, PostgreSQL 16 |
-| Auth | Vizyo Auth (externe) |
-| Frontend web | Angular 21 (standalone components) |
-| Frontend mobile | Angular 21 + Ionic 8 + Capacitor 6 |
-| Stockage fichiers | S3 compatible (MinIO en dev) |
-| Cache / Queue | Redis 7 |
-| Temps réel | Socket.io |
-| Monorepo | Nx 22 |
+| Couche            | Technologie                        |
+| ----------------- | ---------------------------------- |
+| Backend           | NestJS 11, Prisma 7, PostgreSQL 16 |
+| Auth              | Vizyo Auth (externe)               |
+| Frontend web      | Angular 21 (standalone components) |
+| Frontend mobile   | Angular 21 + Ionic 8 + Capacitor 6 |
+| Stockage fichiers | S3 compatible (MinIO en dev)       |
+| Cache / Queue     | Redis 7                            |
+| Temps réel        | Socket.io                          |
+| Monorepo          | Nx 22                              |
 
 ## Prérequis
 
@@ -49,6 +49,7 @@ bash scripts/setup.sh
 ```
 
 Le script `setup.sh` effectue :
+
 1. Vérification des prérequis (Node.js, Docker)
 2. Copie de `.env.example` vers `.env` si nécessaire
 3. Installation des dépendances (`npm ci`)
@@ -93,23 +94,23 @@ npx nx serve mobile
 
 ## Services Docker
 
-| Service | Port | Accès |
-|---------|------|-------|
-| PostgreSQL | 5433 | `localhost:5433` |
-| Redis | 6379 | `localhost:6379` |
-| MinIO API | 9000 | `localhost:9000` |
+| Service       | Port | Accès                                      |
+| ------------- | ---- | ------------------------------------------ |
+| PostgreSQL    | 5433 | `localhost:5433`                           |
+| Redis         | 6379 | `localhost:6379`                           |
+| MinIO API     | 9000 | `localhost:9000`                           |
 | MinIO Console | 9001 | `localhost:9001` (minioadmin / minioadmin) |
 
 > **Note :** PostgreSQL utilise le port **5433** pour éviter un conflit avec une instance PostgreSQL native sur le port 5432.
 
 ## Comptes de test
 
-| Role | Email | Mot de passe |
-|------|-------|--------------|
-| Admin | admin@livrasante.fr | AdminAdmin123! |
-| Client | client@test.fr | ClientTest123! |
-| Pharmacie | pharma@test.fr | PharmaTest123! |
-| Livreur | livreur@test.fr | DriverTest123! |
+| Role      | Email                | Mot de passe   |
+| --------- | -------------------- | -------------- |
+| Admin     | admin@livrasante.fr  | AdminAdmin123! |
+| Client    | test-new@example.com | ClientTest123! |
+| Pharmacie | pharma@test.fr       | PharmaTest123! |
+| Livreur   | livreur@test.fr      | DriverTest123! |
 
 ## API Documentation
 
@@ -119,15 +120,15 @@ Swagger UI disponible sur : **http://localhost:3000/api/docs**
 
 Voir `.env.example` pour la liste complète. Variables principales :
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | URL de connexion PostgreSQL |
-| `VIZYO_AUTH_URL` | URL de l'API Vizyo Auth |
-| `VIZYO_AUTH_APP_ID` | ID de l'application Vizyo Auth |
-| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth |
-| `S3_ENDPOINT` | Endpoint S3/MinIO |
-| `S3_ACCESS_KEY` | Clé d'accès S3 |
-| `S3_SECRET_KEY` | Clé secrète S3 |
+| Variable                | Description                    |
+| ----------------------- | ------------------------------ |
+| `DATABASE_URL`          | URL de connexion PostgreSQL    |
+| `VIZYO_AUTH_URL`        | URL de l'API Vizyo Auth        |
+| `VIZYO_AUTH_APP_ID`     | ID de l'application Vizyo Auth |
+| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth         |
+| `S3_ENDPOINT`           | Endpoint S3/MinIO              |
+| `S3_ACCESS_KEY`         | Clé d'accès S3                 |
+| `S3_SECRET_KEY`         | Clé secrète S3                 |
 
 ## Commandes utiles
 
@@ -162,13 +163,13 @@ Le pipeline GitHub Actions (`.github/workflows/ci.yml`) exécute 4 jobs en paral
 
 ### Secrets GitHub à configurer
 
-| Secret | Description | Requis |
-|--------|-------------|--------|
-| `NX_CLOUD_ACCESS_TOKEN` | Token Nx Cloud (cache distant) | Optionnel |
-| `DATABASE_URL` | URL PostgreSQL (pour les tests E2E futurs) | Futur |
-| `VIZYO_AUTH_URL` | URL Vizyo Auth | Futur |
-| `VIZYO_AUTH_APP_ID` | App ID Vizyo Auth | Futur |
-| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth | Futur |
+| Secret                  | Description                                | Requis    |
+| ----------------------- | ------------------------------------------ | --------- |
+| `NX_CLOUD_ACCESS_TOKEN` | Token Nx Cloud (cache distant)             | Optionnel |
+| `DATABASE_URL`          | URL PostgreSQL (pour les tests E2E futurs) | Futur     |
+| `VIZYO_AUTH_URL`        | URL Vizyo Auth                             | Futur     |
+| `VIZYO_AUTH_APP_ID`     | App ID Vizyo Auth                          | Futur     |
+| `VIZYO_AUTH_APP_SECRET` | Secret HMAC Vizyo Auth                     | Futur     |
 
 ## Build Docker (API)
 
