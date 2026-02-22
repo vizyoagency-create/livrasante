@@ -19,12 +19,16 @@ import {
 import { OrdersService } from './orders.service';
 import { CreateOrderDto, OrdersQueryDto } from './dto';
 import { CurrentUser } from '../auth/decorators';
+import { ChatService } from '../chat/chat.service';
 
 @ApiTags('Orders')
 @ApiBearerAuth('JWT')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly chatService: ChatService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -83,6 +87,43 @@ export class OrdersController {
     return this.ordersService.cancel(userId, orderId, reason);
   }
 
-  // TODO: Phase 2.7 — GET /orders/:id/messages, POST /orders/:id/messages
+  // ─── Chat Messages ──────────────────────────────────────────
+
+  @Get(':id/messages')
+  @ApiOperation({ summary: 'Historique des messages' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Liste des messages' })
+  getMessages(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    return this.chatService.getMessages(userId, orderId);
+  }
+
+  @Post(':id/messages')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Envoyer un message' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 201, description: 'Message envoyé' })
+  sendMessage(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+    @Body('content') content: string,
+    @Body('imageUrl') imageUrl?: string,
+  ) {
+    return this.chatService.sendMessage(userId, orderId, content, imageUrl);
+  }
+
+  @Patch(':id/messages/read')
+  @ApiOperation({ summary: 'Marquer les messages comme lus' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Messages marqués comme lus' })
+  markMessagesAsRead(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    return this.chatService.markAsRead(userId, orderId);
+  }
+
   // TODO: Phase 2.9 — POST /orders/:id/review
 }

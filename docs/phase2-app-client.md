@@ -273,7 +273,7 @@ Events:
 
 ### 2.7 — Chat
 
-- [ ] **Page Chat** (`/chat/:orderId`)
+- [x] **Page Chat** (`/chat/:orderId`)
   - Liste des messages (style messagerie)
   - Distinction des interlocuteurs (pharmacien / livreur)
   - Envoi de message texte
@@ -360,7 +360,7 @@ POST /orders/:id/review → { rating, comment }
     - Gestion des remboursements (annulation)
   - Stripe Connect setup (pour les futurs payouts livreurs/pharmacies)
 
-- [ ] **ChatModule** (le module existe, implémenter Socket.io)
+- [x] **ChatModule** (le module existe, implémenter Socket.io)
   - Gateway Socket.io (NestJS `@WebSocketGateway` — `@nestjs/websockets` + `socket.io` déjà installés)
   - CRUD messages (modèle `Message` avec `orderId`, `senderId`, `content`, `isRead`)
   - Broadcast temps réel par orderId
