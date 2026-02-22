@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { CreateOrderDto, OrdersQueryDto } from './dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
 
 // Delivery fee: 7.99€ for < 3km, +1€/km after
 const BASE_FEE = 7.99;
@@ -50,6 +51,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ─── Create Order ──────────────────────────────────────────
@@ -203,6 +205,16 @@ export class OrdersService {
 
     this.logger.log(`Order cancelled: ${orderId}`);
     this.chatGateway.emitOrderStatus(orderId, OrderStatus.CANCELLED);
+
+    // Notify client via push
+    const clientUser = await this.prisma.client.findUnique({
+      where: { id: order.clientId },
+      select: { userId: true },
+    });
+    if (clientUser) {
+      this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, 'CANCELLED');
+    }
+
     return updated;
   }
 
@@ -251,6 +263,15 @@ export class OrdersService {
     this.chatGateway.emitOrderStatus(orderId, newStatus, {
       driverId: updated.driverId,
     });
+
+    // Notify client via push
+    const clientUser = await this.prisma.client.findUnique({
+      where: { id: order.clientId },
+      select: { userId: true },
+    });
+    if (clientUser) {
+      this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, newStatus);
+    }
 
     return updated;
   }

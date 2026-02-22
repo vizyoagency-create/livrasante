@@ -254,6 +254,19 @@ model Review {
   @@index([driverId])
 }
 
+// ─── Device Tokens (FCM) ────────────────────────────
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   // "android" | "ios" | "web"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
 // ─── Settings (Admin) ───────────────────────────────
 
 model Setting {

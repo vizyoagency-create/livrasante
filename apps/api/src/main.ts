@@ -10,6 +10,7 @@ import { VizgoAuthExceptionFilter } from './common/filters/vizyo-auth-exception.
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    rawBody: true, // Nécessaire pour la vérification de signature Stripe webhook
   });
 
   // Logging structuré avec Pino

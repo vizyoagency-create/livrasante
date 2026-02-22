@@ -20,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { UploadModule } from './upload/upload.module';
 import { AdminModule } from './admin/admin.module';
 import { ClientsModule } from './clients/clients.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ClientsModule } from './clients/clients.module';
     ChatModule,
     NotificationsModule,
     UploadModule,
+    PaymentsModule,
     AdminModule,
   ],
   controllers: [AppController],

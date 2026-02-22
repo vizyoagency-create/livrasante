@@ -35,12 +35,14 @@ import { OrderService } from '../../../core/services/order.service';
 import { ClientService } from '../../../core/services/client.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { ApiService } from '../../../core/services/api.service';
+import { PaymentService } from '../../../core/services/payment.service';
 import { Address } from '../../../core/models/client.models';
 import { CartItem, CreateOrderData } from '../../../core/models/order.models';
+import { cardOutline } from 'ionicons/icons';
 
-type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'address' | 'summary';
+type OrderStep = 'type' | 'pharmacy' | 'products' | 'health' | 'address' | 'summary' | 'payment';
 
-const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address', 'summary'];
+const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address', 'summary', 'payment'];
 
 @Component({
   selector: 'app-order-new',
@@ -384,6 +386,39 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
             }
           </div>
         }
+
+        <!-- STEP 7: Payment -->
+        @if (currentStep() === 'payment') {
+          <div class="step-section">
+            <h2>Paiement</h2>
+            <p class="step-desc">Finalisez votre commande en toute sécurité</p>
+
+            <div class="payment-card">
+              <div id="stripe-payment-element"></div>
+            </div>
+
+            @if (!isPaymentReady() && !paymentError()) {
+              <div class="loading-sm"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
+            }
+
+            @if (paymentError()) {
+              <p class="error-text">{{ paymentError() }}</p>
+            }
+
+            <button
+              class="confirm-btn"
+              [disabled]="!isPaymentReady() || paymentService.isProcessing()"
+              (click)="confirmPayment()"
+            >
+              @if (paymentService.isProcessing()) {
+                <ion-spinner name="crescent"></ion-spinner>
+              } @else {
+                <ion-icon name="card-outline"></ion-icon>
+                <span>Payer {{ estimatedTotal() | number:'1.2-2' }} €</span>
+              }
+            </button>
+          </div>
+        }
       </div>
     </ion-content>
   `,
@@ -628,6 +663,12 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
 
       .error-text { color: var(--ion-color-danger); font-size: 13px; text-align: center; margin-top: 8px; }
 
+      /* ─── Payment ────────────────────── */
+      .payment-card {
+        background: white; border: 1.5px solid #e5e7eb; border-radius: 14px;
+        padding: 20px; margin-bottom: 20px; min-height: 80px;
+      }
+
       /* ─── Shared Buttons ─────────────── */
       .next-btn {
         width: 100%; height: 48px; background: var(--ion-color-primary);
@@ -662,6 +703,7 @@ export class OrderNewPage implements OnInit {
   private readonly clientService = inject(ClientService);
   private readonly pharmacyService = inject(PharmacyService);
   private readonly api = inject(ApiService);
+  readonly paymentService = inject(PaymentService);
 
   // Step management
   readonly currentStep = signal<OrderStep>('type');
@@ -710,7 +752,13 @@ export class OrderNewPage implements OnInit {
   readonly isSubmitting = signal(false);
   readonly submitError = signal('');
 
-  // Visible steps (skip 'health' if no prescription)
+  // Payment
+  readonly createdOrderId = signal<string | null>(null);
+  readonly isPaymentReady = signal(false);
+  readonly paymentError = signal('');
+  private stripeCardElement: unknown = null;
+
+  // Visible steps (skip 'health' if no prescription, skip 'payment' until order created)
   readonly visibleSteps = computed(() =>
     this.hasPrescription()
       ? STEPS
@@ -724,7 +772,7 @@ export class OrderNewPage implements OnInit {
       removeCircleOutline, addCircleOutline,
       arrowForwardOutline, arrowBackOutline,
       cartOutline, medicalOutline, receiptOutline,
-      trashOutline, imageOutline,
+      trashOutline, imageOutline, cardOutline,
     });
   }
 
@@ -808,7 +856,7 @@ export class OrderNewPage implements OnInit {
     }
   }
 
-  // ─── Step 6: Submit ────────────────────────────────────────
+  // ─── Step 6: Submit → Create Order + Go to Payment ───────
 
   submitOrder(): void {
     const pharmacy = this.selectedPharmacy();
@@ -835,7 +883,10 @@ export class OrderNewPage implements OnInit {
       next: (order) => {
         this.isSubmitting.set(false);
         this.cartService.clear();
-        this.router.navigate(['/client/order', order.id]);
+        this.createdOrderId.set(order.id);
+        // Move to payment step
+        this.currentStep.set('payment');
+        this.initStripePayment(order.id);
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -844,6 +895,91 @@ export class OrderNewPage implements OnInit {
         );
       },
     });
+  }
+
+  // ─── Step 7: Payment ────────────────────────────────────────
+
+  private async initStripePayment(orderId: string): Promise<void> {
+    this.paymentError.set('');
+    this.isPaymentReady.set(false);
+
+    try {
+      const stripe = await this.paymentService.getStripe();
+      if (!stripe) {
+        this.paymentError.set('Impossible de charger le module de paiement');
+        return;
+      }
+
+      // Create PaymentIntent on backend
+      this.paymentService.createPaymentIntent(orderId).subscribe({
+        next: async (result) => {
+          const elements = stripe.elements({
+            clientSecret: result.clientSecret,
+            appearance: {
+              theme: 'stripe',
+              variables: {
+                colorPrimary: '#1B7A4A',
+                borderRadius: '12px',
+              },
+            },
+          });
+
+          const cardElement = elements.create('payment');
+          const container = document.getElementById('stripe-payment-element');
+          if (container) {
+            cardElement.mount(container);
+            this.stripeCardElement = { stripe, elements, cardElement };
+            this.isPaymentReady.set(true);
+          }
+        },
+        error: (err) => {
+          this.paymentError.set(
+            err.error?.message || 'Erreur lors de l\'initialisation du paiement',
+          );
+        },
+      });
+    } catch {
+      this.paymentError.set('Erreur lors du chargement de Stripe');
+    }
+  }
+
+  async confirmPayment(): Promise<void> {
+    const ctx = this.stripeCardElement as {
+      stripe: import('@stripe/stripe-js').Stripe;
+      elements: import('@stripe/stripe-js').StripeElements;
+    } | null;
+    if (!ctx) return;
+
+    this.paymentService.isProcessing.set(true);
+    this.paymentError.set('');
+
+    const { error } = await ctx.stripe.confirmPayment({
+      elements: ctx.elements,
+      confirmParams: { return_url: window.location.origin + '/client/orders' },
+      redirect: 'if_required',
+    });
+
+    if (error) {
+      this.paymentService.isProcessing.set(false);
+      this.paymentError.set(error.message || 'Erreur lors du paiement');
+      return;
+    }
+
+    // Confirm on backend
+    const orderId = this.createdOrderId();
+    if (orderId) {
+      this.paymentService.confirmPayment(orderId).subscribe({
+        next: () => {
+          this.paymentService.isProcessing.set(false);
+          this.router.navigate(['/client/order', orderId]);
+        },
+        error: () => {
+          this.paymentService.isProcessing.set(false);
+          // Payment succeeded on Stripe side, redirect anyway
+          this.router.navigate(['/client/order', orderId]);
+        },
+      });
+    }
   }
 
   // ─── Navigation ────────────────────────────────────────────
