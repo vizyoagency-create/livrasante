@@ -239,8 +239,12 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.newMessage = '';
     this.chatApi.sendMessage(this.orderId, content).subscribe({
       next: (msg) => {
-        this.messages.update((msgs) => [...msgs, msg]);
-        this.shouldScrollToBottom = true;
+        // WebSocket may have already added this message — avoid duplicates
+        const alreadyExists = this.messages().some((m) => m.id === msg.id);
+        if (!alreadyExists) {
+          this.messages.update((msgs) => [...msgs, msg]);
+          this.shouldScrollToBottom = true;
+        }
       },
     });
   }
