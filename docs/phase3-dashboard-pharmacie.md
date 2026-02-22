@@ -24,6 +24,9 @@
 | **Upload endpoints** | `POST /upload/document-kyc` (licence pharmacie), `POST /upload/product-image` (images catalogue) — MIME validation, signed URLs |
 | **Prisma schema** | Modèles Pharmacy, Product, Order, OrderItem, Message, Payment, Review, DeviceToken — tous définis et migrés |
 | **Swagger** | `http://localhost:3000/api/docs` |
+| **API versioning** | Routes sous `/api/v1/*` (URI versioning, `defaultVersion: '1'`). Le frontend doit utiliser `apiUrl = .../api/v1` |
+| **Vizyo Auth config** | `VIZYO_AUTH_APP_PUBLIC_ID` (prioritaire sur `APP_ID`), HMAC obligatoire, passwords 12+ chars |
+| **Zone.js polyfill** | Requis dans `project.json` → `"polyfills": ["zone.js"]` pour les deux apps Angular |
 
 ### Backend implémenté (Phase 2)
 

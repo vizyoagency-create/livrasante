@@ -22,6 +22,9 @@
 | **Compte admin seed** | `admin@livrasante.fr` / `AdminAdmin123!` (vizgoAuthId: `vizyo_dev_admin`) |
 | **Upload endpoints** | Tous les endpoints upload déjà en place (ordonnance, carte-vitale, mutuelle, document-kyc, product-image) — pour la visualisation admin |
 | **Swagger** | `http://localhost:3000/api/docs` — référence complète des endpoints |
+| **API versioning** | Routes sous `/api/v1/*`. Le dashboard doit utiliser `apiUrl = .../api/v1` |
+| **Zone.js polyfill** | Configuré dans `project.json` → `"polyfills": ["zone.js"]` |
+| **Vizyo Auth** | HMAC obligatoire, `APP_PUBLIC_ID` (prioritaire), passwords 12+ chars |
 
 ### Backend implémenté (Phase 2)
 

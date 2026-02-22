@@ -23,6 +23,10 @@
 | **Upload endpoints** | `POST /upload/document-kyc` (pièce d'identité, Kbis) — MIME validation (JPEG, PNG, PDF), signed URLs |
 | **Prisma schema** | Modèle Driver (`firstName`, `lastName`, `idDocUrl`, `kbisUrl`, `ribIban`, `vehicleType`, `isValidated`, `isAvailable`, `currentLat`, `currentLng`) + DeviceToken (FCM) |
 | **Thème** | `src/theme/variables.scss` — primary `#1B7A4A`, secondary `#2563EB`, tertiary `#F59E0B` |
+| **API versioning** | `environment.apiUrl = .../api/v1` — toutes les routes sont sous `/api/v1/*` |
+| **Vizyo Auth** | HMAC obligatoire, `APP_PUBLIC_ID` (prioritaire), passwords 12+ chars |
+| **Zone.js polyfill** | Configuré dans `project.json` → `"polyfills": ["zone.js"]` |
+| **Port mobile** | `serve.options.port: 4201` (dashboard = 4200) |
 
 ### Services frontend réutilisables (Phase 2 — module client)
 
