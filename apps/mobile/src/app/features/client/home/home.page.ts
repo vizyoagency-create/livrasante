@@ -27,11 +27,13 @@ import {
 } from 'ionicons/icons';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
+import { ClientService } from '../../../core/services/client.service';
 import {
   GeolocationService,
   GeoPosition,
 } from '../../../core/services/geolocation.service';
 import { PharmacyNearby } from '../../../core/models/pharmacy.models';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-client-home',
@@ -453,6 +455,7 @@ export class HomePage implements OnInit {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly pharmacyService = inject(PharmacyService);
+  private readonly clientService = inject(ClientService);
   private readonly geoService = inject(GeolocationService);
 
   readonly pharmacies = this.pharmacyService.pharmacies;
@@ -494,6 +497,9 @@ export class HomePage implements OnInit {
     const pos = await this.geoService.getCurrentPosition();
     if (pos) {
       this.loadPharmacies(pos);
+    } else {
+      // GPS failed — fallback to default address or dev coordinates
+      this.fallbackToDefaultAddress();
     }
   }
 
@@ -535,7 +541,7 @@ export class HomePage implements OnInit {
     return this.pharmacyService.formatDistance(meters);
   }
 
-  private loadPharmacies(pos: GeoPosition, search?: string): void {
+  private loadPharmacies(pos: GeoPosition, search?: string, tryFallback = true): void {
     this.isLoading.set(true);
     this.pharmacyService
       .findNearby(pos.lat, pos.lng, {
@@ -543,8 +549,44 @@ export class HomePage implements OnInit {
         search: search || undefined,
       })
       .subscribe({
-        next: () => this.isLoading.set(false),
+        next: () => {
+          this.isLoading.set(false);
+          // If GPS returned 0 pharmacies and we haven't tried fallback yet,
+          // try the user's default address or dev coordinates
+          if (tryFallback && this.pharmacies().length === 0 && !search) {
+            this.fallbackToDefaultAddress();
+          }
+        },
         error: () => this.isLoading.set(false),
       });
+  }
+
+  private fallbackToDefaultAddress(): void {
+    // Try client's default address first
+    this.clientService.getAddresses().subscribe({
+      next: (addresses) => {
+        const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
+        if (defaultAddr) {
+          this.geoService.setManualPosition(defaultAddr.lat, defaultAddr.lng);
+          this.loadPharmacies(
+            { lat: defaultAddr.lat, lng: defaultAddr.lng },
+            undefined,
+            false,
+          );
+          return;
+        }
+        // No address saved — use dev fallback
+        this.useDevFallback();
+      },
+      error: () => this.useDevFallback(),
+    });
+  }
+
+  private useDevFallback(): void {
+    const devPos = environment.defaultDevPosition;
+    if (devPos) {
+      this.geoService.setManualPosition(devPos.lat, devPos.lng);
+      this.loadPharmacies(devPos, undefined, false);
+    }
   }
 }
