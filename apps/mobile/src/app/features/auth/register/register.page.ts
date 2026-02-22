@@ -381,6 +381,7 @@ import {
 
         .form-field {
           flex: 1;
+          min-width: 0;
         }
       }
 

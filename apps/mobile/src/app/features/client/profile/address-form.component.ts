@@ -18,9 +18,30 @@ import {
   ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { closeOutline, locationOutline, checkmarkOutline } from 'ionicons/icons';
+import {
+  closeOutline,
+  locationOutline,
+  checkmarkOutline,
+  homeOutline,
+  businessOutline,
+  peopleOutline,
+  ellipsisHorizontalOutline,
+} from 'ionicons/icons';
 import { ClientService } from '../../../core/services/client.service';
 import { Address } from '../../../core/models/client.models';
+
+interface LabelOption {
+  value: string;
+  icon: string;
+  text: string;
+}
+
+const LABEL_OPTIONS: LabelOption[] = [
+  { value: 'Domicile', icon: 'home-outline', text: 'Domicile' },
+  { value: 'Bureau', icon: 'business-outline', text: 'Bureau' },
+  { value: 'Famille', icon: 'people-outline', text: 'Famille' },
+  { value: '__custom__', icon: 'ellipsis-horizontal-outline', text: 'Autre' },
+];
 
 @Component({
   selector: 'app-address-form',
@@ -51,14 +72,29 @@ import { Address } from '../../../core/models/client.models';
 
     <ion-content class="ion-padding">
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="address-form">
+
+        <!-- Label selector -->
         <div class="form-field">
-          <label class="field-label" for="addr-label">Libellé</label>
-          <div class="input-wrapper" [class.error]="showError('label')">
+          <label class="field-label" for="addr-label-input">Libellé</label>
+          <div class="label-chips">
+            @for (opt of labelOptions; track opt.value) {
+              <button
+                type="button"
+                class="label-chip"
+                [class.selected]="selectedLabelOption() === opt.value"
+                (click)="selectLabel(opt.value)"
+              >
+                <ion-icon [name]="opt.icon"></ion-icon>
+                <span>{{ opt.text }}</span>
+              </button>
+            }
+          </div>
+          <div class="input-wrapper" [class.error]="showError('label')" [class.hidden-field]="selectedLabelOption() !== '__custom__'">
             <input
-              id="addr-label"
+              id="addr-label-input"
               type="text"
               formControlName="label"
-              placeholder="Ex: Domicile, Bureau..."
+              placeholder="Entrez un libellé personnalisé..."
             />
           </div>
           @if (showError('label')) {
@@ -94,7 +130,7 @@ import { Address } from '../../../core/models/client.models';
               />
             </div>
             @if (showError('postalCode')) {
-              <span class="error-text">Code postal invalide (5 chiffres)</span>
+              <span class="error-text">Code postal invalide</span>
             }
           </div>
 
@@ -152,20 +188,66 @@ import { Address } from '../../../core/models/client.models';
         display: flex;
         flex-direction: column;
         gap: 16px;
+        max-width: 100%;
+        overflow: hidden;
       }
 
       .form-field {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
+        min-width: 0;
       }
 
       .field-label {
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 600;
         color: var(--ion-text-color);
       }
 
+      /* ─── Label Chips ────────────── */
+      .label-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .label-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        border: 1.5px solid #e5e7eb;
+        background: white;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: inherit;
+        color: var(--ion-text-color);
+        cursor: pointer;
+        transition: all 0.2s;
+
+        ion-icon {
+          font-size: 18px;
+          color: var(--ion-color-medium);
+        }
+
+        &.selected {
+          border-color: var(--ion-color-primary);
+          background: #f0fdf4;
+          color: var(--ion-color-primary);
+
+          ion-icon {
+            color: var(--ion-color-primary);
+          }
+        }
+      }
+
+      .hidden-field {
+        display: none;
+      }
+
+      /* ─── Input ─────────────────── */
       .input-wrapper {
         height: 46px;
         padding: 0 14px;
@@ -187,6 +269,7 @@ import { Address } from '../../../core/models/client.models';
 
         input {
           flex: 1;
+          min-width: 0;
           border: none;
           outline: none;
           background: transparent;
@@ -207,6 +290,7 @@ import { Address } from '../../../core/models/client.models';
 
         .form-field {
           flex: 1;
+          min-width: 0;
         }
       }
 
@@ -301,9 +385,11 @@ export class AddressFormComponent implements OnInit {
 
   readonly isSaving = signal(false);
   readonly errorMessage = signal('');
+  readonly selectedLabelOption = signal<string>('Domicile');
+  readonly labelOptions = LABEL_OPTIONS;
 
   form: FormGroup = this.fb.group({
-    label: ['', [Validators.required, Validators.minLength(2)]],
+    label: ['Domicile', [Validators.required, Validators.minLength(2)]],
     street: ['', [Validators.required, Validators.minLength(3)]],
     postalCode: ['', [Validators.required, Validators.pattern(/^\d{5}$/)]],
     city: ['', [Validators.required, Validators.minLength(2)]],
@@ -311,7 +397,15 @@ export class AddressFormComponent implements OnInit {
   });
 
   constructor() {
-    addIcons({ closeOutline, locationOutline, checkmarkOutline });
+    addIcons({
+      closeOutline,
+      locationOutline,
+      checkmarkOutline,
+      homeOutline,
+      businessOutline,
+      peopleOutline,
+      ellipsisHorizontalOutline,
+    });
   }
 
   ngOnInit(): void {
@@ -323,6 +417,28 @@ export class AddressFormComponent implements OnInit {
         city: this.address.city,
         isDefault: this.address.isDefault,
       });
+
+      // Determine if the existing label matches a predefined option
+      const match = LABEL_OPTIONS.find(
+        (opt) => opt.value !== '__custom__' && opt.value === this.address?.label,
+      );
+      this.selectedLabelOption.set(match ? match.value : '__custom__');
+    }
+  }
+
+  selectLabel(value: string): void {
+    this.selectedLabelOption.set(value);
+    if (value !== '__custom__') {
+      this.form.patchValue({ label: value });
+    } else {
+      // Clear label so user types a custom one (unless editing)
+      const currentLabel = this.form.get('label')?.value;
+      const isPredefined = LABEL_OPTIONS.some(
+        (opt) => opt.value !== '__custom__' && opt.value === currentLabel,
+      );
+      if (isPredefined) {
+        this.form.patchValue({ label: '' });
+      }
     }
   }
 
