@@ -594,52 +594,168 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'documents
         @if (currentStep() === 'summary') {
           <div class="step-section">
             <h2>Récapitulatif</h2>
+            <p class="step-desc">Vérifiez les détails avant de confirmer</p>
 
-            <div class="summary-card">
-              <div class="summary-row">
+            <!-- Type de commande -->
+            <div class="recap-section">
+              <h3 class="recap-title">
                 <ion-icon name="medical-outline"></ion-icon>
-                <span>{{ hasPrescription() ? 'Avec ordonnance' : 'Sans ordonnance' }}</span>
-              </div>
-              <div class="summary-row">
-                <ion-icon name="location-outline"></ion-icon>
-                <span>{{ selectedPharmacy()?.name }}</span>
-              </div>
-              <div class="summary-row">
-                <ion-icon name="location-outline"></ion-icon>
-                <span>{{ selectedAddress()?.label }} — {{ selectedAddress()?.street }}</span>
-              </div>
-              @if (hasPrescription()) {
-                <div class="summary-row">
-                  <ion-icon name="shield-checkmark-outline"></ion-icon>
-                  <span>Carte Vitale : {{ profile()?.carteVitaleUrl ? 'Fournie' : 'Non fournie (frais avancés)' }}</span>
+                Commande
+              </h3>
+              <div class="recap-content">
+                <div class="recap-line">
+                  <span class="recap-label">Type</span>
+                  <span class="recap-value">{{ hasPrescription() ? 'Avec ordonnance' : 'Sans ordonnance (OTC)' }}</span>
                 </div>
-                <div class="summary-row">
-                  <ion-icon name="card-outline"></ion-icon>
-                  <span>Mutuelle : {{ profile()?.mutuelleUrl ? 'Fournie' : 'Non fournie' }}</span>
-                </div>
-              }
-            </div>
-
-            @if (cartItems().length > 0) {
-              <div class="summary-items">
-                <h3>Articles ({{ cartItemCount() }})</h3>
-                @for (item of cartItems(); track item.productId) {
-                  <div class="summary-item-row">
-                    <span>{{ item.name }} × {{ item.quantity }}</span>
-                    <span>{{ item.price * item.quantity | number:'1.2-2' }} €</span>
+                @if (hasPrescription()) {
+                  <div class="recap-line">
+                    <span class="recap-label">Ordonnance</span>
+                    @if (ordonnanceUrl()) {
+                      <span class="recap-badge badge-ok">
+                        <ion-icon name="checkmark-circle-outline"></ion-icon>
+                        Téléchargée
+                      </span>
+                    } @else {
+                      <span class="recap-badge badge-neutral">
+                        Sera fournie à la pharmacie
+                      </span>
+                    }
                   </div>
                 }
               </div>
-            }
+            </div>
 
+            <!-- Pharmacie -->
+            <div class="recap-section">
+              <h3 class="recap-title">
+                <ion-icon name="bag-handle-outline"></ion-icon>
+                Pharmacie
+              </h3>
+              <div class="recap-content">
+                <div class="recap-line single">
+                  <span class="recap-value">{{ selectedPharmacy()?.name }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Adresse de livraison -->
+            <div class="recap-section">
+              <h3 class="recap-title">
+                <ion-icon name="location-outline"></ion-icon>
+                Livraison
+              </h3>
+              <div class="recap-content">
+                <div class="recap-line">
+                  <span class="recap-label">{{ selectedAddress()?.label }}</span>
+                  <span class="recap-value">{{ selectedAddress()?.street }}</span>
+                </div>
+                <div class="recap-line">
+                  <span class="recap-label">Ville</span>
+                  <span class="recap-value">{{ selectedAddress()?.postalCode }} {{ selectedAddress()?.city }}</span>
+                </div>
+                @if (deliveryFeeResult() && !deliveryFeeResult()!.outOfRange) {
+                  <div class="recap-line">
+                    <span class="recap-label">Distance</span>
+                    <span class="recap-value">{{ formatDeliveryDistance(deliveryFeeResult()!.distance) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Questionnaire de santé (prescription only) -->
             @if (hasPrescription()) {
-              <div class="summary-note">
-                <ion-icon name="document-text-outline"></ion-icon>
-                <p>Le prix des médicaments sur ordonnance sera confirmé par la pharmacie.</p>
+              <div class="recap-section">
+                <h3 class="recap-title">
+                  <ion-icon name="document-text-outline"></ion-icon>
+                  Questionnaire de santé
+                </h3>
+                <div class="recap-content">
+                  <div class="recap-line">
+                    <span class="recap-label">Allergies</span>
+                    <span class="recap-value">{{ healthForm.get('allergies')?.value || 'Aucune renseignée' }}</span>
+                  </div>
+                  <div class="recap-line">
+                    <span class="recap-label">Traitements</span>
+                    <span class="recap-value">{{ healthForm.get('currentTreatments')?.value || 'Aucun renseigné' }}</span>
+                  </div>
+                  <div class="recap-line">
+                    <span class="recap-label">Grossesse / allaitement</span>
+                    <span class="recap-value">{{ healthForm.get('pregnant')?.value ? 'Oui' : 'Non' }}</span>
+                  </div>
+                  @if (healthForm.get('medicalHistory')?.value) {
+                    <div class="recap-line">
+                      <span class="recap-label">Antécédents</span>
+                      <span class="recap-value">{{ healthForm.get('medicalHistory')?.value }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Documents de santé -->
+              <div class="recap-section">
+                <h3 class="recap-title">
+                  <ion-icon name="shield-checkmark-outline"></ion-icon>
+                  Documents de santé
+                </h3>
+                <div class="recap-content">
+                  <div class="recap-line">
+                    <span class="recap-label">Carte Vitale</span>
+                    @if (profile()?.carteVitaleUrl) {
+                      <span class="recap-badge badge-ok">
+                        <ion-icon name="checkmark-circle-outline"></ion-icon>
+                        Fournie
+                      </span>
+                    } @else {
+                      <span class="recap-badge badge-warn">
+                        Non fournie — frais avancés
+                      </span>
+                    }
+                  </div>
+                  <div class="recap-line">
+                    <span class="recap-label">Mutuelle</span>
+                    @if (profile()?.mutuelleUrl) {
+                      <span class="recap-badge badge-ok">
+                        <ion-icon name="checkmark-circle-outline"></ion-icon>
+                        Fournie
+                      </span>
+                    } @else {
+                      <span class="recap-badge badge-neutral">
+                        Non fournie
+                      </span>
+                    }
+                  </div>
+                </div>
               </div>
             }
 
-            <div class="summary-totals">
+            <!-- Articles du panier -->
+            @if (cartItems().length > 0) {
+              <div class="recap-section">
+                <h3 class="recap-title">
+                  <ion-icon name="cart-outline"></ion-icon>
+                  Articles ({{ cartItemCount() }})
+                </h3>
+                <div class="recap-content">
+                  @for (item of cartItems(); track item.productId) {
+                    <div class="recap-item">
+                      <span class="recap-item-name">{{ item.name }} <span class="recap-qty">× {{ item.quantity }}</span></span>
+                      <span class="recap-price">{{ item.price * item.quantity | number:'1.2-2' }} €</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Note ordonnance -->
+            @if (hasPrescription()) {
+              <div class="summary-note">
+                <ion-icon name="alert-circle-outline"></ion-icon>
+                <p>Le prix des médicaments sur ordonnance sera confirmé par la pharmacie après vérification.</p>
+              </div>
+            }
+
+            <!-- Totaux -->
+            <div class="recap-totals">
               <div class="total-row">
                 <span>Sous-total produits</span>
                 <span>{{ cartSubtotal() | number:'1.2-2' }} €</span>
@@ -649,7 +765,7 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'documents
                 <span>{{ deliveryFeeResult()?.deliveryFee ?? 0 | number:'1.2-2' }} €</span>
               </div>
               <div class="total-row">
-                <span>Frais de service</span>
+                <span>Frais de service (5 %)</span>
                 <span>{{ platformFee() | number:'1.2-2' }} €</span>
               </div>
               <div class="total-row grand-total">
@@ -1166,44 +1282,136 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'documents
         strong { color: var(--ion-color-danger); }
       }
 
-      /* ─── Summary ────────────────────── */
-      .summary-card {
-        background: white; border: 1.5px solid #e5e7eb; border-radius: 14px;
-        padding: 16px; margin-bottom: 16px;
+      /* ─── Summary / Recap ─────────────── */
+      .recap-section {
+        background: white;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 12px;
       }
 
-      .summary-row {
-        display: flex; align-items: center; gap: 10px;
-        padding: 8px 0; font-size: 14px;
-        ion-icon { font-size: 18px; color: var(--ion-color-medium); }
+      .recap-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ion-text-color);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        ion-icon { font-size: 18px; color: var(--ion-color-primary); }
+      }
+
+      .recap-content {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .recap-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 0;
+        font-size: 14px;
+        gap: 12px;
+        &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
+        &.single { justify-content: flex-start; }
+      }
+
+      .recap-label {
+        color: var(--ion-color-medium);
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .recap-value {
+        color: var(--ion-text-color);
+        font-weight: 500;
+        text-align: right;
+      }
+
+      .recap-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        ion-icon { font-size: 14px; }
+      }
+
+      .badge-ok {
+        background: #ecfdf5;
+        color: var(--ion-color-success);
+      }
+
+      .badge-warn {
+        background: #fff7ed;
+        color: #d97706;
+      }
+
+      .badge-neutral {
+        background: #f3f4f6;
+        color: var(--ion-color-medium);
+      }
+
+      .recap-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 0;
+        font-size: 14px;
         &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
       }
 
-      .summary-items {
-        margin-bottom: 16px;
-        h3 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+      .recap-item-name {
+        color: var(--ion-text-color);
+        flex: 1;
+        min-width: 0;
       }
 
-      .summary-item-row {
-        display: flex; justify-content: space-between;
-        padding: 6px 0; font-size: 14px;
+      .recap-qty {
+        color: var(--ion-color-medium);
+        font-size: 13px;
+      }
+
+      .recap-price {
+        font-weight: 600;
+        color: var(--ion-text-color);
+        margin-left: 12px;
+        white-space: nowrap;
       }
 
       .summary-note {
         display: flex; align-items: flex-start; gap: 10px;
         padding: 12px 16px; background: #fff7ed; border: 1px solid #fed7aa;
-        border-radius: 12px; margin-bottom: 16px;
+        border-radius: 12px; margin-bottom: 12px;
         ion-icon { font-size: 20px; color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
-        p { font-size: 13px; color: var(--ion-text-color); margin: 0; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; line-height: 1.4; }
       }
 
-      .summary-totals { margin-bottom: 20px; }
+      .recap-totals {
+        background: white;
+        border: 1.5px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 20px;
+      }
 
       .total-row {
         display: flex; justify-content: space-between;
         padding: 8px 0; font-size: 14px;
         &:not(:last-child) { border-bottom: 1px solid #f3f4f6; }
-        &.grand-total { padding-top: 12px; font-size: 16px; }
+        &.grand-total {
+          padding-top: 12px;
+          margin-top: 4px;
+          font-size: 17px;
+          border-top: 1.5px solid #e5e7eb;
+        }
       }
 
       .confirm-btn {
