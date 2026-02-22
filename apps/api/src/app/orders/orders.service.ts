@@ -89,11 +89,16 @@ export class OrdersService {
       throw new NotFoundException('Adresse introuvable');
     }
 
-    // 4. Calculate delivery fee
+    // 4. Calculate distance & enforce max delivery range
     const distance = haversineDistance(
       pharmacy.lat, pharmacy.lng,
       address.lat, address.lng,
     );
+    if (distance > MAX_DELIVERY_DISTANCE) {
+      throw new BadRequestException(
+        `L'adresse de livraison est trop éloignée de la pharmacie (${(distance / 1000).toFixed(1)} km). La distance maximale est de ${MAX_DELIVERY_DISTANCE / 1000} km.`,
+      );
+    }
     const deliveryFee = this.calculateDeliveryFee(distance);
 
     // 5. Calculate totals

@@ -410,22 +410,26 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
               </div>
 
               @if (deliveryFeeResult()) {
-                <div class="fee-info">
-                  <div class="fee-details">
-                    <span>Frais de livraison estimés</span>
-                    <span class="fee-distance">{{ formatDeliveryDistance(deliveryFeeResult()!.distance) }}</span>
-                  </div>
-                  <strong>{{ deliveryFeeResult()!.deliveryFee | number:'1.2-2' }} €</strong>
-                </div>
                 @if (deliveryFeeResult()!.outOfRange) {
-                  <div class="warning-banner">
+                  <div class="error-banner">
                     <ion-icon name="alert-circle-outline"></ion-icon>
-                    <p>Cette adresse est éloignée de la pharmacie. Les frais sont plafonnés à 20 km.</p>
+                    <div>
+                      <p><strong>Adresse hors zone de livraison</strong></p>
+                      <p>La distance maximale de livraison est de 20 km. Veuillez choisir une adresse plus proche de la pharmacie.</p>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="fee-info">
+                    <div class="fee-details">
+                      <span>Frais de livraison estimés</span>
+                      <span class="fee-distance">{{ formatDeliveryDistance(deliveryFeeResult()!.distance) }}</span>
+                    </div>
+                    <strong>{{ deliveryFeeResult()!.deliveryFee | number:'1.2-2' }} €</strong>
                   </div>
                 }
               }
 
-              <button class="next-btn" [disabled]="!selectedAddressId()" (click)="nextStep()">
+              <button class="next-btn" [disabled]="!selectedAddressId() || deliveryFeeResult()?.outOfRange" (click)="nextStep()">
                 Continuer
                 <ion-icon name="arrow-forward-outline"></ion-icon>
               </button>
@@ -855,6 +859,15 @@ const STEPS: OrderStep[] = ['type', 'pharmacy', 'products', 'health', 'address',
         p { font-size: 13px; color: var(--ion-text-color); margin: 0; }
       }
 
+      .error-banner {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 14px 16px; background: #fef2f2; border: 1.5px solid #fca5a5;
+        border-radius: 12px; margin-bottom: 16px;
+        ion-icon { font-size: 22px; color: var(--ion-color-danger); flex-shrink: 0; margin-top: 2px; }
+        p { font-size: 13px; color: var(--ion-text-color); margin: 0; line-height: 1.4; }
+        strong { color: var(--ion-color-danger); }
+      }
+
       /* ─── Summary ────────────────────── */
       .summary-card {
         background: white; border: 1.5px solid #e5e7eb; border-radius: 14px;
@@ -1070,6 +1083,11 @@ export class OrderNewPage implements OnInit {
       return;
     }
 
+    // Block progression from 'address' step if address is out of delivery range (>20km)
+    if (this.currentStep() === 'address' && this.deliveryFeeResult()?.outOfRange) {
+      return;
+    }
+
     if (idx < steps.length - 1) {
       const next = steps[idx + 1];
       this.currentStep.set(next);
@@ -1231,6 +1249,12 @@ export class OrderNewPage implements OnInit {
     // Validate: must have items or prescription
     if (this.cartItems().length === 0 && !this.ordonnanceUrl()) {
       this.submitError.set('Ajoutez au moins un produit ou une ordonnance');
+      return;
+    }
+
+    // Validate: address must be within delivery range (20km)
+    if (this.deliveryFeeResult()?.outOfRange) {
+      this.submitError.set('L\'adresse de livraison est hors zone (max 20 km)');
       return;
     }
 
