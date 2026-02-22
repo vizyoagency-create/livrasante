@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans pharmacies, pas de service
-> **Statut :** ⬜ Non commencé
+> **Statut :** 🟡 En cours
 > **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/dashboard` (rôle PHARMACY)
 
@@ -71,12 +71,12 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
 
 ### 3.1 — Architecture & Layout
 
-- [ ] Dashboard Angular standalone dans `apps/dashboard` (pas Ionic — interface desktop/tablette)
-- [ ] Layout partagé avec le module Admin (sidebar + header + zone principale) :
+- [x] Dashboard Angular standalone dans `apps/dashboard` (pas Ionic — interface desktop/tablette)
+- [x] Layout partagé avec le module Admin (sidebar + header + zone principale) :
   - **Sidebar** : liens dynamiques selon le rôle (PHARMACY ou ADMIN)
   - **Header** : nom pharmacie/admin, notifications, profil
   - **Zone principale** : contenu de la page courante
-- [ ] Routing (rôle PHARMACY, lazy-loaded — le code admin n'est jamais chargé) :
+- [x] Routing (rôle PHARMACY, lazy-loaded — le code admin n'est jamais chargé) :
   ```
   /auth/login                → Connexion (partagé pharmacie + admin)
   /auth/register             → Inscription pharmacie uniquement
@@ -90,9 +90,9 @@ Développer le module pharmacie du dashboard web. L'application `apps/dashboard`
   /pharmacy/settings         → Paramètres pharmacie
   /pharmacy/chat/:orderId    → Chat client
   ```
-- [ ] Guard d'authentification (rôle `PHARMACY` + pharmacie validée)
-- [ ] Design responsive (desktop + tablette)
-- [ ] UI avec Tailwind CSS ou Angular Material
+- [x] Guard d'authentification (rôle `PHARMACY` + pharmacie validée)
+- [x] Design responsive (desktop + tablette)
+- [x] UI avec Tailwind CSS ou Angular Material
 
 ---
 
