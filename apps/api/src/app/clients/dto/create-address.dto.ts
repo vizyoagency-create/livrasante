@@ -34,19 +34,21 @@ export class CreateAddressDto {
   @MinLength(4, { message: 'Le code postal doit contenir au moins 4 caractères' })
   postalCode!: string;
 
-  @ApiProperty({
-    description: 'Latitude GPS',
+  @ApiPropertyOptional({
+    description: 'Latitude GPS (auto-géocodée si non fournie)',
     example: 48.8698,
   })
+  @IsOptional()
   @IsNumber({}, { message: 'La latitude doit être un nombre' })
-  lat!: number;
+  lat?: number;
 
-  @ApiProperty({
-    description: 'Longitude GPS',
+  @ApiPropertyOptional({
+    description: 'Longitude GPS (auto-géocodée si non fournie)',
     example: 2.3311,
   })
+  @IsOptional()
   @IsNumber({}, { message: 'La longitude doit être un nombre' })
-  lng!: number;
+  lng?: number;
 
   @ApiPropertyOptional({
     description: 'Adresse par défaut',

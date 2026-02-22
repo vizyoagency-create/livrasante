@@ -45,8 +45,8 @@ export interface CreateAddressData {
   street: string;
   city: string;
   postalCode: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   isDefault?: boolean;
 }
 

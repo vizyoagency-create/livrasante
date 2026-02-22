@@ -4,13 +4,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
+import { GeocodingService } from '../geocoding';
 import { UpdateClientProfileDto, CreateAddressDto, UpdateAddressDto } from './dto';
 
 @Injectable()
 export class ClientsService {
   private readonly logger = new Logger(ClientsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly geocoding: GeocodingService,
+  ) {}
 
   // ─── Client Profile ────────────────────────────────────────
 
@@ -104,6 +108,9 @@ export class ClientsService {
       where: { clientId: client.id },
     });
 
+    // Geocode the address for accurate coordinates
+    const coords = await this.geocodeAddress(dto.street, dto.postalCode, dto.city);
+
     return this.prisma.address.create({
       data: {
         clientId: client.id,
@@ -111,8 +118,8 @@ export class ClientsService {
         street: dto.street,
         city: dto.city,
         postalCode: dto.postalCode,
-        lat: dto.lat,
-        lng: dto.lng,
+        lat: coords.lat,
+        lng: coords.lng,
         isDefault: dto.isDefault ?? addressCount === 0,
       },
     });
@@ -132,9 +139,25 @@ export class ClientsService {
       });
     }
 
+    // Re-geocode if address fields changed
+    const streetChanged = dto.street && dto.street !== address.street;
+    const postalChanged = dto.postalCode && dto.postalCode !== address.postalCode;
+    const cityChanged = dto.city && dto.city !== address.city;
+
+    let updateData: Record<string, unknown> = { ...dto };
+
+    if (streetChanged || postalChanged || cityChanged) {
+      const coords = await this.geocodeAddress(
+        dto.street ?? address.street,
+        dto.postalCode ?? address.postalCode,
+        dto.city ?? address.city,
+      );
+      updateData = { ...updateData, lat: coords.lat, lng: coords.lng };
+    }
+
     return this.prisma.address.update({
       where: { id: addressId },
-      data: dto,
+      data: updateData,
     });
   }
 
@@ -178,6 +201,22 @@ export class ClientsService {
     }
 
     return address;
+  }
+
+  /**
+   * Geocode an address. Falls back to dto lat/lng (0,0) on failure.
+   */
+  private async geocodeAddress(
+    street: string,
+    postalCode: string,
+    city: string,
+  ): Promise<{ lat: number; lng: number }> {
+    const result = await this.geocoding.geocode(street, postalCode, city);
+    if (result) {
+      return { lat: result.lat, lng: result.lng };
+    }
+    this.logger.warn(`Geocoding failed for ${street}, ${postalCode} ${city} — storing 0,0`);
+    return { lat: 0, lng: 0 };
   }
 
   /**

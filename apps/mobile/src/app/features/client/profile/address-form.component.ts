@@ -114,32 +114,9 @@ import { Address } from '../../../core/models/client.models';
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-field">
-            <label class="field-label" for="addr-lat">Latitude</label>
-            <div class="input-wrapper" [class.error]="showError('lat')">
-              <input
-                id="addr-lat"
-                type="text"
-                formControlName="lat"
-                placeholder="48.8698"
-                inputmode="decimal"
-              />
-            </div>
-          </div>
-
-          <div class="form-field">
-            <label class="field-label" for="addr-lng">Longitude</label>
-            <div class="input-wrapper" [class.error]="showError('lng')">
-              <input
-                id="addr-lng"
-                type="text"
-                formControlName="lng"
-                placeholder="2.3311"
-                inputmode="decimal"
-              />
-            </div>
-          </div>
+        <div class="geocode-info">
+          <ion-icon name="location-outline"></ion-icon>
+          <span>Les coordonnées GPS seront calculées automatiquement</span>
         </div>
 
         <div class="form-toggle">
@@ -238,6 +215,27 @@ import { Address } from '../../../core/models/client.models';
         font-size: 12px;
       }
 
+      .geocode-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+
+        ion-icon {
+          font-size: 18px;
+          color: var(--ion-color-primary);
+          flex-shrink: 0;
+        }
+
+        span {
+          font-size: 13px;
+          color: var(--ion-color-medium);
+        }
+      }
+
       .form-toggle {
         padding: 8px 0;
 
@@ -309,8 +307,6 @@ export class AddressFormComponent implements OnInit {
     street: ['', [Validators.required, Validators.minLength(3)]],
     postalCode: ['', [Validators.required, Validators.pattern(/^\d{5}$/)]],
     city: ['', [Validators.required, Validators.minLength(2)]],
-    lat: [0, [Validators.required]],
-    lng: [0, [Validators.required]],
     isDefault: [false],
   });
 
@@ -325,58 +321,9 @@ export class AddressFormComponent implements OnInit {
         street: this.address.street,
         postalCode: this.address.postalCode,
         city: this.address.city,
-        lat: this.address.lat,
-        lng: this.address.lng,
         isDefault: this.address.isDefault,
       });
     }
-
-    // Auto-geocode when postal code changes (if lat/lng not manually set)
-    this.form.get('postalCode')?.valueChanges.subscribe((code: string) => {
-      if (code?.length === 5) {
-        this.autoGeocodeFromPostalCode(code);
-      }
-    });
-  }
-
-  private autoGeocodeFromPostalCode(postalCode: string): void {
-    const currentLat = this.form.get('lat')?.value;
-    const currentLng = this.form.get('lng')?.value;
-    // Only auto-fill if coordinates are still at default (0,0)
-    if (currentLat !== 0 && currentLng !== 0) return;
-
-    const coords = this.getApproxCoordsFromPostalCode(postalCode);
-    if (coords) {
-      this.form.patchValue({ lat: coords.lat, lng: coords.lng });
-    }
-  }
-
-  private getApproxCoordsFromPostalCode(code: string): { lat: number; lng: number } | null {
-    // Approximate center coordinates for French département prefixes
-    const deptPrefix = code.substring(0, 2);
-    const deptCoords: Record<string, { lat: number; lng: number }> = {
-      '75': { lat: 48.8566, lng: 2.3522 },   // Paris
-      '92': { lat: 48.8280, lng: 2.2180 },   // Hauts-de-Seine
-      '93': { lat: 48.9100, lng: 2.4800 },   // Seine-Saint-Denis
-      '94': { lat: 48.7900, lng: 2.4550 },   // Val-de-Marne
-      '69': { lat: 45.7640, lng: 4.8357 },   // Rhône (Lyon)
-      '13': { lat: 43.2965, lng: 5.3698 },   // Bouches-du-Rhône (Marseille)
-      '31': { lat: 43.6047, lng: 1.4442 },   // Haute-Garonne (Toulouse)
-      '33': { lat: 44.8378, lng: -0.5792 },  // Gironde (Bordeaux)
-      '59': { lat: 50.6292, lng: 3.0573 },   // Nord (Lille)
-      '44': { lat: 47.2184, lng: -1.5536 },  // Loire-Atlantique (Nantes)
-      '67': { lat: 48.5734, lng: 7.7521 },   // Bas-Rhin (Strasbourg)
-      '34': { lat: 43.6108, lng: 3.8767 },   // Hérault (Montpellier)
-      '06': { lat: 43.7102, lng: 7.2620 },   // Alpes-Maritimes (Nice)
-      '35': { lat: 48.1173, lng: -1.6778 },  // Ille-et-Vilaine (Rennes)
-      '76': { lat: 49.4432, lng: 1.0999 },   // Seine-Maritime (Rouen)
-      '78': { lat: 48.8014, lng: 2.1301 },   // Yvelines (Versailles)
-      '91': { lat: 48.6300, lng: 2.4400 },   // Essonne
-      '95': { lat: 49.0350, lng: 2.0700 },   // Val-d'Oise
-      '77': { lat: 48.5380, lng: 2.6610 },   // Seine-et-Marne
-    };
-
-    return deptCoords[deptPrefix] ?? null;
   }
 
   showError(field: string): boolean {
@@ -403,8 +350,6 @@ export class AddressFormComponent implements OnInit {
       street: formValue.street.trim(),
       postalCode: formValue.postalCode.trim(),
       city: formValue.city.trim(),
-      lat: Number(formValue.lat),
-      lng: Number(formValue.lng),
       isDefault: formValue.isDefault,
     };
 

@@ -21,6 +21,7 @@ import { UploadModule } from './upload/upload.module';
 import { AdminModule } from './admin/admin.module';
 import { ClientsModule } from './clients/clients.module';
 import { PaymentsModule } from './payments/payments.module';
+import { GeocodingModule } from './geocoding';
 
 @Module({
   imports: [
@@ -52,6 +53,9 @@ import { PaymentsModule } from './payments/payments.module';
 
     // Base de données
     PrismaModule,
+
+    // Géocodage (API adresse.data.gouv.fr)
+    GeocodingModule,
 
     // Authentification Vizyo Auth (Global)
     VizgoAuthModule,

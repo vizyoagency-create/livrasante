@@ -60,6 +60,7 @@ async function main() {
     },
   });
 
+  // Accurate GPS coordinates (geocoded via api-adresse.data.gouv.fr)
   const address = await prisma.address.create({
     data: {
       clientId: client.id,
@@ -67,8 +68,8 @@ async function main() {
       street: '12 Rue de la Paix',
       city: 'Paris',
       postalCode: '75002',
-      lat: 48.8698,
-      lng: 2.3311,
+      lat: 48.8689,   // Real coords for 12 Rue de la Paix, Paris
+      lng: 2.3308,
       isDefault: true,
     },
   });
@@ -77,11 +78,11 @@ async function main() {
     data: {
       clientId: client.id,
       label: 'Bureau',
-      street: '15 Place du Capitole',
+      street: '125 chemin de Tucaut',
       city: 'Toulouse',
-      postalCode: '31000',
-      lat: 43.6047,
-      lng: 1.4442,
+      postalCode: '31100',
+      lat: 43.5682,   // Real coords for Chemin de Tucaut, Toulouse-Lardenne
+      lng: 1.3802,
       isDefault: false,
     },
   });

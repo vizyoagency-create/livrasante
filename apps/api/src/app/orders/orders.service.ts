@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
+import { GeocodingService } from '../geocoding';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { CreateOrderDto, OrdersQueryDto } from './dto';
 import { ChatGateway } from '../chat/chat.gateway';
@@ -53,6 +54,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly chatGateway: ChatGateway,
     private readonly notifications: NotificationsService,
+    private readonly geocoding: GeocodingService,
   ) {}
 
   // ─── Create Order ──────────────────────────────────────────
@@ -89,10 +91,27 @@ export class OrdersService {
       throw new NotFoundException('Adresse introuvable');
     }
 
-    // 4. Calculate distance & enforce max delivery range
+    // 4. Re-geocode address if coordinates are invalid (0,0)
+    let addrLat = address.lat;
+    let addrLng = address.lng;
+    if (!hasValidCoords(addrLat, addrLng)) {
+      const geocoded = await this.geocoding.geocode(
+        address.street, address.postalCode, address.city,
+      );
+      if (geocoded) {
+        addrLat = geocoded.lat;
+        addrLng = geocoded.lng;
+        await this.prisma.address.update({
+          where: { id: address.id },
+          data: { lat: addrLat, lng: addrLng },
+        });
+      }
+    }
+
+    // 5. Calculate distance & enforce max delivery range
     const distance = haversineDistance(
       pharmacy.lat, pharmacy.lng,
-      address.lat, address.lng,
+      addrLat, addrLng,
     );
     if (distance > MAX_DELIVERY_DISTANCE) {
       throw new BadRequestException(
@@ -304,22 +323,26 @@ export class OrdersService {
     });
     if (!address) throw new NotFoundException('Adresse introuvable');
 
-    // If address has invalid coordinates (0,0), geocode from postal code
+    // If address has invalid coordinates (0,0), re-geocode via API
     let addrLat = address.lat;
     let addrLng = address.lng;
     if (!hasValidCoords(addrLat, addrLng)) {
-      const fallback = geocodeFromPostalCode(address.postalCode);
-      if (fallback) {
-        addrLat = fallback.lat;
-        addrLng = fallback.lng;
+      const geocoded = await this.geocoding.geocode(
+        address.street,
+        address.postalCode,
+        address.city,
+      );
+      if (geocoded) {
+        addrLat = geocoded.lat;
+        addrLng = geocoded.lng;
         // Persist the corrected coordinates for future use
         await this.prisma.address.update({
           where: { id: addressId },
           data: { lat: addrLat, lng: addrLng },
         });
-        this.logger.log(`Auto-geocoded address ${addressId} from postal code ${address.postalCode}`);
+        this.logger.log(`Re-geocoded address ${addressId} → ${addrLat}, ${addrLng}`);
       } else {
-        // Last resort: assume same city as pharmacy (nearby delivery)
+        this.logger.warn(`Cannot geocode address ${addressId}, using pharmacy coords as fallback`);
         addrLat = pharmacy.lat;
         addrLng = pharmacy.lng;
       }
@@ -330,13 +353,13 @@ export class OrdersService {
       addrLat, addrLng,
     );
 
-    // Cap at max delivery distance
-    const cappedDistance = Math.min(distance, MAX_DELIVERY_DISTANCE);
     const outOfRange = distance > MAX_DELIVERY_DISTANCE;
 
     return {
-      distance: Math.round(cappedDistance),
-      deliveryFee: Math.round(this.calculateDeliveryFee(cappedDistance) * 100) / 100,
+      distance: Math.round(distance),
+      deliveryFee: outOfRange
+        ? Math.round(this.calculateDeliveryFee(MAX_DELIVERY_DISTANCE) * 100) / 100
+        : Math.round(this.calculateDeliveryFee(distance) * 100) / 100,
       outOfRange,
     };
   }
@@ -442,31 +465,3 @@ function hasValidCoords(lat: number, lng: number): boolean {
   return lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 }
 
-// ─── Postal Code Geocoding (French départements) ─────────────
-
-function geocodeFromPostalCode(postalCode: string): { lat: number; lng: number } | null {
-  if (!postalCode || postalCode.length < 2) return null;
-  const prefix = postalCode.substring(0, 2);
-  const coords: Record<string, { lat: number; lng: number }> = {
-    '75': { lat: 48.8566, lng: 2.3522 },   // Paris
-    '92': { lat: 48.8280, lng: 2.2180 },   // Hauts-de-Seine
-    '93': { lat: 48.9100, lng: 2.4800 },   // Seine-Saint-Denis
-    '94': { lat: 48.7900, lng: 2.4550 },   // Val-de-Marne
-    '69': { lat: 45.7640, lng: 4.8357 },   // Rhône (Lyon)
-    '13': { lat: 43.2965, lng: 5.3698 },   // Bouches-du-Rhône (Marseille)
-    '31': { lat: 43.6047, lng: 1.4442 },   // Haute-Garonne (Toulouse)
-    '33': { lat: 44.8378, lng: -0.5792 },  // Gironde (Bordeaux)
-    '59': { lat: 50.6292, lng: 3.0573 },   // Nord (Lille)
-    '44': { lat: 47.2184, lng: -1.5536 },  // Loire-Atlantique (Nantes)
-    '67': { lat: 48.5734, lng: 7.7521 },   // Bas-Rhin (Strasbourg)
-    '34': { lat: 43.6108, lng: 3.8767 },   // Hérault (Montpellier)
-    '06': { lat: 43.7102, lng: 7.2620 },   // Alpes-Maritimes (Nice)
-    '35': { lat: 48.1173, lng: -1.6778 },  // Ille-et-Vilaine (Rennes)
-    '76': { lat: 49.4432, lng: 1.0999 },   // Seine-Maritime (Rouen)
-    '78': { lat: 48.8014, lng: 2.1301 },   // Yvelines (Versailles)
-    '91': { lat: 48.6300, lng: 2.4400 },   // Essonne
-    '95': { lat: 49.0350, lng: 2.0700 },   // Val-d'Oise
-    '77': { lat: 48.5380, lng: 2.6610 },   // Seine-et-Marne
-  };
-  return coords[prefix] ?? null;
-}
