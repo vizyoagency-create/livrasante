@@ -87,6 +87,19 @@ export class OrdersController {
     return this.ordersService.cancel(userId, orderId, reason);
   }
 
+  @Post(':id/reorder')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Re-commander une commande existante' })
+  @ApiParam({ name: 'id', description: 'ID de la commande originale' })
+  @ApiResponse({ status: 201, description: 'Nouvelle commande créée' })
+  @ApiResponse({ status: 404, description: 'Commande introuvable' })
+  reorder(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    return this.ordersService.reorder(userId, orderId);
+  }
+
   // ─── Chat Messages ──────────────────────────────────────────
 
   @Get(':id/messages')

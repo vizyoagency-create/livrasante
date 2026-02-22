@@ -287,6 +287,28 @@ export class OrdersService {
     return BASE_FEE + extraKm * EXTRA_PER_KM;
   }
 
+  // ─── Reorder (clone an existing order) ──────────────────────
+
+  async reorder(userId: string, orderId: string) {
+    const original = await this.findById(userId, orderId);
+
+    // Build items from original order
+    const items = original.items.map((item) => ({
+      productId: item.productId ?? undefined,
+      label: item.label,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      isOrdonnance: item.isOrdonnance,
+    }));
+
+    return this.create(userId, {
+      pharmacyId: original.pharmacy.id,
+      addressId: original.address.id,
+      ordonnanceUrl: original.ordonnanceUrl ?? undefined,
+      items,
+    });
+  }
+
   // TODO: Phase 3 — Accept/refuse/set-price/ready (côté pharmacie)
   // TODO: Phase 4 — Assignation livreur, pickup, deliver (côté livreur)
 }

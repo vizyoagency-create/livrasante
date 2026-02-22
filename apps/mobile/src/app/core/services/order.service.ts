@@ -38,6 +38,10 @@ export class OrderService {
     return this.api.patch<OrderSummary>(`/orders/${id}/cancel`, { reason });
   }
 
+  reorder(id: string): Observable<OrderSummary> {
+    return this.api.post<OrderSummary>(`/orders/${id}/reorder`);
+  }
+
   getDeliveryFee(pharmacyId: string, addressId: string): Observable<DeliveryFeeResult> {
     return this.api.get<DeliveryFeeResult>('/orders/delivery-fee', {
       pharmacyId,

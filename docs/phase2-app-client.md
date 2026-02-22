@@ -293,14 +293,14 @@ PATCH /orders/:id/messages/read    → Marquer comme lus
 
 ### 2.8 — Historique des commandes
 
-- [ ] **Page Orders** (`/tabs/orders`)
+- [x] **Page Orders** (`/tabs/orders`)
   - Liste des commandes triées par date (plus récentes en premier)
   - Filtres : En cours / Terminées / Annulées
   - Chaque commande : pharmacie, date, montant, statut avec badge coloré
   - Clic → détail commande (`/order/:id`)
   - Bouton "Re-commander" sur les commandes terminées
 
-- [ ] **Composant OrderCard** (réutilisable)
+- [x] **Composant OrderCard** (réutilisable)
   - Nom pharmacie + icône
   - Date formatée
   - Montant total
