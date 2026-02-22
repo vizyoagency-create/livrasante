@@ -27,7 +27,9 @@ import {
   imageOutline,
 } from 'ionicons/icons';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
+import { CartService } from '../../../core/services/cart.service';
 import { Product } from '../../../core/models/pharmacy.models';
+import { CartItem } from '../../../core/models/order.models';
 
 @Component({
   selector: 'app-pharmacy-detail',
@@ -100,6 +102,9 @@ import { Product } from '../../../core/models/pharmacy.models';
               <button class="action-btn secondary" (click)="viewCart()">
                 <ion-icon name="cart-outline"></ion-icon>
                 <span>Voir le panier</span>
+                @if (cartItemCount() > 0) {
+                  <ion-badge color="danger">{{ cartItemCount() }}</ion-badge>
+                }
               </button>
             </div>
           </div>
@@ -166,9 +171,13 @@ import { Product } from '../../../core/models/pharmacy.models';
                       }
                       <div class="product-footer">
                         <span class="product-price">{{ product.price | number:'1.2-2' }} €</span>
-                        <button class="add-btn" (click)="addToCart(product)">
+                        <button
+                          class="add-btn"
+                          [class.added]="addedProductId() === product.id"
+                          (click)="addToCart(product)"
+                        >
                           <ion-icon name="bag-handle-outline"></ion-icon>
-                          Ajouter
+                          {{ addedProductId() === product.id ? 'Ajouté !' : 'Ajouter' }}
                         </button>
                       </div>
                     </div>
@@ -300,6 +309,7 @@ import { Product } from '../../../core/models/pharmacy.models';
       .action-buttons {
         display: flex;
         gap: 10px;
+        margin-top: 4px;
       }
 
       .action-btn {
@@ -307,7 +317,7 @@ import { Product } from '../../../core/models/pharmacy.models';
         height: 46px;
         border-radius: 12px;
         border: none;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
@@ -315,9 +325,18 @@ import { Product } from '../../../core/models/pharmacy.models';
         align-items: center;
         justify-content: center;
         gap: 6px;
+        padding: 0 12px;
 
         ion-icon {
           font-size: 18px;
+          flex-shrink: 0;
+        }
+
+        ion-badge {
+          font-size: 10px;
+          padding: 2px 6px;
+          border-radius: 10px;
+          margin-left: 2px;
         }
 
         &.primary {
@@ -486,9 +505,14 @@ import { Product } from '../../../core/models/pharmacy.models';
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
+        transition: background 0.2s;
 
         ion-icon {
           font-size: 14px;
+        }
+
+        &.added {
+          background: var(--ion-color-success);
         }
       }
 
@@ -547,6 +571,7 @@ export class PharmacyDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly pharmacyService = inject(PharmacyService);
+  private readonly cartService = inject(CartService);
 
   readonly pharmacy = this.pharmacyService.selectedPharmacy;
   readonly isLoadingPharmacy = signal(true);
@@ -558,6 +583,8 @@ export class PharmacyDetailPage implements OnInit {
   readonly productSearch = signal('');
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
+  readonly addedProductId = signal<string | null>(null);
+  readonly cartItemCount = this.cartService.itemCount;
 
   constructor() {
     addIcons({
@@ -600,8 +627,22 @@ export class PharmacyDetailPage implements OnInit {
   }
 
   addToCart(product: Product): void {
-    // TODO: 2.5 — CartService integration
-    console.log('Add to cart:', product.id);
+    const pharmacyId = this.pharmacy()?.id;
+    if (!pharmacyId) return;
+
+    const cartItem: CartItem = {
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      quantity: 1,
+      imageUrl: product.imageUrl || null,
+    };
+
+    this.cartService.addItem(cartItem, pharmacyId);
+
+    // Visual feedback — show "Ajouté !" for 1.5s
+    this.addedProductId.set(product.id);
+    setTimeout(() => this.addedProductId.set(null), 1500);
   }
 
   orderWithPrescription(): void {
