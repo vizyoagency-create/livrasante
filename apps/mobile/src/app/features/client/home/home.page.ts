@@ -25,7 +25,6 @@ import {
   searchOutline,
   refreshOutline,
   alertCircleOutline,
-  personCircleOutline,
   homeOutline,
   locateOutline,
   chevronDownOutline,
@@ -86,9 +85,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
             <span>LivraSanté</span>
           </div>
         </ion-title>
-        <button slot="end" class="profile-btn" (click)="goToProfile()">
-          <ion-icon name="person-circle-outline"></ion-icon>
-        </button>
       </ion-toolbar>
     </ion-header>
 
@@ -294,18 +290,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         span {
           font-weight: 700;
           font-size: 20px;
-        }
-      }
-
-      .profile-btn {
-        background: none;
-        border: none;
-        padding: 8px 16px;
-        cursor: pointer;
-
-        ion-icon {
-          font-size: 28px;
-          color: var(--ion-color-primary);
         }
       }
 
@@ -788,7 +772,6 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
       searchOutline,
       refreshOutline,
       alertCircleOutline,
-      personCircleOutline,
       homeOutline,
       locateOutline,
       chevronDownOutline,
@@ -854,9 +837,6 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.router.navigate(['/client/pharmacy', pharmacy.id]);
   }
 
-  goToProfile(): void {
-    this.router.navigate(['/client/profile']);
-  }
 
   goToOrders(): void {
     this.router.navigate(['/client/orders']);
