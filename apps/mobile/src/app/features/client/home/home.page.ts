@@ -1,6 +1,7 @@
-import { Component, inject, signal, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   IonContent,
   IonHeader,
@@ -27,6 +28,8 @@ import {
   homeOutline,
   locateOutline,
   chevronDownOutline,
+  bagHandleOutline,
+  chevronForwardOutline,
 } from 'ionicons/icons';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
@@ -35,9 +38,27 @@ import {
   GeolocationService,
   GeoPosition,
 } from '../../../core/services/geolocation.service';
+import { OrderService } from '../../../core/services/order.service';
+import { WebSocketService } from '../../../core/services/websocket.service';
 import { PharmacyNearby } from '../../../core/models/pharmacy.models';
 import { Address } from '../../../core/models/client.models';
+import {
+  OrderSummary,
+  OrderStatus,
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_COLORS,
+} from '../../../core/models/order.models';
 import { environment } from '../../../../environments/environment';
+
+const ACTIVE_STATUSES = new Set<OrderStatus>([
+  OrderStatus.CREATED,
+  OrderStatus.PENDING_PHARMACY,
+  OrderStatus.ACCEPTED,
+  OrderStatus.READY,
+  OrderStatus.DRIVER_ASSIGNED,
+  OrderStatus.PICKED_UP,
+  OrderStatus.IN_DELIVERY,
+]);
 
 @Component({
   selector: 'app-client-home',
@@ -81,6 +102,54 @@ import { environment } from '../../../../environments/environment';
           <h1>Bonjour{{ userName() ? ', ' + userName() : '' }} 👋</h1>
           <p>Trouvez votre pharmacie à proximité</p>
         </div>
+
+        <!-- Active Orders -->
+        @if (activeOrders().length > 0) {
+          <div class="active-orders-section">
+            <div class="section-header">
+              <div class="section-title-row">
+                <ion-icon name="bag-handle-outline"></ion-icon>
+                <h2>Commandes en cours</h2>
+                <ion-badge color="primary">{{ activeOrdersCount() }}</ion-badge>
+              </div>
+              @if (activeOrdersCount() > 3) {
+                <button class="see-all-btn" (click)="goToOrders()">
+                  Voir tout
+                  <ion-icon name="chevron-forward-outline"></ion-icon>
+                </button>
+              }
+            </div>
+
+            <div class="active-orders-list">
+              @for (order of activeOrders().slice(0, 3); track order.id) {
+                <button
+                  class="active-order-card"
+                  [class.delivery]="order.status === 'IN_DELIVERY'"
+                  (click)="openOrder(order.id)"
+                >
+                  <div class="order-card-content">
+                    <div class="order-card-top">
+                      <span class="order-pharmacy">{{ order.pharmacy.name }}</span>
+                      <ion-badge [color]="getStatusColor(order.status)">
+                        {{ getStatusLabel(order.status) }}
+                      </ion-badge>
+                    </div>
+                    <div class="order-card-details">
+                      <span class="order-items-count">
+                        {{ order.items.length }} article{{ order.items.length !== 1 ? 's' : '' }}
+                      </span>
+                      <span class="order-separator">·</span>
+                      <span class="order-total">{{ formatPrice(order.totalAmount) }} €</span>
+                      <span class="order-separator">·</span>
+                      <span class="order-date">{{ formatOrderDate(order.createdAt) }}</span>
+                    </div>
+                  </div>
+                  <ion-icon name="chevron-forward-outline" class="order-card-arrow"></ion-icon>
+                </button>
+              }
+            </div>
+          </div>
+        }
 
         <!-- Address Selector -->
         <div class="address-selector">
@@ -259,6 +328,149 @@ import { environment } from '../../../../environments/environment';
           color: var(--ion-color-medium);
           margin: 0;
         }
+      }
+
+      /* ─── Active Orders ────────────── */
+      .active-orders-section {
+        margin: 12px 0;
+        padding: 14px;
+        background: #f0faf4;
+        border-radius: 16px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+      .section-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        ion-icon {
+          font-size: 20px;
+          color: var(--ion-color-primary);
+        }
+
+        h2 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 700;
+          color: var(--ion-text-color);
+        }
+
+        ion-badge {
+          font-size: 11px;
+          font-weight: 700;
+          padding: 2px 8px;
+          border-radius: 10px;
+        }
+      }
+
+      .see-all-btn {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        background: none;
+        border: none;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ion-color-primary);
+        cursor: pointer;
+        padding: 4px 0;
+
+        ion-icon {
+          font-size: 16px;
+        }
+      }
+
+      .active-orders-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .active-order-card {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: white;
+        border: 1.5px solid #e5e7eb;
+        border-left: 4px solid var(--ion-color-primary);
+        border-radius: 12px;
+        padding: 12px 14px;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: border-color 0.2s, box-shadow 0.2s;
+
+        &:active {
+          box-shadow: 0 2px 8px rgba(27, 122, 74, 0.12);
+        }
+
+        &.delivery {
+          border-left-color: var(--ion-color-secondary);
+          background: linear-gradient(135deg, #eff6ff 0%, #ffffff 50%);
+        }
+      }
+
+      .order-card-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .order-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .order-pharmacy {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ion-text-color);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .order-card-top ion-badge {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        flex-shrink: 0;
+      }
+
+      .order-card-details {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--ion-color-medium);
+        flex-wrap: wrap;
+      }
+
+      .order-separator {
+        color: #d1d5db;
+      }
+
+      .order-total {
+        font-weight: 600;
+        color: var(--ion-text-color);
+      }
+
+      .order-card-arrow {
+        font-size: 18px;
+        color: #d1d5db;
+        flex-shrink: 0;
       }
 
       /* ─── Address Selector ─────────── */
@@ -525,12 +737,19 @@ import { environment } from '../../../../environments/environment';
     `,
   ],
 })
-export class HomePage implements OnInit {
+export class HomePage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly pharmacyService = inject(PharmacyService);
   private readonly clientService = inject(ClientService);
   private readonly geoService = inject(GeolocationService);
+  private readonly orderService = inject(OrderService);
+  private readonly wsService = inject(WebSocketService);
+
+  private statusSub?: Subscription;
+
+  readonly activeOrders = signal<OrderSummary[]>([]);
+  readonly activeOrdersCount = computed(() => this.activeOrders().length);
 
   readonly pharmacies = this.pharmacyService.pharmacies;
   readonly position = this.geoService.position;
@@ -572,12 +791,21 @@ export class HomePage implements OnInit {
       homeOutline,
       locateOutline,
       chevronDownOutline,
+      bagHandleOutline,
+      chevronForwardOutline,
     });
   }
 
   ngOnInit(): void {
     this.clientService.getAddresses().subscribe();
     this.requestLocation();
+    this.loadActiveOrders();
+    this.wsService.connect();
+
+    // Real-time status updates → reload active orders
+    this.statusSub = this.wsService.orderStatus$.subscribe(() => {
+      this.loadActiveOrders();
+    });
   }
 
   async requestLocation(): Promise<void> {
@@ -585,7 +813,6 @@ export class HomePage implements OnInit {
     if (pos) {
       this.loadPharmacies(pos);
     } else {
-      // GPS failed — fallback to default address or dev coordinates
       this.fallbackToDefaultAddress();
     }
   }
@@ -600,6 +827,7 @@ export class HomePage implements OnInit {
   }
 
   onRefresh(event: CustomEvent): void {
+    this.loadActiveOrders();
     const pos = this.position();
     if (pos) {
       this.pharmacyService
@@ -624,6 +852,45 @@ export class HomePage implements OnInit {
     this.router.navigate(['/client/profile']);
   }
 
+  goToOrders(): void {
+    this.router.navigate(['/client/orders']);
+  }
+
+  openOrder(orderId: string): void {
+    this.router.navigate(['/client/order', orderId]);
+  }
+
+  getStatusLabel(status: OrderStatus): string {
+    return ORDER_STATUS_LABELS[status] || status;
+  }
+
+  getStatusColor(status: OrderStatus): string {
+    return ORDER_STATUS_COLORS[status] || 'medium';
+  }
+
+  formatPrice(amount: number): string {
+    return amount.toFixed(2);
+  }
+
+  formatOrderDate(dateStr: string): string {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+
+    if (diffMins < 1) return "À l'instant";
+    if (diffMins < 60) return `Il y a ${diffMins} min`;
+
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `Il y a ${diffHours}h`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return 'Hier';
+    if (diffDays < 7) return `Il y a ${diffDays}j`;
+
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
   selectGps(): void {
     this.selectedSource.set('gps');
     this.requestLocation();
@@ -641,6 +908,23 @@ export class HomePage implements OnInit {
     return this.pharmacyService.formatDistance(meters);
   }
 
+  ngOnDestroy(): void {
+    this.statusSub?.unsubscribe();
+  }
+
+  private loadActiveOrders(): void {
+    this.orderService.findMyOrders({ limit: 10 }).subscribe({
+      next: (result) => {
+        const active = result.data.filter((o) => ACTIVE_STATUSES.has(o.status));
+        this.activeOrders.set(active);
+        // Join WebSocket rooms for real-time status updates
+        for (const order of active) {
+          this.wsService.joinOrder(order.id);
+        }
+      },
+    });
+  }
+
   private loadPharmacies(pos: GeoPosition, search?: string, tryFallback = true): void {
     this.isLoading.set(true);
     this.pharmacyService
@@ -651,8 +935,6 @@ export class HomePage implements OnInit {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          // If GPS returned 0 pharmacies and we haven't tried fallback yet,
-          // try the user's default address or dev coordinates
           if (tryFallback && this.pharmacies().length === 0 && !search) {
             this.fallbackToDefaultAddress();
           }
@@ -662,11 +944,9 @@ export class HomePage implements OnInit {
   }
 
   private fallbackToDefaultAddress(): void {
-    // Try client's default address first
     this.clientService.getAddresses().subscribe({
       next: (addresses) => {
         const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
-        // Only use address if it has valid GPS coordinates (not 0,0)
         if (defaultAddr && this.hasValidCoords(defaultAddr.lat, defaultAddr.lng)) {
           this.geoService.setManualPosition(defaultAddr.lat, defaultAddr.lng);
           this.loadPharmaciesWithDevFallback(
@@ -674,7 +954,6 @@ export class HomePage implements OnInit {
           );
           return;
         }
-        // No valid address — use dev fallback
         this.useDevFallback();
       },
       error: () => this.useDevFallback(),
@@ -690,7 +969,6 @@ export class HomePage implements OnInit {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          // If address also returned 0 results, try dev fallback
           if (this.pharmacies().length === 0) {
             this.useDevFallback();
           }
@@ -703,7 +981,6 @@ export class HomePage implements OnInit {
   }
 
   private hasValidCoords(lat: number, lng: number): boolean {
-    // Reject (0,0) and out-of-range values
     return lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   }
 
