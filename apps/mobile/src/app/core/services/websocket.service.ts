@@ -1,0 +1,113 @@
+import { inject, Injectable, signal, OnDestroy } from '@angular/core';
+import { Subject } from 'rxjs';
+import { io, Socket } from 'socket.io-client';
+import { StorageService } from './storage.service';
+import { environment } from '../../../environments/environment';
+import { OrderStatus } from '../models/order.models';
+
+export interface OrderStatusEvent {
+  orderId: string;
+  status: OrderStatus;
+  timestamp: string;
+  driverId?: string;
+}
+
+export interface DriverLocationEvent {
+  orderId: string;
+  lat: number;
+  lng: number;
+  timestamp: string;
+}
+
+export interface NewMessageEvent {
+  orderId: string;
+  message: {
+    id: string;
+    senderId: string;
+    content: string;
+    createdAt: string;
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class WebSocketService implements OnDestroy {
+  private readonly storage = inject(StorageService);
+
+  private socket: Socket | null = null;
+  private joinedOrders = new Set<string>();
+
+  private readonly _isConnected = signal(false);
+  readonly isConnected = this._isConnected.asReadonly();
+
+  // Event streams
+  readonly orderStatus$ = new Subject<OrderStatusEvent>();
+  readonly driverLocation$ = new Subject<DriverLocationEvent>();
+  readonly newMessage$ = new Subject<NewMessageEvent>();
+
+  async connect(): Promise<void> {
+    if (this.socket?.connected) return;
+
+    const token = await this.storage.get('accessToken');
+    if (!token) return;
+
+    // Derive WS base from API URL (remove /api suffix)
+    const wsUrl = environment.apiUrl.replace(/\/api$/, '');
+
+    this.socket = io(`${wsUrl}/ws`, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
+    });
+
+    this.socket.on('connect', () => {
+      this._isConnected.set(true);
+      // Re-join rooms after reconnect
+      for (const orderId of this.joinedOrders) {
+        this.socket?.emit('join-order', { orderId });
+      }
+    });
+
+    this.socket.on('disconnect', () => {
+      this._isConnected.set(false);
+    });
+
+    this.socket.on('order-status', (data: OrderStatusEvent) => {
+      this.orderStatus$.next(data);
+    });
+
+    this.socket.on('driver-location', (data: DriverLocationEvent) => {
+      this.driverLocation$.next(data);
+    });
+
+    this.socket.on('new-message', (data: NewMessageEvent) => {
+      this.newMessage$.next(data);
+    });
+  }
+
+  disconnect(): void {
+    this.joinedOrders.clear();
+    this.socket?.disconnect();
+    this.socket = null;
+    this._isConnected.set(false);
+  }
+
+  joinOrder(orderId: string): void {
+    this.joinedOrders.add(orderId);
+    this.socket?.emit('join-order', { orderId });
+  }
+
+  leaveOrder(orderId: string): void {
+    this.joinedOrders.delete(orderId);
+    this.socket?.emit('leave-order', { orderId });
+  }
+
+  ngOnDestroy(): void {
+    this.disconnect();
+    this.orderStatus$.complete();
+    this.driverLocation$.complete();
+    this.newMessage$.complete();
+  }
+}

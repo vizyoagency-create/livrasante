@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { CreateOrderDto, OrdersQueryDto } from './dto';
+import { ChatGateway } from '../chat/chat.gateway';
 
 // Delivery fee: 7.99€ for < 3km, +1€/km after
 const BASE_FEE = 7.99;
@@ -22,6 +23,20 @@ const CANCELLABLE_STATUSES: OrderStatus[] = [
   OrderStatus.READY,
 ];
 
+// Valid status transitions (state machine)
+const STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  [OrderStatus.CREATED]: [OrderStatus.PENDING_PHARMACY, OrderStatus.CANCELLED],
+  [OrderStatus.PENDING_PHARMACY]: [OrderStatus.ACCEPTED, OrderStatus.REFUSED, OrderStatus.CANCELLED],
+  [OrderStatus.ACCEPTED]: [OrderStatus.READY, OrderStatus.CANCELLED],
+  [OrderStatus.REFUSED]: [],
+  [OrderStatus.READY]: [OrderStatus.DRIVER_ASSIGNED, OrderStatus.CANCELLED],
+  [OrderStatus.DRIVER_ASSIGNED]: [OrderStatus.PICKED_UP, OrderStatus.CANCELLED],
+  [OrderStatus.PICKED_UP]: [OrderStatus.IN_DELIVERY],
+  [OrderStatus.IN_DELIVERY]: [OrderStatus.DELIVERED],
+  [OrderStatus.DELIVERED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
+
 const ORDER_INCLUDE = {
   items: true,
   pharmacy: { select: { id: true, name: true, address: true, city: true } },
@@ -32,7 +47,10 @@ const ORDER_INCLUDE = {
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chatGateway: ChatGateway,
+  ) {}
 
   // ─── Create Order ──────────────────────────────────────────
 
@@ -184,6 +202,56 @@ export class OrdersService {
     });
 
     this.logger.log(`Order cancelled: ${orderId}`);
+    this.chatGateway.emitOrderStatus(orderId, OrderStatus.CANCELLED);
+    return updated;
+  }
+
+  // ─── Update Order Status (state machine) ─────────────────
+
+  async updateStatus(
+    orderId: string,
+    newStatus: OrderStatus,
+    extra?: { driverId?: string; refusalReason?: string },
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Commande introuvable');
+    }
+
+    const allowed = STATUS_TRANSITIONS[order.status];
+    if (!allowed.includes(newStatus)) {
+      throw new BadRequestException(
+        `Transition impossible : ${order.status} → ${newStatus}`,
+      );
+    }
+
+    const data: Record<string, unknown> = { status: newStatus };
+    if (newStatus === OrderStatus.DELIVERED) {
+      data['deliveredAt'] = new Date();
+    }
+    if (newStatus === OrderStatus.REFUSED && extra?.refusalReason) {
+      data['refusalReason'] = extra.refusalReason;
+    }
+    if (newStatus === OrderStatus.DRIVER_ASSIGNED && extra?.driverId) {
+      data['driverId'] = extra.driverId;
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: orderId },
+      data,
+      include: {
+        ...ORDER_INCLUDE,
+        driver: { select: { id: true, firstName: true, vehicleType: true } },
+      },
+    });
+
+    this.logger.log(`Order ${orderId}: ${order.status} → ${newStatus}`);
+    this.chatGateway.emitOrderStatus(orderId, newStatus, {
+      driverId: updated.driverId,
+    });
+
     return updated;
   }
 

@@ -4,9 +4,21 @@ import {
   OnGatewayInit,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
+  MessageBody,
+  ConnectedSocket,
 } from '@nestjs/websockets';
 import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
+import { VizgoAuthService } from '../vizyo-auth';
+import { UsersService } from '../users/users.service';
+
+interface AuthenticatedSocket extends Socket {
+  data: {
+    userId?: string;
+    role?: string;
+  };
+}
 
 @WebSocketGateway({
   cors: {
@@ -22,20 +34,111 @@ export class ChatGateway
 
   private readonly logger = new Logger(ChatGateway.name);
 
+  constructor(
+    private readonly vizgoAuthService: VizgoAuthService,
+    private readonly usersService: UsersService,
+  ) {}
+
   afterInit(): void {
     this.logger.log('WebSocket Gateway initialized');
   }
 
-  handleConnection(client: Socket): void {
-    this.logger.log(`Client connected: ${client.id}`);
-    // TODO: Phase 2 — Authentification JWT sur le handshake
+  async handleConnection(client: AuthenticatedSocket): Promise<void> {
+    try {
+      const token =
+        client.handshake.auth?.['token'] ||
+        client.handshake.headers?.['authorization']?.replace('Bearer ', '');
+
+      if (!token) {
+        this.logger.warn(`Client ${client.id} disconnected: no token`);
+        client.disconnect();
+        return;
+      }
+
+      // Validate token via Vizyo Auth
+      const vizgoUser = await this.vizgoAuthService.getMe(token);
+      const localUser = await this.usersService.findByVizgoAuthId(vizgoUser.id);
+
+      if (!localUser) {
+        this.logger.warn(`Client ${client.id} disconnected: user not found`);
+        client.disconnect();
+        return;
+      }
+
+      // Attach user data to socket
+      client.data.userId = localUser.id;
+      client.data.role = localUser.role;
+
+      this.logger.log(
+        `Client connected: ${client.id} (user: ${localUser.id}, role: ${localUser.role})`,
+      );
+    } catch {
+      this.logger.warn(`Client ${client.id} disconnected: auth failed`);
+      client.disconnect();
+    }
   }
 
-  handleDisconnect(client: Socket): void {
+  handleDisconnect(client: AuthenticatedSocket): void {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
-  // TODO: Phase 2 — join-order, leave-order, order-status, driver-location, new-message
+  // ─── Order Room Management ─────────────────────────────────
+
+  @SubscribeMessage('join-order')
+  handleJoinOrder(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { orderId: string },
+  ): void {
+    const room = `order:${data.orderId}`;
+    client.join(room);
+    this.logger.debug(
+      `User ${client.data.userId} joined room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('leave-order')
+  handleLeaveOrder(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { orderId: string },
+  ): void {
+    const room = `order:${data.orderId}`;
+    client.leave(room);
+    this.logger.debug(
+      `User ${client.data.userId} left room ${room}`,
+    );
+  }
+
+  // ─── Emit Methods (called from services) ───────────────────
+
+  emitOrderStatus(
+    orderId: string,
+    status: string,
+    extra?: Record<string, unknown>,
+  ): void {
+    this.server
+      .to(`order:${orderId}`)
+      .emit('order-status', { orderId, status, timestamp: new Date(), ...extra });
+  }
+
+  emitDriverLocation(
+    orderId: string,
+    lat: number,
+    lng: number,
+  ): void {
+    this.server
+      .to(`order:${orderId}`)
+      .emit('driver-location', { orderId, lat, lng, timestamp: new Date() });
+  }
+
+  emitNewMessage(
+    orderId: string,
+    message: { id: string; senderId: string; content: string; createdAt: Date },
+  ): void {
+    this.server
+      .to(`order:${orderId}`)
+      .emit('new-message', { orderId, message });
+  }
+
   // TODO: Phase 3 — pharmacy:new-order, pharmacy:order-update
   // TODO: Phase 4 — driver:location-update, driver:new-mission, driver:mission-accepted, driver:mission-timeout
 }

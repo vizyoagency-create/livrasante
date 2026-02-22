@@ -235,7 +235,7 @@ POST /payments/confirm       → Confirmer le paiement
 
 ### 2.6 — Suivi de commande en temps réel
 
-- [ ] **Page Détail Commande** (`/order/:id`)
+- [x] **Page Détail Commande** (`/order/:id`)
   - Statut actuel avec stepper visuel (CREATED → ... → DELIVERED)
   - Quand `IN_DELIVERY` : carte avec position GPS du livreur en temps réel
   - Estimation du temps d'arrivée
@@ -243,7 +243,7 @@ POST /payments/confirm       → Confirmer le paiement
   - Boutons : "Contacter le livreur", "Contacter la pharmacie", "Annuler"
   - Annulation possible uniquement si statut < `PICKED_UP`
 
-- [ ] **Service WebSocketService**
+- [x] **Service WebSocketService**
   - Connexion Socket.io au backend
   - Authentification via JWT sur le handshake
   - Channels :
