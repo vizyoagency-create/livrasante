@@ -47,7 +47,7 @@ export class WebSocketService implements OnDestroy {
   async connect(): Promise<void> {
     if (this.socket?.connected) return;
 
-    const token = await this.storage.get('accessToken');
+    const token = await this.storage.getAccessToken();
     if (!token) return;
 
     // Derive WS base from API URL (remove /api/v1 or /api suffix)
