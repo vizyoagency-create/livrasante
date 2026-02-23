@@ -136,7 +136,7 @@ POST /upload/document-kyc → ✅ Déjà implémenté (UploadModule)
 
 C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes rapidement.
 
-- [ ] **Vue d'ensemble / Dashboard Home** (`/dashboard`)
+- [x] **Vue d'ensemble / Dashboard Home** (`/dashboard`)
   - Compteurs en temps réel :
     - 🔴 Nouvelles commandes en attente
     - 🟡 Commandes en préparation
@@ -146,7 +146,7 @@ C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes ra
   - **Notification sonore** pour chaque nouvelle commande
   - Actualisation temps réel via Socket.io
 
-- [ ] **Liste des commandes** (`/dashboard/orders`)
+- [x] **Liste des commandes** (`/dashboard/orders`)
   - Tableau avec colonnes : N° commande, Client, Date/Heure, Type (ordonnance/parapharmacie), Montant, Statut
   - Filtres : statut, date, type de commande
   - Recherche par nom client ou numéro de commande
@@ -154,7 +154,7 @@ C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes ra
   - Badge coloré pour le statut
   - Tri par colonne
 
-- [ ] **Détail commande** (`/dashboard/orders/:id`)
+- [x] **Détail commande** (`/dashboard/orders/:id`)
   - **Section ordonnance** (si applicable) :
     - Affichage de l'ordonnance (image/PDF viewer)
     - Données du questionnaire de santé du patient
@@ -178,7 +178,7 @@ C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes ra
   - **Timeline** :
     - Historique des changements de statut avec timestamps
 
-- [ ] **Workflow de traitement d'une commande :**
+- [x] **Workflow de traitement d'une commande :**
   ```
   PENDING_PHARMACY (notification reçue)
        ↓
@@ -191,15 +191,15 @@ C'est le cœur du dashboard. Le pharmacien doit pouvoir traiter les commandes ra
   └─ REFUSED (refuse) ──── Motif obligatoire ──── Client notifié
   ```
 
-**API endpoints :**
+**API endpoints :** ✅ Tous implémentés
 ```
-GET    /pharmacies/me/orders?status=x&page=1  → Liste commandes
-GET    /pharmacies/me/orders/:id              → Détail commande
-PATCH  /pharmacies/me/orders/:id/accept       → Accepter la commande
-PATCH  /pharmacies/me/orders/:id/refuse       → { reason } Refuser
-PATCH  /pharmacies/me/orders/:id/set-price    → { items: [{ id, price }] } Prix ordonnance
-PATCH  /pharmacies/me/orders/:id/ready        → Colis prêt
-GET    /pharmacies/me/orders/stats            → Compteurs temps réel
+GET    /pharmacies/me/orders?status=x&page=1  → ✅ Liste commandes (filtres statut, date)
+GET    /pharmacies/me/orders/:id              → ✅ Détail commande (client, items, messages, payment)
+PATCH  /pharmacies/me/orders/:id/accept       → ✅ Accepter la commande
+PATCH  /pharmacies/me/orders/:id/refuse       → ✅ { reason } Refuser (motif obligatoire)
+PATCH  /pharmacies/me/orders/:id/set-price    → ✅ { items: [{ id, unitPrice }] } Prix ordonnance
+PATCH  /pharmacies/me/orders/:id/ready        → ✅ Colis prêt
+GET    /pharmacies/me/orders/stats            → ✅ Compteurs temps réel (pending, accepted, ready, deliveredToday)
 ```
 
 **Points d'attention :**

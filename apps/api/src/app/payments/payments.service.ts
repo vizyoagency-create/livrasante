@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma';
+import { ChatGateway } from '../chat/chat.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
 import Stripe from 'stripe';
 
 @Injectable()
@@ -16,6 +18,8 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly chatGateway: ChatGateway,
+    private readonly notifications: NotificationsService,
   ) {
     this.stripe = new Stripe(this.config.getOrThrow<string>('STRIPE_SECRET_KEY'));
   }
@@ -105,10 +109,21 @@ export class PaymentsService {
       });
 
       // Move order to PENDING_PHARMACY
-      await this.prisma.order.update({
+      const updatedOrder = await this.prisma.order.update({
         where: { id: orderId },
         data: { status: 'PENDING_PHARMACY' },
       });
+
+      // Notify pharmacy via WebSocket
+      this.chatGateway.emitNewOrderToPharmacy(updatedOrder.pharmacyId, {
+        id: updatedOrder.id,
+        status: updatedOrder.status,
+        totalAmount: updatedOrder.totalAmount,
+        ordonnanceUrl: updatedOrder.ordonnanceUrl,
+      });
+
+      // Notify pharmacy via push notification
+      await this.notifyPharmacyNewOrder(updatedOrder.pharmacyId, updatedOrder.id);
 
       this.logger.log(`Payment confirmed for order ${orderId}`);
       return { status: 'confirmed' };
@@ -243,10 +258,21 @@ export class PaymentsService {
       where: { id: orderId },
     });
     if (order?.status === 'CREATED') {
-      await this.prisma.order.update({
+      const updatedOrder = await this.prisma.order.update({
         where: { id: orderId },
         data: { status: 'PENDING_PHARMACY' },
       });
+
+      // Notify pharmacy via WebSocket
+      this.chatGateway.emitNewOrderToPharmacy(updatedOrder.pharmacyId, {
+        id: updatedOrder.id,
+        status: updatedOrder.status,
+        totalAmount: updatedOrder.totalAmount,
+        ordonnanceUrl: updatedOrder.ordonnanceUrl,
+      });
+
+      // Notify pharmacy via push notification
+      await this.notifyPharmacyNewOrder(updatedOrder.pharmacyId, updatedOrder.id);
     }
 
     this.logger.log(`Payment succeeded via webhook: ${intent.id}`);
@@ -262,5 +288,23 @@ export class PaymentsService {
     });
 
     this.logger.warn(`Payment failed via webhook: ${intent.id}`);
+  }
+
+  private async notifyPharmacyNewOrder(pharmacyId: string, orderId: string) {
+    try {
+      const pharmacy = await this.prisma.pharmacy.findUnique({
+        where: { id: pharmacyId },
+        select: { userId: true },
+      });
+      if (pharmacy) {
+        this.notifications.notifyOrderStatusChange(
+          pharmacy.userId,
+          orderId,
+          'PENDING_PHARMACY',
+        );
+      }
+    } catch {
+      this.logger.warn(`Failed to send push notification to pharmacy ${pharmacyId}`);
+    }
   }
 }

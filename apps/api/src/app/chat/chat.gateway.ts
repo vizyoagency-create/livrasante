@@ -82,6 +82,32 @@ export class ChatGateway
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
+  // ─── Pharmacy Room Management ─────────────────────────────
+
+  @SubscribeMessage('join-pharmacy')
+  handleJoinPharmacy(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { pharmacyId: string },
+  ): void {
+    const room = `pharmacy:${data.pharmacyId}`;
+    client.join(room);
+    this.logger.debug(
+      `User ${client.data.userId} joined pharmacy room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('leave-pharmacy')
+  handleLeavePharmacy(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { pharmacyId: string },
+  ): void {
+    const room = `pharmacy:${data.pharmacyId}`;
+    client.leave(room);
+    this.logger.debug(
+      `User ${client.data.userId} left pharmacy room ${room}`,
+    );
+  }
+
   // ─── Order Room Management ─────────────────────────────────
 
   @SubscribeMessage('join-order')
@@ -139,6 +165,26 @@ export class ChatGateway
       .emit('new-message', { orderId, message });
   }
 
-  // TODO: Phase 3 — pharmacy:new-order, pharmacy:order-update
+  // ─── Pharmacy Events (Phase 3) ─────────────────────────────
+
+  emitNewOrderToPharmacy(
+    pharmacyId: string,
+    order: { id: string; status: string; totalAmount: number; ordonnanceUrl?: string | null },
+  ): void {
+    this.server
+      .to(`pharmacy:${pharmacyId}`)
+      .emit('pharmacy:new-order', { order, timestamp: new Date() });
+  }
+
+  emitOrderUpdateToPharmacy(
+    pharmacyId: string,
+    orderId: string,
+    status: string,
+  ): void {
+    this.server
+      .to(`pharmacy:${pharmacyId}`)
+      .emit('pharmacy:order-update', { orderId, status, timestamp: new Date() });
+  }
+
   // TODO: Phase 4 — driver:location-update, driver:new-mission, driver:mission-accepted, driver:mission-timeout
 }

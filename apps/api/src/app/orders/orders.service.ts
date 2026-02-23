@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { GeocodingService } from '../geocoding';
@@ -10,6 +11,7 @@ import { OrderStatus, Prisma } from '@prisma/client';
 import { CreateOrderDto, OrdersQueryDto } from './dto';
 import { ChatGateway } from '../chat/chat.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PharmacyOrdersQueryDto } from '../pharmacies/dto';
 
 // Delivery fee: 7.99€ for < 3km, +1€/km after, max 20km
 const BASE_FEE = 7.99;
@@ -438,7 +440,325 @@ export class OrdersService {
     return review;
   }
 
-  // TODO: Phase 3 — Accept/refuse/set-price/ready (côté pharmacie)
+  // ─── Pharmacy: List Orders ──────────────────────────────────
+
+  async findByPharmacy(pharmacyId: string, query: PharmacyOrdersQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.OrderWhereInput = { pharmacyId };
+
+    if (query.status) {
+      where.status = query.status;
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) {
+        where.createdAt.gte = new Date(query.dateFrom);
+      }
+      if (query.dateTo) {
+        where.createdAt.lte = new Date(query.dateTo);
+      }
+    }
+
+    const [orders, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: {
+          items: true,
+          client: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              user: { select: { displayName: true } },
+            },
+          },
+          address: true,
+          payment: { select: { status: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return {
+      data: orders,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  // ─── Pharmacy: Get Single Order ───────────────────────────────
+
+  async findByPharmacyAndId(pharmacyId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: { include: { product: { select: { id: true, name: true, imageUrl: true } } } },
+        client: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            carteVitaleUrl: true,
+            mutuelleUrl: true,
+            user: { select: { displayName: true, phone: true } },
+          },
+        },
+        address: true,
+        pharmacy: { select: { id: true, name: true, address: true, city: true, lat: true, lng: true } },
+        driver: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            vehicleType: true,
+            user: { select: { phone: true } },
+          },
+        },
+        payment: true,
+        review: true,
+        messages: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+          include: { sender: { select: { id: true, displayName: true, role: true } } },
+        },
+      },
+    });
+
+    if (!order || order.pharmacyId !== pharmacyId) {
+      throw new NotFoundException('Commande introuvable');
+    }
+
+    return order;
+  }
+
+  // ─── Pharmacy: Accept Order ───────────────────────────────────
+
+  async acceptOrder(pharmacyId: string, orderId: string) {
+    const order = await this.verifyPharmacyOrder(pharmacyId, orderId);
+
+    if (order.status !== OrderStatus.PENDING_PHARMACY) {
+      throw new BadRequestException(
+        `Impossible d'accepter une commande au statut ${order.status}`,
+      );
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: orderId },
+      data: { status: OrderStatus.ACCEPTED },
+      include: ORDER_INCLUDE,
+    });
+
+    this.logger.log(`Order ${orderId} accepted by pharmacy ${pharmacyId}`);
+    this.chatGateway.emitOrderStatus(orderId, OrderStatus.ACCEPTED);
+
+    // Notify client
+    const clientUser = await this.getClientUser(order.clientId);
+    if (clientUser) {
+      this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, 'ACCEPTED');
+    }
+
+    return updated;
+  }
+
+  // ─── Pharmacy: Refuse Order ───────────────────────────────────
+
+  async refuseOrder(pharmacyId: string, orderId: string, reason: string) {
+    const order = await this.verifyPharmacyOrder(pharmacyId, orderId);
+
+    if (order.status !== OrderStatus.PENDING_PHARMACY) {
+      throw new BadRequestException(
+        `Impossible de refuser une commande au statut ${order.status}`,
+      );
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: orderId },
+      data: {
+        status: OrderStatus.REFUSED,
+        refusalReason: reason,
+      },
+      include: ORDER_INCLUDE,
+    });
+
+    this.logger.log(`Order ${orderId} refused by pharmacy ${pharmacyId}: ${reason}`);
+    this.chatGateway.emitOrderStatus(orderId, OrderStatus.REFUSED);
+
+    // Notify client
+    const clientUser = await this.getClientUser(order.clientId);
+    if (clientUser) {
+      this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, 'REFUSED');
+    }
+
+    return updated;
+  }
+
+  // ─── Pharmacy: Set Medicine Prices ────────────────────────────
+
+  async setPrices(
+    pharmacyId: string,
+    orderId: string,
+    items: Array<{ id: string; unitPrice: number }>,
+  ) {
+    const order = await this.verifyPharmacyOrder(pharmacyId, orderId);
+
+    if (order.status !== OrderStatus.ACCEPTED) {
+      throw new BadRequestException(
+        'Les prix ne peuvent être modifiés que sur une commande acceptée',
+      );
+    }
+
+    // Validate all item IDs belong to this order
+    const orderItemIds = order.items.map((i) => i.id);
+    for (const item of items) {
+      if (!orderItemIds.includes(item.id)) {
+        throw new BadRequestException(
+          `Article ${item.id} n'appartient pas à cette commande`,
+        );
+      }
+    }
+
+    // Update each item price
+    await Promise.all(
+      items.map((item) =>
+        this.prisma.orderItem.update({
+          where: { id: item.id },
+          data: { unitPrice: Math.round(item.unitPrice * 100) / 100 },
+        }),
+      ),
+    );
+
+    // Recalculate totals
+    const updatedItems = await this.prisma.orderItem.findMany({
+      where: { orderId },
+    });
+    const totalAmount = updatedItems.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity,
+      0,
+    );
+    const platformFee =
+      Math.round((totalAmount + order.deliveryFee) * PLATFORM_FEE_RATE * 100) / 100;
+
+    const updated = await this.prisma.order.update({
+      where: { id: orderId },
+      data: {
+        totalAmount: Math.round(totalAmount * 100) / 100,
+        platformFee,
+      },
+      include: {
+        ...ORDER_INCLUDE,
+        items: true,
+      },
+    });
+
+    this.logger.log(`Order ${orderId}: prices updated by pharmacy ${pharmacyId}`);
+    return updated;
+  }
+
+  // ─── Pharmacy: Mark as Ready ──────────────────────────────────
+
+  async readyOrder(pharmacyId: string, orderId: string) {
+    const order = await this.verifyPharmacyOrder(pharmacyId, orderId);
+
+    if (order.status !== OrderStatus.ACCEPTED) {
+      throw new BadRequestException(
+        `Impossible de marquer comme prêt une commande au statut ${order.status}`,
+      );
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: orderId },
+      data: { status: OrderStatus.READY },
+      include: ORDER_INCLUDE,
+    });
+
+    this.logger.log(`Order ${orderId} marked as READY by pharmacy ${pharmacyId}`);
+    this.chatGateway.emitOrderStatus(orderId, OrderStatus.READY);
+
+    // Notify client
+    const clientUser = await this.getClientUser(order.clientId);
+    if (clientUser) {
+      this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, 'READY');
+    }
+
+    return updated;
+  }
+
+  // ─── Pharmacy: Order Stats ────────────────────────────────────
+
+  async getPharmacyOrderStats(pharmacyId: string) {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [pending, accepted, ready, deliveredToday, totalToday, refusedToday] =
+      await Promise.all([
+        this.prisma.order.count({
+          where: { pharmacyId, status: OrderStatus.PENDING_PHARMACY },
+        }),
+        this.prisma.order.count({
+          where: { pharmacyId, status: OrderStatus.ACCEPTED },
+        }),
+        this.prisma.order.count({
+          where: { pharmacyId, status: OrderStatus.READY },
+        }),
+        this.prisma.order.count({
+          where: {
+            pharmacyId,
+            status: OrderStatus.DELIVERED,
+            deliveredAt: { gte: todayStart },
+          },
+        }),
+        this.prisma.order.count({
+          where: { pharmacyId, createdAt: { gte: todayStart } },
+        }),
+        this.prisma.order.count({
+          where: {
+            pharmacyId,
+            status: OrderStatus.REFUSED,
+            updatedAt: { gte: todayStart },
+          },
+        }),
+      ]);
+
+    return {
+      pending,
+      accepted,
+      ready,
+      deliveredToday,
+      totalToday,
+      refusedToday,
+    };
+  }
+
+  // ─── Pharmacy Helpers ─────────────────────────────────────────
+
+  private async verifyPharmacyOrder(pharmacyId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Commande introuvable');
+    }
+    if (order.pharmacyId !== pharmacyId) {
+      throw new ForbiddenException('Cette commande ne vous appartient pas');
+    }
+
+    return order;
+  }
+
+  private async getClientUser(clientId: string) {
+    return this.prisma.client.findUnique({
+      where: { id: clientId },
+      select: { userId: true },
+    });
+  }
+
   // TODO: Phase 4 — Assignation livreur, pickup, deliver (côté livreur)
 }
 
