@@ -212,14 +212,14 @@ GET    /pharmacies/me/orders/stats            → ✅ Compteurs temps réel (pen
 
 ### 3.4 — Gestion du catalogue produits
 
-- [ ] **Page Catalogue** (`/dashboard/catalog`)
+- [x] **Page Catalogue** (`/dashboard/catalog`)
   - Tableau des produits : image, nom, catégorie, prix, stock (en stock / rupture)
   - Filtres par catégorie
   - Recherche par nom
   - Actions : modifier, basculer en/hors stock, supprimer
   - Import en masse (CSV) — optionnel MVP, mais utile
 
-- [ ] **Page Ajouter/Modifier produit** (`/dashboard/catalog/new` & `/dashboard/catalog/:id`)
+- [x] **Page Ajouter/Modifier produit** (`/dashboard/catalog/new` & `/dashboard/catalog/:id`)
   - Formulaire :
     - Nom du produit
     - Description
@@ -230,13 +230,15 @@ GET    /pharmacies/me/orders/stats            → ✅ Compteurs temps réel (pen
   - Validation des champs
   - Preview de l'image
 
-**API endpoints :**
+**API endpoints :** ✅ Tous implémentés
 ```
-GET    /pharmacies/me/products?category=x&page=1  → Liste produits
-POST   /pharmacies/me/products                     → Ajouter un produit
-PATCH  /pharmacies/me/products/:id                 → Modifier
-DELETE /pharmacies/me/products/:id                  → Supprimer
-PATCH  /pharmacies/me/products/:id/toggle-stock     → Basculer stock
+GET    /pharmacies/me/products?category=x&page=1  → ✅ Liste produits
+POST   /pharmacies/me/products                     → ✅ Ajouter un produit
+GET    /pharmacies/me/products/:id                 → ✅ Détail produit
+PATCH  /pharmacies/me/products/:id                 → ✅ Modifier
+DELETE /pharmacies/me/products/:id                  → ✅ Supprimer (vérifie commandes actives)
+PATCH  /pharmacies/me/products/:id/toggle-stock     → ✅ Basculer stock
+GET    /pharmacies/me/products/categories           → ✅ Liste catégories
 POST   /upload/product-image                        → ✅ Déjà implémenté (UploadModule)
 ```
 

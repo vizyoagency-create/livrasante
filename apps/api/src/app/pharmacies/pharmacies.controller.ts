@@ -1,4 +1,13 @@
-import { Controller, Get, Param, Patch, Query, Body } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Patch,
+  Delete,
+  Query,
+  Body,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -15,6 +24,8 @@ import {
   PharmacyOrdersQueryDto,
   RefuseOrderDto,
   SetPriceDto,
+  CreateProductDto,
+  UpdateProductDto,
 } from './dto';
 import { CurrentUser } from '../auth/decorators';
 import { Roles } from '../auth/decorators';
@@ -171,6 +182,120 @@ export class PharmaciesController {
   ) {
     const pharmacy = await this.pharmaciesService.getProfile(userId);
     return this.ordersService.readyOrder(pharmacy.id, orderId);
+  }
+
+  // ─── Pharmacy Products CRUD ───────────────────────────────────
+
+  @Get('me/products/categories')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Catégories de mes produits',
+    description: 'Liste des catégories existantes dans mon catalogue',
+  })
+  @ApiResponse({ status: 200, description: 'Liste des catégories' })
+  async getMyCategories(@CurrentUser('id') userId: string) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.findMyCategories(pharmacy.id);
+  }
+
+  @Get('me/products')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Liste de mes produits',
+    description: 'Liste paginée de tous mes produits (stock et hors stock)',
+  })
+  @ApiResponse({ status: 200, description: 'Liste paginée des produits' })
+  async getMyProducts(
+    @CurrentUser('id') userId: string,
+    @Query() query: PharmacyProductsQueryDto,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.findMyProducts(pharmacy.id, query);
+  }
+
+  @Post('me/products')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Ajouter un produit',
+    description: 'Crée un nouveau produit dans mon catalogue',
+  })
+  @ApiResponse({ status: 201, description: 'Produit créé' })
+  async createMyProduct(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateProductDto,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.createProduct(pharmacy.id, dto);
+  }
+
+  @Get('me/products/:productId')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: "Détail d'un de mes produits",
+    description: 'Retourne le détail complet du produit',
+  })
+  @ApiParam({ name: 'productId', description: 'ID du produit' })
+  @ApiResponse({ status: 200, description: 'Détail produit' })
+  @ApiResponse({ status: 404, description: 'Produit introuvable' })
+  async getMyProduct(
+    @CurrentUser('id') userId: string,
+    @Param('productId') productId: string,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.findMyProductById(pharmacy.id, productId);
+  }
+
+  @Patch('me/products/:productId')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Modifier un produit',
+    description: 'Mise à jour partielle des informations produit',
+  })
+  @ApiParam({ name: 'productId', description: 'ID du produit' })
+  @ApiResponse({ status: 200, description: 'Produit mis à jour' })
+  @ApiResponse({ status: 404, description: 'Produit introuvable' })
+  async updateMyProduct(
+    @CurrentUser('id') userId: string,
+    @Param('productId') productId: string,
+    @Body() dto: UpdateProductDto,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.updateProduct(pharmacy.id, productId, dto);
+  }
+
+  @Delete('me/products/:productId')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Supprimer un produit',
+    description: 'Supprime un produit (impossible si lié à des commandes actives)',
+  })
+  @ApiParam({ name: 'productId', description: 'ID du produit' })
+  @ApiResponse({ status: 200, description: 'Produit supprimé' })
+  @ApiResponse({ status: 403, description: 'Produit lié à des commandes actives' })
+  @ApiResponse({ status: 404, description: 'Produit introuvable' })
+  async deleteMyProduct(
+    @CurrentUser('id') userId: string,
+    @Param('productId') productId: string,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.deleteProduct(pharmacy.id, productId);
+  }
+
+  @Patch('me/products/:productId/toggle-stock')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Basculer le statut de stock',
+    description: 'Bascule entre "en stock" et "hors stock"',
+  })
+  @ApiParam({ name: 'productId', description: 'ID du produit' })
+  @ApiResponse({ status: 200, description: 'Statut stock mis à jour' })
+  @ApiResponse({ status: 404, description: 'Produit introuvable' })
+  async toggleMyProductStock(
+    @CurrentUser('id') userId: string,
+    @Param('productId') productId: string,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.toggleProductStock(pharmacy.id, productId);
   }
 
   // ─── Public Pharmacy Discovery ──────────────────────────────

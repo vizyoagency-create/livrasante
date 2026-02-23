@@ -1,10 +1,17 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import {
   NearbyPharmaciesQueryDto,
   PharmacyProductsQueryDto,
   UpdatePharmacyProfileDto,
+  CreateProductDto,
+  UpdateProductDto,
 } from './dto';
 
 interface PharmacyWithDistance {
@@ -240,6 +247,144 @@ export class PharmaciesService {
 
     const categories = await this.prisma.product.findMany({
       where: { pharmacyId, inStock: true },
+      select: { category: true },
+      distinct: ['category'],
+      orderBy: { category: 'asc' },
+    });
+
+    return categories.map((c) => c.category);
+  }
+  // ─── Pharmacy Products CRUD (authenticated pharmacy) ──────────
+
+  async findMyProducts(pharmacyId: string, query: PharmacyProductsQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const where: Record<string, unknown> = { pharmacyId };
+
+    if (query.category) {
+      where['category'] = query.category;
+    }
+    if (query.search) {
+      where['name'] = { contains: query.search, mode: 'insensitive' };
+    }
+
+    const [products, total] = await Promise.all([
+      this.prisma.product.findMany({
+        where,
+        orderBy: [{ category: 'asc' }, { name: 'asc' }],
+        skip,
+        take: limit,
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+
+    return {
+      data: products,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async findMyProductById(pharmacyId: string, productId: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+    });
+
+    if (!product || product.pharmacyId !== pharmacyId) {
+      throw new NotFoundException('Produit introuvable');
+    }
+
+    return product;
+  }
+
+  async createProduct(pharmacyId: string, dto: CreateProductDto) {
+    const product = await this.prisma.product.create({
+      data: {
+        pharmacyId,
+        name: dto.name,
+        description: dto.description,
+        category: dto.category,
+        price: Math.round(dto.price * 100) / 100,
+        imageUrl: dto.imageUrl,
+        inStock: dto.inStock ?? true,
+      },
+    });
+
+    this.logger.log(
+      `Product created: ${product.id} (${product.name}) for pharmacy ${pharmacyId}`,
+    );
+    return product;
+  }
+
+  async updateProduct(
+    pharmacyId: string,
+    productId: string,
+    dto: UpdateProductDto,
+  ) {
+    await this.findMyProductById(pharmacyId, productId);
+
+    const data: Record<string, unknown> = {};
+    if (dto.name !== undefined) data.name = dto.name;
+    if (dto.description !== undefined) data.description = dto.description;
+    if (dto.category !== undefined) data.category = dto.category;
+    if (dto.price !== undefined)
+      data.price = Math.round(dto.price * 100) / 100;
+    if (dto.imageUrl !== undefined) data.imageUrl = dto.imageUrl;
+    if (dto.inStock !== undefined) data.inStock = dto.inStock;
+
+    const updated = await this.prisma.product.update({
+      where: { id: productId },
+      data,
+    });
+
+    this.logger.log(`Product updated: ${productId}`);
+    return updated;
+  }
+
+  async deleteProduct(pharmacyId: string, productId: string) {
+    const product = await this.findMyProductById(pharmacyId, productId);
+
+    // Check if product has active orders
+    const activeOrders = await this.prisma.orderItem.count({
+      where: {
+        productId,
+        order: {
+          status: {
+            notIn: ['DELIVERED', 'CANCELLED', 'REFUSED'],
+          },
+        },
+      },
+    });
+
+    if (activeOrders > 0) {
+      throw new ForbiddenException(
+        'Ce produit est lié à des commandes en cours et ne peut pas être supprimé',
+      );
+    }
+
+    await this.prisma.product.delete({ where: { id: productId } });
+    this.logger.log(`Product deleted: ${productId} (${product.name})`);
+    return { deleted: true };
+  }
+
+  async toggleProductStock(pharmacyId: string, productId: string) {
+    const product = await this.findMyProductById(pharmacyId, productId);
+
+    const updated = await this.prisma.product.update({
+      where: { id: productId },
+      data: { inStock: !product.inStock },
+    });
+
+    this.logger.log(
+      `Product ${productId} stock toggled: ${updated.inStock}`,
+    );
+    return updated;
+  }
+
+  async findMyCategories(pharmacyId: string): Promise<string[]> {
+    const categories = await this.prisma.product.findMany({
+      where: { pharmacyId },
       select: { category: true },
       distinct: ['category'],
       orderBy: { category: 'asc' },
