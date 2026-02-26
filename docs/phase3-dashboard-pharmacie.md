@@ -279,7 +279,7 @@ GET /pharmacies/me/stats?period=week → ✅ Statistiques agrégées (KPIs + cha
 
 ### 3.7 — Paramètres
 
-- [ ] **Page Settings** (`/dashboard/settings`)
+- [x] **Page Settings** (`/dashboard/settings`)
   - Modifier les informations de la pharmacie (nom, adresse, téléphone)
   - Modifier les horaires d'ouverture
   - Activer/désactiver le statut "En ligne" (accepte les commandes ou non)
