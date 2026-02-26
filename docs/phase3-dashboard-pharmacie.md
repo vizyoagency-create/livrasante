@@ -246,7 +246,7 @@ POST   /upload/product-image                        → ✅ Déjà implémenté 
 
 ### 3.5 — Chat pharmacien ↔ client
 
-- [ ] **Composant Chat** (intégré dans le détail commande + page dédiée)
+- [x] **Composant Chat** (intégré dans le détail commande + page dédiée)
   - Liste des messages avec horodatage
   - Envoi de message texte
   - Envoi de photo (ex: photo d'un produit alternatif)
