@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans pharmacies, pas de service
-> **Statut :** 🟡 En cours
+> **Statut :** ✅ Terminé
 > **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/dashboard` (rôle PHARMACY)
 
@@ -291,12 +291,12 @@ GET /pharmacies/me/stats?period=week → ✅ Statistiques agrégées (KPIs + cha
 
 ### 3.8 — Backend API (endpoints Phase 3)
 
-- [ ] **PharmaciesModule** (extensions)
+- [x] **PharmaciesModule** (extensions) — implémenté dans 3.3, 3.4, 3.6, 3.7
   - Profil pharmacie : lecture, mise à jour
   - Switch statut en ligne / hors ligne
   - Statistiques agrégées
 
-- [ ] **OrdersModule** (extensions côté pharmacie)
+- [x] **OrdersModule** (extensions côté pharmacie) — implémenté dans 3.3
   - State machine côté serveur :
     - `accept` : vérifie statut === PENDING_PHARMACY → passe à ACCEPTED
     - `refuse` : vérifie statut === PENDING_PHARMACY → passe à REFUSED + motif
@@ -305,12 +305,12 @@ GET /pharmacies/me/stats?period=week → ✅ Statistiques agrégées (KPIs + cha
   - Validation stricte des transitions d'état (pas de saut)
   - Notification au client à chaque changement
 
-- [ ] **ProductsModule** (CRUD complet)
+- [x] **ProductsModule** (CRUD complet) — implémenté dans 3.4
   - Création, lecture, mise à jour, suppression
   - Filtrage par catégorie et statut stock
   - Pagination
 
-- [ ] **WebSocket Gateway** (extensions)
+- [x] **WebSocket Gateway** (extensions) — implémenté dans 3.3
   - Channel `pharmacy:${pharmacyId}:new-order` → nouvelle commande
   - Channel `pharmacy:${pharmacyId}:order-update` → changement statut
   - Notification sonore côté client sur nouveau message
