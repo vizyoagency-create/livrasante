@@ -382,6 +382,166 @@ export class PharmaciesService {
     return updated;
   }
 
+  // ─── Pharmacy Statistics ──────────────────────────────────
+
+  async getPharmacyStats(pharmacyId: string, period = 'week') {
+    // Calculate date range based on period
+    const now = new Date();
+    const startDate = new Date();
+
+    switch (period) {
+      case 'day':
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'month':
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'week':
+      default:
+        startDate.setDate(now.getDate() - 6);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+    }
+
+    // Fetch all orders in the period
+    const orders = await this.prisma.order.findMany({
+      where: {
+        pharmacyId,
+        createdAt: { gte: startDate },
+      },
+      select: {
+        id: true,
+        status: true,
+        totalAmount: true,
+        deliveryFee: true,
+        createdAt: true,
+        updatedAt: true,
+        items: {
+          select: {
+            quantity: true,
+            unitPrice: true,
+            isOrdonnance: true,
+            product: { select: { category: true } },
+          },
+        },
+      },
+    });
+
+    // KPIs
+    const totalOrders = orders.length;
+    const terminalStatuses = ['DELIVERED', 'CANCELLED', 'REFUSED'];
+    const treatedOrders = orders.filter((o) =>
+      terminalStatuses.includes(o.status),
+    );
+    const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED');
+    const refusedOrders = orders.filter((o) => o.status === 'REFUSED');
+    const cancelledOrders = orders.filter((o) => o.status === 'CANCELLED');
+
+    const revenue = deliveredOrders.reduce(
+      (sum, o) => sum + o.totalAmount,
+      0,
+    );
+
+    const acceptanceRate =
+      totalOrders > 0
+        ? Math.round(
+            ((totalOrders - refusedOrders.length) / totalOrders) * 100,
+          )
+        : 0;
+
+    // Average processing time (createdAt → updatedAt for READY or later statuses)
+    const processedOrders = orders.filter((o) =>
+      ['READY', 'DRIVER_ASSIGNED', 'PICKED_UP', 'IN_DELIVERY', 'DELIVERED'].includes(o.status),
+    );
+    let avgProcessingMinutes = 0;
+    if (processedOrders.length > 0) {
+      const totalMinutes = processedOrders.reduce((sum, o) => {
+        const diff =
+          new Date(o.updatedAt).getTime() - new Date(o.createdAt).getTime();
+        return sum + diff / 60000;
+      }, 0);
+      avgProcessingMinutes = Math.round(totalMinutes / processedOrders.length);
+    }
+
+    // Average rating from reviews
+    const reviews = await this.prisma.review.findMany({
+      where: {
+        order: { pharmacyId, createdAt: { gte: startDate } },
+      },
+      select: { rating: true },
+    });
+    const avgRating =
+      reviews.length > 0
+        ? Math.round(
+            (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) *
+              10,
+          ) / 10
+        : 0;
+
+    // Orders per day chart data
+    const ordersPerDay: Record<string, number> = {};
+    const dayCount =
+      period === 'day' ? 1 : period === 'month' ? 30 : 7;
+
+    for (let i = 0; i < dayCount; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      ordersPerDay[key] = 0;
+    }
+    // Also include today
+    const todayKey = now.toISOString().slice(0, 10);
+    if (!(todayKey in ordersPerDay)) {
+      ordersPerDay[todayKey] = 0;
+    }
+
+    for (const order of orders) {
+      const key = new Date(order.createdAt).toISOString().slice(0, 10);
+      if (key in ordersPerDay) {
+        ordersPerDay[key]++;
+      }
+    }
+
+    const chartOrdersPerDay = Object.entries(ordersPerDay)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, count]) => ({ date, count }));
+
+    // Category distribution
+    const categoryCount: Record<string, number> = {};
+    for (const order of deliveredOrders) {
+      for (const item of order.items) {
+        const cat = item.product?.category ?? (item.isOrdonnance ? 'Ordonnance' : 'Autre');
+        categoryCount[cat] = (categoryCount[cat] ?? 0) + item.quantity;
+      }
+    }
+
+    const chartCategories = Object.entries(categoryCount)
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, count]) => ({ category, count }));
+
+    return {
+      period,
+      startDate: startDate.toISOString(),
+      endDate: now.toISOString(),
+      kpis: {
+        totalOrders,
+        deliveredOrders: deliveredOrders.length,
+        refusedOrders: refusedOrders.length,
+        cancelledOrders: cancelledOrders.length,
+        revenue: Math.round(revenue * 100) / 100,
+        acceptanceRate,
+        avgProcessingMinutes,
+        avgRating,
+        reviewCount: reviews.length,
+      },
+      charts: {
+        ordersPerDay: chartOrdersPerDay,
+        categories: chartCategories,
+      },
+    };
+  }
+
   async findMyCategories(pharmacyId: string): Promise<string[]> {
     const categories = await this.prisma.product.findMany({
       where: { pharmacyId },

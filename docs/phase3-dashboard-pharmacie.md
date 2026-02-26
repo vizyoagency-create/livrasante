@@ -258,7 +258,7 @@ POST   /upload/product-image                        → ✅ Déjà implémenté 
 
 ### 3.6 — Statistiques
 
-- [ ] **Page Stats** (`/dashboard/stats`)
+- [x] **Page Stats** (`/dashboard/stats`)
   - Période sélectionnable (jour, semaine, mois)
   - KPIs :
     - Nombre de commandes traitées
@@ -266,13 +266,13 @@ POST   /upload/product-image                        → ✅ Déjà implémenté 
     - Taux d'acceptation / refus
     - Temps moyen de traitement (réception → colis prêt)
     - Note moyenne des clients
-  - Graphiques simples (Chart.js ou Recharts) :
+  - Graphiques simples (barres CSS + barres de progression) :
     - Évolution du nombre de commandes par jour
     - Répartition par catégorie de produits
 
-**API endpoint :**
+**API endpoint :** ✅ Implémenté
 ```
-GET /pharmacies/me/stats?period=week → Statistiques agrégées
+GET /pharmacies/me/stats?period=week → ✅ Statistiques agrégées (KPIs + charts)
 ```
 
 ---

@@ -26,6 +26,7 @@ import {
   SetPriceDto,
   CreateProductDto,
   UpdateProductDto,
+  PharmacyStatsQueryDto,
 } from './dto';
 import { CurrentUser } from '../auth/decorators';
 import { Roles } from '../auth/decorators';
@@ -66,6 +67,26 @@ export class PharmaciesController {
     @Body() dto: UpdatePharmacyProfileDto,
   ) {
     return this.pharmaciesService.updateProfile(userId, dto);
+  }
+
+  // ─── Pharmacy Statistics ──────────────────────────────────────
+
+  @Get('me/stats')
+  @Roles('PHARMACY')
+  @ApiOperation({
+    summary: 'Statistiques agrégées',
+    description: 'KPIs et données graphiques pour la période sélectionnée',
+  })
+  @ApiResponse({ status: 200, description: 'Statistiques pharmacie' })
+  async getMyStats(
+    @CurrentUser('id') userId: string,
+    @Query() query: PharmacyStatsQueryDto,
+  ) {
+    const pharmacy = await this.pharmaciesService.getProfile(userId);
+    return this.pharmaciesService.getPharmacyStats(
+      pharmacy.id,
+      query.period ?? 'week',
+    );
   }
 
   // ─── Pharmacy Orders ──────────────────────────────────────────
