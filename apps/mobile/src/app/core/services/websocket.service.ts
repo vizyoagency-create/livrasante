@@ -4,6 +4,7 @@ import { io, Socket } from 'socket.io-client';
 import { StorageService } from './storage.service';
 import { environment } from '../../../environments/environment';
 import { OrderStatus } from '../models/order.models';
+import { NewMissionEvent } from '../models/driver.models';
 
 export interface OrderStatusEvent {
   orderId: string;
@@ -35,6 +36,7 @@ export class WebSocketService implements OnDestroy {
 
   private socket: Socket | null = null;
   private joinedOrders = new Set<string>();
+  private isDriverRoomJoined = false;
 
   private readonly _isConnected = signal(false);
   readonly isConnected = this._isConnected.asReadonly();
@@ -43,6 +45,10 @@ export class WebSocketService implements OnDestroy {
   readonly orderStatus$ = new Subject<OrderStatusEvent>();
   readonly driverLocation$ = new Subject<DriverLocationEvent>();
   readonly newMessage$ = new Subject<NewMessageEvent>();
+
+  // Driver-specific event streams (Phase 4)
+  readonly newMission$ = new Subject<NewMissionEvent>();
+  readonly missionTimeout$ = new Subject<{ orderId: string }>();
 
   async connect(): Promise<void> {
     if (this.socket?.connected) return;
@@ -68,6 +74,9 @@ export class WebSocketService implements OnDestroy {
       for (const orderId of this.joinedOrders) {
         this.socket?.emit('join-order', { orderId });
       }
+      if (this.isDriverRoomJoined) {
+        this.socket?.emit('join-driver');
+      }
     });
 
     this.socket.on('disconnect', () => {
@@ -85,10 +94,23 @@ export class WebSocketService implements OnDestroy {
     this.socket.on('new-message', (data: NewMessageEvent) => {
       this.newMessage$.next(data);
     });
+
+    // Driver-specific events (Phase 4)
+    this.socket.on('driver:new-mission', (data: NewMissionEvent) => {
+      this.newMission$.next(data);
+    });
+
+    this.socket.on(
+      'driver:mission-timeout',
+      (data: { orderId: string }) => {
+        this.missionTimeout$.next(data);
+      },
+    );
   }
 
   disconnect(): void {
     this.joinedOrders.clear();
+    this.isDriverRoomJoined = false;
     this.socket?.disconnect();
     this.socket = null;
     this._isConnected.set(false);
@@ -104,10 +126,28 @@ export class WebSocketService implements OnDestroy {
     this.socket?.emit('leave-order', { orderId });
   }
 
+  // ─── Driver-specific methods (Phase 4) ──────────────────────
+
+  joinDriverRoom(): void {
+    this.isDriverRoomJoined = true;
+    this.socket?.emit('join-driver');
+  }
+
+  leaveDriverRoom(): void {
+    this.isDriverRoomJoined = false;
+    this.socket?.emit('leave-driver');
+  }
+
+  emitLocationUpdate(lat: number, lng: number): void {
+    this.socket?.emit('driver:location-update', { lat, lng });
+  }
+
   ngOnDestroy(): void {
     this.disconnect();
     this.orderStatus$.complete();
     this.driverLocation$.complete();
     this.newMessage$.complete();
+    this.newMission$.complete();
+    this.missionTimeout$.complete();
   }
 }

@@ -142,9 +142,9 @@ PATCH /drivers/me           → ✅ Implémenté (4.2) — Mise à jour profil (
 
 ---
 
-### 4.3 — Écran principal & Toggle disponibilité
+### 4.3 — Écran principal & Toggle disponibilité ✅
 
-- [ ] **Page Home** (`/home`)
+- [x] **Page Home** (`/home`)
   - **Toggle "En ligne / Hors ligne"** (gros switch bien visible)
     - En ligne : le livreur reçoit des missions
     - Hors ligne : aucune mission reçue
@@ -161,7 +161,7 @@ PATCH /drivers/me           → ✅ Implémenté (4.2) — Mise à jour profil (
       - Bouton "Accepter" (gros, vert) / "Refuser" (petit, gris)
       - Timer : 60 secondes pour répondre (sinon mission renvoyée)
 
-- [ ] **Service DriverLocationService** (`@capacitor/geolocation` déjà installé)
+- [x] **Service DriverLocationService** (`@capacitor/geolocation` déjà installé)
   - Utilise `@capacitor/geolocation` en mode `watchPosition`
   - Envoie la position via Socket.io toutes les 15 secondes quand en ligne
   - Envoie la position toutes les 5 secondes pendant une livraison active

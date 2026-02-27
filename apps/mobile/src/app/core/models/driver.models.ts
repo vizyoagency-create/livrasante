@@ -36,3 +36,18 @@ export interface UpdateDriverProfile {
   vehicleType?: VehicleType;
   vehiclePhoto?: string;
 }
+
+export interface DriverDailyStats {
+  deliveriesToday: number;
+  earningsToday: number;
+}
+
+export interface NewMissionEvent {
+  orderId: string;
+  pharmacyName: string;
+  pharmacyAddress: string;
+  clientAddress: string;
+  distance: number;
+  estimatedFee: number;
+  timestamp: string;
+}

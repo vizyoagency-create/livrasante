@@ -7,7 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { DriversService } from './drivers.service';
-import { UpdateDriverDto } from './dto';
+import { UpdateDriverDto, UpdateAvailabilityDto } from './dto';
 
 @ApiTags('Drivers')
 @ApiBearerAuth('JWT')
@@ -38,5 +38,24 @@ export class DriversController {
     @Body() dto: UpdateDriverDto,
   ) {
     return this.driversService.updateProfile(userId, dto);
+  }
+
+  @Patch('me/availability')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Toggle disponibilité livreur' })
+  @ApiResponse({ status: 200, description: 'Disponibilité mise à jour' })
+  updateAvailability(
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateAvailabilityDto,
+  ) {
+    return this.driversService.updateAvailability(userId, dto.isAvailable);
+  }
+
+  @Get('me/stats/today')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Statistiques du jour (courses + gains)' })
+  @ApiResponse({ status: 200, description: 'Statistiques du jour' })
+  getDailyStats(@CurrentUser('id') userId: string) {
+    return this.driversService.getDailyStats(userId);
   }
 }

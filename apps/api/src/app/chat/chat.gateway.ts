@@ -12,6 +12,7 @@ import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { VizgoAuthService } from '../vizyo-auth';
 import { UsersService } from '../users/users.service';
+import { DriversService } from '../drivers/drivers.service';
 
 interface AuthenticatedSocket extends Socket {
   data: {
@@ -37,6 +38,7 @@ export class ChatGateway
   constructor(
     private readonly vizgoAuthService: VizgoAuthService,
     private readonly usersService: UsersService,
+    private readonly driversService: DriversService,
   ) {}
 
   afterInit(): void {
@@ -186,5 +188,67 @@ export class ChatGateway
       .emit('pharmacy:order-update', { orderId, status, timestamp: new Date() });
   }
 
-  // TODO: Phase 4 — driver:location-update, driver:new-mission, driver:mission-accepted, driver:mission-timeout
+  // ─── Driver Room Management (Phase 4) ──────────────────────
+
+  @SubscribeMessage('join-driver')
+  handleJoinDriver(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ): void {
+    if (client.data.role !== 'DRIVER' || !client.data.userId) return;
+    const room = `driver:${client.data.userId}`;
+    client.join(room);
+    this.logger.debug(
+      `Driver ${client.data.userId} joined personal room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('leave-driver')
+  handleLeaveDriver(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ): void {
+    if (!client.data.userId) return;
+    const room = `driver:${client.data.userId}`;
+    client.leave(room);
+    this.logger.debug(
+      `Driver ${client.data.userId} left personal room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('driver:location-update')
+  async handleDriverLocationUpdate(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { lat: number; lng: number },
+  ): Promise<void> {
+    if (client.data.role !== 'DRIVER' || !client.data.userId) return;
+
+    await this.driversService.updateLocation(
+      client.data.userId,
+      data.lat,
+      data.lng,
+    );
+  }
+
+  // ─── Driver Emit Methods (called from services / Phase 4.5) ─
+
+  emitNewMission(
+    driverUserId: string,
+    mission: {
+      orderId: string;
+      pharmacyName: string;
+      pharmacyAddress: string;
+      clientAddress: string;
+      distance: number;
+      estimatedFee: number;
+    },
+  ): void {
+    this.server
+      .to(`driver:${driverUserId}`)
+      .emit('driver:new-mission', { ...mission, timestamp: new Date() });
+  }
+
+  emitMissionTimeout(driverUserId: string, orderId: string): void {
+    this.server
+      .to(`driver:${driverUserId}`)
+      .emit('driver:mission-timeout', { orderId, timestamp: new Date() });
+  }
 }
