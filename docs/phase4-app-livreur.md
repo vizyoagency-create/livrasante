@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans livreurs, pas de livraison
-> **Statut :** 🟡 En cours
+> **Statut :** ✅ Terminé
 > **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/mobile` (rôle DRIVER)
 
@@ -240,9 +240,9 @@ GET   /drivers/me/orders/:id          → Détail mission
 
 ---
 
-### 4.5 — Algorithme d'assignation des livreurs (Backend)
+### 4.5 — Algorithme d'assignation des livreurs (Backend) ✅
 
-- [ ] **Logique d'assignation dans OrdersModule :**
+- [x] **Logique d'assignation dans OrdersModule :**
   1. La commande passe au statut `READY` (pharmacie a préparé le colis)
   2. Le serveur cherche les livreurs disponibles :
      - `isAvailable === true`
@@ -263,76 +263,77 @@ GET   /drivers/me/orders/:id          → Détail mission
 
 ---
 
-### 4.6 — Historique des livraisons
+### 4.6 — Historique des livraisons ✅
 
-- [ ] **Page History** (`/history`)
+- [x] **Page History** (`/history`)
   - Liste des livraisons effectuées, triées par date
   - Chaque entrée : date, pharmacie → client, montant gagné, durée
   - Filtres par période (jour, semaine, mois)
   - Total gagné sur la période sélectionnée
+  - Infinite scroll pour la pagination
 
 **API endpoint :**
 ```
-GET /drivers/me/orders?status=DELIVERED&page=1&limit=20 → Historique
+GET /drivers/me/orders?status=DELIVERED&period=week&page=1&limit=20 → Historique
 ```
 
 ---
 
-### 4.7 — Suivi des gains
+### 4.7 — Suivi des gains ✅
 
-- [ ] **Page Earnings** (`/earnings`)
+- [x] **Page Earnings** (`/earnings`)
   - **Gains du jour** : montant + nombre de courses
   - **Gains de la semaine** : montant + nombre de courses
   - **Gains du mois** : montant + nombre de courses
-  - Graphique simple : gains par jour sur les 7/30 derniers jours
-  - **Détail des paiements** : liste des virements reçus (via Stripe Connect)
-  - Statut des paiements (en attente, transféré, etc.)
+  - Graphique simple (bar chart CSS) : gains par jour sur les 7/30 derniers jours
+  - Moyenne par course calculée sur le mois
+  - ~~Détail des paiements~~ → reporté à Phase 6 (Stripe Connect payouts)
 
 **API endpoints :**
 ```
-GET /drivers/me/earnings?period=week     → Gains agrégés
-GET /drivers/me/payouts                  → Historique des virements Stripe
+GET /drivers/me/earnings?period=week     → Gains agrégés + daily breakdown
 ```
 
 ---
 
-### 4.8 — Profil livreur
+### 4.8 — Profil livreur ✅
 
-- [ ] **Page Profile** (`/profile`)
-  - Informations personnelles (lecture seule, modification via support)
-  - Documents uploadés (statut : validé / en attente / expiré)
-  - Possibilité de re-soumettre un document expiré (Kbis > 3 mois)
-  - Type de véhicule (modifiable)
-  - Note moyenne reçue des clients
+- [x] **Page Profile** (`/profile`)
+  - Informations personnelles (lecture seule)
+  - Documents uploadés (statut : validé / en attente / manquant)
+  - Type de véhicule affiché
+  - Note moyenne reçue des clients (étoiles + nombre d'avis)
+  - Date d'inscription
   - Bouton déconnexion
 
 ---
 
-### 4.9 — Backend API (endpoints Phase 4)
+### 4.9 — Backend API (endpoints Phase 4) ✅
 
-- [ ] **DriversModule**
+- [x] **DriversModule**
   - CRUD profil livreur
   - Toggle disponibilité
   - Mise à jour position GPS
-  - Historique commandes
-  - Statistiques gains
+  - Historique commandes (paginé, filtres période/statut)
+  - Statistiques gains (jour/semaine/mois + daily breakdown)
+  - Profil avec note moyenne
 
-- [ ] **OrdersModule** (extensions côté livreur)
-  - Algorithme d'assignation des livreurs
+- [x] **OrdersModule** (extensions côté livreur)
+  - Algorithme d'assignation des livreurs (DriverAssignmentService)
   - Accepter / refuser une mission
   - Pickup (colis récupéré)
   - Deliver (confirmation livraison)
-  - Gestion du timeout (60s)
+  - Gestion du timeout (60s) + retry (2min) + max (15min)
 
-- [ ] **PaymentsModule** (extensions Stripe Connect)
+- [ ] **PaymentsModule** (extensions Stripe Connect) → reporté à Phase 6
   - Création des comptes connectés Stripe pour chaque livreur
   - Calcul et exécution des payouts (après chaque livraison ou quotidien)
   - Le livreur reçoit : frais de livraison - commission plateforme
 
-- [ ] **WebSocket Gateway** (extensions)
+- [x] **WebSocket Gateway** (extensions)
   - `driver:location-update` — Position GPS du livreur
   - `driver:new-mission` — Notification de nouvelle mission
-  - `driver:mission-accepted` — Confirmation d'acceptation
+  - `driver:mission-response` — Accept/refuse via WebSocket
   - `driver:mission-timeout` — Timer expiré
   - Broadcast position livreur vers le client (pour le suivi)
 
