@@ -46,7 +46,7 @@ import { ClientService } from '../../../core/services/client.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { ApiService } from '../../../core/services/api.service';
 import { PaymentService } from '../../../core/services/payment.service';
-import { DocumentUploadComponent } from '../profile/document-upload.component';
+import { DocumentUploadComponent } from '../../../shared/components/document-upload.component';
 import { Address } from '../../../core/models/client.models';
 import { CartItem, CreateOrderData } from '../../../core/models/order.models';
 import { Product } from '../../../core/models/pharmacy.models';

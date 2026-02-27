@@ -7,6 +7,7 @@ import { JwtAuthGuard } from './guards';
 import { UsersModule } from '../users/users.module';
 import { ClientsModule } from '../clients/clients.module';
 import { PharmaciesModule } from '../pharmacies/pharmacies.module';
+import { DriversModule } from '../drivers/drivers.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { PharmaciesModule } from '../pharmacies/pharmacies.module';
     UsersModule,
     ClientsModule,
     PharmaciesModule,
+    DriversModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, JwtAuthGuard],

@@ -39,7 +39,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ClientService } from '../../../core/services/client.service';
 import { Address } from '../../../core/models/client.models';
 import { AddressFormComponent } from './address-form.component';
-import { DocumentUploadComponent } from './document-upload.component';
+import { DocumentUploadComponent } from '../../../shared/components/document-upload.component';
 
 @Component({
   selector: 'app-client-profile',

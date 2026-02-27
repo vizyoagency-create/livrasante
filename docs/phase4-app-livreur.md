@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 3-4 semaines
 > **Priorité :** 🔴 Critique — Sans livreurs, pas de livraison
-> **Statut :** ⬜ Non commencé
+> **Statut :** 🟡 En cours
 > **Dépend de :** Phase 1 (Setup) ✅ + Phase 2 (Module Client) ✅
 > **Application :** `apps/mobile` (rôle DRIVER)
 
@@ -72,23 +72,28 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
 
 ## 📋 Tâches détaillées
 
-### 4.1 — Architecture & navigation
+### 4.1 — Architecture & navigation ✅
 
-- [ ] Module livreur dans `apps/mobile` (Ionic/Angular/Capacitor, même codebase que le module client)
-- [ ] Routing (rôle DRIVER, lazy-loaded — le code client n'est jamais chargé) :
+- [x] Module livreur dans `apps/mobile` (Ionic/Angular/Capacitor, même codebase que le module client)
+- [x] Routing (rôle DRIVER, lazy-loaded — le code client n'est jamais chargé) :
   ```
   /auth/driver/login     → Connexion livreur
   /auth/driver/register  → Inscription multi-étapes (KYC)
-  /auth/driver/pending   → En attente de validation KYC
+  /driver/pending        → En attente de validation KYC
   /driver/home           → Écran principal (toggle dispo + missions)
   /driver/mission/:id    → Détail mission en cours
   /driver/mission/:id/navigate → Navigation GPS active
   /driver/history        → Historique des livraisons
   /driver/earnings       → Suivi des gains
   /driver/profile        → Profil & documents
+  /driver/chat/:orderId  → Chat avec le client
   ```
-- [ ] Guard : rôle `DRIVER` + `isValidated === true`
-- [ ] Design optimisé gros boutons, peu de texte, utilisable en mouvement
+- [x] Guard : rôle `DRIVER` + `isValidated === true` (`driverValidatedGuard`)
+- [x] Design optimisé gros boutons, peu de texte, utilisable en mouvement
+- [x] `DriverTabsPage` avec 4 onglets (Accueil, Historique, Gains, Profil)
+- [x] `DriverLoginPage` avec UX livreur (couleur secondary, dev credentials livreur)
+- [x] Auth guard dynamique : `/driver/*` → `/auth/driver/login`
+- [x] Welcome page : bouton "Je suis livreur" câblé vers `/auth/driver/login`
 
 ---
 
@@ -96,7 +101,7 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
 
 > L'inscription utilise **Vizyo Auth** pour la gestion des credentials. Les données KYC sont stockées localement.
 
-- [ ] **Page Register Livreur** — Formulaire multi-étapes :
+- [x] **Page Register Livreur** — Formulaire multi-étapes :
 
   **Étape 1 — Identité (Vizyo Auth)**
   - Email + mot de passe + displayName (envoyés à Vizyo Auth)
@@ -117,21 +122,22 @@ Développer le module livreur de l'application mobile `apps/mobile` (partagée a
   - Acceptation des CGU et de la charte du livreur
   - Soumission → "Votre dossier est en cours de vérification"
 
-- [ ] **Page Pending** (`/auth/pending`)
+- [x] **Page Pending** (`/driver/pending`)
   - Affichée tant que `isValidated === false`
   - Statut des documents (en attente / validé / refusé)
-  - Si refusé : motif + possibilité de re-soumettre
-  - Polling ou WebSocket pour vérifier le statut
+  - Polling toutes les 30s pour vérifier le statut (GET /drivers/me)
+  - Bouton "Vérifier le statut" pour check manuel
+  - Redirection automatique vers `/driver/home` quand validé
 
 **API endpoints :**
 ```
 POST /auth/register         → ✅ Déjà implémenté — { email, password, displayName, role: 'DRIVER', firstName?, lastName?, phone? }
 POST /auth/login            → ✅ Déjà implémenté — { email, password } → { accessToken, refreshToken, expiresIn }
 GET  /auth/me               → ✅ Déjà implémenté — Profil fusionné (Vizyo Auth + données locales : rôle, statut)
-GET  /drivers/me            → Profil + statut validation — à créer
+GET  /drivers/me            → ✅ Implémenté (4.2) — Profil + statut validation
 POST /upload/document-kyc   → ✅ Déjà implémenté (UploadModule) — Upload pièce d'identité
 POST /upload/document-kyc   → ✅ Déjà implémenté (UploadModule) — Upload Kbis
-PATCH /drivers/me           → Mise à jour profil — à créer
+PATCH /drivers/me           → ✅ Implémenté (4.2) — Mise à jour profil (documents, IBAN, véhicule)
 ```
 
 ---

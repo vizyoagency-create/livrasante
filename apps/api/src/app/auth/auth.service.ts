@@ -8,6 +8,7 @@ import {
 import { UsersService } from '../users/users.service';
 import { ClientsService } from '../clients/clients.service';
 import { PharmaciesService } from '../pharmacies/pharmacies.service';
+import { DriversService } from '../drivers/drivers.service';
 import { UserRole } from '@prisma/client';
 
 /**
@@ -22,6 +23,8 @@ export interface MeResponse extends VizgoAuthUser {
   localId: string;
   pharmacyId?: string | null;
   isValidated?: boolean;
+  isDriverValidated?: boolean;
+  driverId?: string | null;
 }
 
 @Injectable()
@@ -33,6 +36,7 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly clientsService: ClientsService,
     private readonly pharmaciesService: PharmaciesService,
+    private readonly driversService: DriversService,
   ) {}
 
   /**
@@ -104,6 +108,16 @@ export class AuthService {
           openingHours: registerDto.openingHours,
         });
       }
+    } else if (registerDto.role === UserRole.DRIVER) {
+      try {
+        await this.driversService.getProfile(localUser.id);
+      } catch {
+        await this.driversService.createDriverRecord(
+          localUser.id,
+          registerDto.firstName || vizgoUser.displayName.split(' ')[0] || '',
+          registerDto.lastName || vizgoUser.displayName.split(' ').slice(1).join(' ') || '',
+        );
+      }
     }
 
     this.logger.log(
@@ -124,14 +138,24 @@ export class AuthService {
       const vizgoUser = await this.vizgoAuthService.getMe(tokens.accessToken);
       const localUser = await this.usersService.syncFromVizgoAuth(vizgoUser);
 
-      // Ensure Client record exists for CLIENT role
+      // Ensure role-specific record exists (handles seed accounts)
       if (localUser.role === UserRole.CLIENT) {
         try {
           await this.clientsService.getProfile(localUser.id);
         } catch {
-          // Client record missing — create it
           const nameParts = vizgoUser.displayName.split(' ');
           await this.clientsService.createClientRecord(
+            localUser.id,
+            nameParts[0] || '',
+            nameParts.slice(1).join(' ') || '',
+          );
+        }
+      } else if (localUser.role === UserRole.DRIVER) {
+        try {
+          await this.driversService.getProfile(localUser.id);
+        } catch {
+          const nameParts = vizgoUser.displayName.split(' ');
+          await this.driversService.createDriverRecord(
             localUser.id,
             nameParts[0] || '',
             nameParts.slice(1).join(' ') || '',
@@ -179,6 +203,8 @@ export class AuthService {
     let lastName: string | null = null;
     let pharmacyId: string | null = null;
     let isValidated: boolean | undefined = undefined;
+    let isDriverValidated: boolean | undefined = undefined;
+    let driverId: string | null = null;
 
     if (localUser.role === UserRole.CLIENT) {
       try {
@@ -196,6 +222,16 @@ export class AuthService {
       } catch {
         // Pharmacy record may not exist yet
       }
+    } else if (localUser.role === UserRole.DRIVER) {
+      try {
+        const driver = await this.driversService.getProfile(localUser.id);
+        firstName = driver.firstName;
+        lastName = driver.lastName;
+        isDriverValidated = driver.isValidated;
+        driverId = driver.id;
+      } catch {
+        // Driver record may not exist yet
+      }
     }
 
     return {
@@ -208,6 +244,8 @@ export class AuthService {
       phone: localUser.phone,
       pharmacyId,
       isValidated,
+      isDriverValidated,
+      driverId,
     };
   }
 }

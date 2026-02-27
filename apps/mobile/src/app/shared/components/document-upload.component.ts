@@ -13,7 +13,7 @@ import {
   checkmarkCircleOutline,
   refreshOutline,
 } from 'ionicons/icons';
-import { ApiService } from '../../../core/services/api.service';
+import { ApiService } from '../../core/services/api.service';
 
 interface UploadResult {
   key: string;
