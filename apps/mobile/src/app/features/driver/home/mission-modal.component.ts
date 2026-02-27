@@ -70,8 +70,9 @@ import { NewMissionEvent } from '../../../core/models/driver.models';
           <div class="fee-card">
             <ion-icon name="cash-outline"></ion-icon>
             <div class="fee-info">
-              <span class="fee-label">Frais estimés</span>
+              <span class="fee-label">Votre gain estimé</span>
               <span class="fee-value">{{ mission.estimatedFee | number:'1.2-2' }} &euro;</span>
+              <span class="fee-sub">sur {{ mission.deliveryFee | number:'1.2-2' }} &euro; de frais de livraison</span>
             </div>
           </div>
         </div>
@@ -262,6 +263,11 @@ import { NewMissionEvent } from '../../../core/models/driver.models';
         font-size: 26px;
         font-weight: 700;
         color: var(--ion-color-success);
+      }
+
+      .fee-sub {
+        font-size: 12px;
+        color: var(--ion-color-medium);
       }
 
       /* ─── Action Buttons ──────────────── */

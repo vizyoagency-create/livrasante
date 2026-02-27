@@ -49,6 +49,7 @@ export interface NewMissionEvent {
   clientAddress: string;
   distance: number;
   estimatedFee: number;
+  deliveryFee: number;
   timestamp: string;
 }
 

@@ -122,7 +122,10 @@ import { DriverOrderHistoryItem } from '../../../core/models/driver.models';
                 </div>
                 <div class="order-fee">
                   <ion-icon name="cash-outline"></ion-icon>
-                  {{ order.driverFee.toFixed(2) }} €
+                  <div class="fee-amounts">
+                    <span class="fee-main">{{ order.driverFee.toFixed(2) }} €</span>
+                    <span class="fee-total">/ {{ order.deliveryFee.toFixed(2) }} €</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -276,13 +279,28 @@ import { DriverOrderHistoryItem } from '../../../core/models/driver.models';
         display: flex;
         align-items: center;
         gap: 4px;
-        font-weight: 700;
-        font-size: 15px;
         color: var(--ion-color-primary);
 
         ion-icon {
           font-size: 16px;
         }
+      }
+
+      .fee-amounts {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+      }
+
+      .fee-main {
+        font-weight: 700;
+        font-size: 15px;
+      }
+
+      .fee-total {
+        font-size: 12px;
+        color: var(--ion-color-medium);
+        font-weight: 400;
       }
     `,
   ],

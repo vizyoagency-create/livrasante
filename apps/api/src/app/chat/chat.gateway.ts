@@ -262,6 +262,7 @@ export class ChatGateway
       clientAddress: string;
       distance: number;
       estimatedFee: number;
+      deliveryFee: number;
     },
   ): void {
     this.server

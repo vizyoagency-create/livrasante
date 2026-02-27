@@ -241,6 +241,7 @@ export class DriverAssignmentService implements OnModuleDestroy {
       clientAddress: `${order.address.street}, ${order.address.city}`,
       distance: Math.round(totalDistance),
       estimatedFee,
+      deliveryFee: order.deliveryFee,
     });
 
     // Send push notification
