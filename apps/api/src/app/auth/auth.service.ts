@@ -24,6 +24,7 @@ export interface MeResponse extends VizgoAuthUser {
   pharmacyId?: string | null;
   isValidated?: boolean;
   isDriverValidated?: boolean;
+  hasSubmittedKyc?: boolean;
   driverId?: string | null;
 }
 
@@ -204,6 +205,7 @@ export class AuthService {
     let pharmacyId: string | null = null;
     let isValidated: boolean | undefined = undefined;
     let isDriverValidated: boolean | undefined = undefined;
+    let hasSubmittedKyc: boolean | undefined = undefined;
     let driverId: string | null = null;
 
     if (localUser.role === UserRole.CLIENT) {
@@ -229,6 +231,7 @@ export class AuthService {
         lastName = driver.lastName;
         isDriverValidated = driver.isValidated;
         driverId = driver.id;
+        hasSubmittedKyc = !!(driver.idDocUrl && driver.kbisUrl);
       } catch {
         // Driver record may not exist yet
       }
@@ -245,6 +248,7 @@ export class AuthService {
       pharmacyId,
       isValidated,
       isDriverValidated,
+      hasSubmittedKyc,
       driverId,
     };
   }

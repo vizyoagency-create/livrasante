@@ -70,7 +70,10 @@ export class WebSocketService implements OnDestroy {
 
     this.socket.on('connect', () => {
       this._isConnected.set(true);
-      // Re-join rooms after reconnect
+    });
+
+    // Re-join rooms only after server confirms auth is complete (avoids race condition)
+    this.socket.on('ws:authenticated', () => {
       for (const orderId of this.joinedOrders) {
         this.socket?.emit('join-order', { orderId });
       }

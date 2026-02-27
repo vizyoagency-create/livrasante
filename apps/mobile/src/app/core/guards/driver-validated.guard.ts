@@ -4,7 +4,8 @@ import { AuthService } from '../services/auth.service';
 
 /**
  * Guard for validated drivers only.
- * Redirects to /driver/pending if the driver's KYC is not yet validated.
+ * - No KYC submitted → redirect to registration wizard
+ * - KYC submitted but not validated → redirect to pending page
  */
 export const driverValidatedGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
@@ -15,8 +16,12 @@ export const driverValidatedGuard: CanActivateFn = () => {
     return router.createUrlTree(['/auth/driver/login']);
   }
 
-  // If isDriverValidated is undefined (backend not yet returning it), allow access
   if (user.isDriverValidated === false) {
+    // Driver hasn't submitted KYC docs → go to registration wizard
+    if (!user.hasSubmittedKyc) {
+      return router.createUrlTree(['/auth/driver/register']);
+    }
+    // KYC submitted but not yet validated by admin
     return router.createUrlTree(['/driver/pending']);
   }
 

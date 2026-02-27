@@ -113,6 +113,66 @@ export class UploadController {
     return this.uploadService.upload(file, 'mutuelle', userId);
   }
 
+  @Post('driver-id')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: "Upload pièce d'identité livreur",
+    description:
+      "Upload une pièce d'identité pour le KYC livreur (CNI ou passeport, image ou PDF, max 10 MB)",
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: "Pièce d'identité uploadée", ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadDriverId(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'driver-id', userId);
+  }
+
+  @Post('driver-kbis')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload Kbis livreur',
+    description:
+      'Upload un extrait Kbis / attestation auto-entrepreneur pour le KYC livreur (image ou PDF, max 10 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Kbis uploadé', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadDriverKbis(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'driver-kbis', userId);
+  }
+
+  @Post('driver-vehicle')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload photo véhicule livreur',
+    description:
+      'Upload une photo du véhicule du livreur (image uniquement, max 5 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Photo véhicule uploadée', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadDriverVehicle(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'driver-vehicle', userId);
+  }
+
   @Post('document-kyc')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('file'))

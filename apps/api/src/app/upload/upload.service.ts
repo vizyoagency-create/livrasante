@@ -25,6 +25,9 @@ export type UploadCategory =
   | 'carte-vitale'
   | 'mutuelle'
   | 'document-kyc'
+  | 'driver-id'
+  | 'driver-kbis'
+  | 'driver-vehicle'
   | 'product-image'
   | 'delivery-confirmation';
 
@@ -45,6 +48,9 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'carte-vitale': 5 * 1024 * 1024,   // 5 MB
   'mutuelle': 5 * 1024 * 1024,       // 5 MB
   'document-kyc': 10 * 1024 * 1024,  // 10 MB
+  'driver-id': 10 * 1024 * 1024,     // 10 MB
+  'driver-kbis': 10 * 1024 * 1024,   // 10 MB
+  'driver-vehicle': 5 * 1024 * 1024, // 5 MB
   'product-image': 5 * 1024 * 1024,  // 5 MB
   'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
 };
@@ -57,6 +63,9 @@ const SIGNED_URL_EXPIRY: Record<UploadCategory, number> = {
   'carte-vitale': 300,     // 5 min
   'mutuelle': 300,         // 5 min
   'document-kyc': 600,     // 10 min
+  'driver-id': 600,        // 10 min
+  'driver-kbis': 600,      // 10 min
+  'driver-vehicle': 3600,  // 1h
   'product-image': 3600,   // 1h — images publiques du catalogue
   'delivery-confirmation': 600, // 10 min
 };
@@ -147,7 +156,7 @@ export class UploadService {
           Body: file.buffer,
           ContentType: file.mimetype,
           Metadata: {
-            'original-name': file.originalname,
+            'original-name': this.sanitizeMetadata(file.originalname),
             'uploaded-by': userId,
             'upload-category': category,
           },
@@ -247,6 +256,18 @@ export class UploadService {
           `Could not create S3 bucket "${this.bucket}" — uploads will fail until S3 is available`,
         );
       }
+    }
+  }
+
+  /**
+   * Sanitize metadata values to ASCII-safe strings.
+   * MinIO rejects S3 requests with non-ASCII metadata (SignatureDoesNotMatch).
+   */
+  private sanitizeMetadata(value: string): string {
+    try {
+      return encodeURIComponent(value);
+    } catch {
+      return value.replace(/[^\x20-\x7E]/g, '_');
     }
   }
 

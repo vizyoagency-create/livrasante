@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Driver, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import { UpdateDriverDto, DriverOrdersQueryDto } from './dto';
@@ -6,6 +6,8 @@ import { haversineDistance } from '../shared/haversine';
 
 @Injectable()
 export class DriversService {
+  private readonly logger = new Logger(DriversService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -294,30 +296,40 @@ export class DriversService {
     radiusMeters = 5000,
     excludeDriverIds: string[] = [],
   ): Promise<Array<Driver & { distance: number }>> {
-    const where: Record<string, unknown> = {
+    const where: Prisma.DriverWhereInput = {
       isAvailable: true,
       isValidated: true,
       currentLat: { not: null },
       currentLng: { not: null },
     };
     if (excludeDriverIds.length > 0) {
-      where['id'] = { notIn: excludeDriverIds };
+      where.id = { notIn: excludeDriverIds };
     }
 
     const drivers = await this.prisma.driver.findMany({ where });
 
-    return drivers
-      .map((d) => ({
-        ...d,
-        distance: haversineDistance(
+    this.logger.debug(
+      `findAvailableNearby: found ${drivers.length} candidates, pharmacy=(${pharmacyLat},${pharmacyLng}), exclude=${excludeDriverIds.length}`,
+    );
+
+    const result = drivers
+      .map((d) => {
+        const dist = haversineDistance(
           d.currentLat as number,
           d.currentLng as number,
           pharmacyLat,
           pharmacyLng,
-        ),
-      }))
+        );
+        this.logger.debug(
+          `  Driver ${d.id}: pos=(${d.currentLat},${d.currentLng}), dist=${Math.round(dist)}m, within=${dist <= radiusMeters}`,
+        );
+        return { ...d, distance: dist };
+      })
       .filter((d) => d.distance <= radiusMeters)
       .sort((a, b) => a.distance - b.distance);
+
+    this.logger.debug(`findAvailableNearby: ${result.length} drivers within ${radiusMeters}m`);
+    return result;
   }
 
   /**

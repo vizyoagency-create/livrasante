@@ -335,7 +335,7 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
                 <button
                   type="button"
                   class="btn-secondary"
-                  (click)="currentStep.set(1)"
+                  (click)="goBack()"
                 >
                   Retour
                 </button>
@@ -1037,10 +1037,19 @@ export class DriverRegisterPage {
       personOutline,
       walletOutline,
     });
+
+    // If already logged in as driver, skip step 1 (registration)
+    if (this.authService.isLoggedIn()) {
+      const user = this.authService.getCurrentUser();
+      if (user?.role === UserRole.DRIVER) {
+        this.currentStep.set(2);
+      }
+    }
   }
 
   goBack(): void {
-    if (this.currentStep() > 1) {
+    const minStep = this.authService.isLoggedIn() ? 2 : 1;
+    if (this.currentStep() > minStep) {
       this.currentStep.update((s) => s - 1);
     } else {
       this.router.navigate(['/auth/driver/login']);

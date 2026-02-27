@@ -138,6 +138,17 @@ export class AuthService {
   redirectByRole(): void {
     const user = this._currentUser();
     if (!user) return;
+
+    // Driver who hasn't submitted KYC → redirect to registration wizard (step 2)
+    if (
+      user.role === UserRole.DRIVER &&
+      user.isDriverValidated === false &&
+      !user.hasSubmittedKyc
+    ) {
+      this.router.navigate(['/auth/driver/register']);
+      return;
+    }
+
     const route = ROLE_REDIRECT_ROUTES[user.role] ?? '/welcome';
     this.router.navigate([route]);
   }

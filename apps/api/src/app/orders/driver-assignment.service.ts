@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { DriversService } from '../drivers/drivers.service';
 import { ChatGateway } from '../chat/chat.gateway';
@@ -31,6 +31,7 @@ export class DriverAssignmentService implements OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly driversService: DriversService,
+    @Inject(forwardRef(() => ChatGateway))
     private readonly chatGateway: ChatGateway,
     private readonly notifications: NotificationsService,
   ) {}
@@ -82,7 +83,9 @@ export class DriverAssignmentService implements OnModuleDestroy {
     };
 
     this.assignments.set(orderId, state);
-    this.logger.log(`Starting driver assignment for order ${orderId}`);
+    this.logger.log(
+      `Starting driver assignment for order ${orderId} — pharmacy=(${order.pharmacy.lat},${order.pharmacy.lng}) ${order.pharmacy.name}`,
+    );
 
     await this.tryNextDriver(orderId);
   }

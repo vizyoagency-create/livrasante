@@ -210,9 +210,9 @@ export class DocumentUploadComponent {
     // Reset input so same file can be re-selected
     input.value = '';
 
-    // Validate file size (5 MB max)
-    if (file.size > 5 * 1024 * 1024) {
-      this.errorMessage.set('Le fichier ne doit pas dépasser 5 Mo');
+    // Validate file size (10 MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      this.errorMessage.set('Le fichier ne doit pas dépasser 10 Mo');
       return;
     }
 

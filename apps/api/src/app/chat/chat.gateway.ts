@@ -77,6 +77,9 @@ export class ChatGateway
       this.logger.log(
         `Client connected: ${client.id} (user: ${localUser.id}, role: ${localUser.role})`,
       );
+
+      // Notify client that auth is complete — safe to join rooms now
+      client.emit('ws:authenticated', { userId: localUser.id, role: localUser.role });
     } catch {
       this.logger.warn(`Client ${client.id} disconnected: auth failed`);
       client.disconnect();
