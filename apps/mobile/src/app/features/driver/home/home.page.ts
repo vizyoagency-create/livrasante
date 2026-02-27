@@ -1,4 +1,5 @@
 import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import {
   IonContent,
@@ -218,6 +219,7 @@ import { MissionModalComponent } from './mission-modal.component';
 export class DriverHomePage
   implements ViewWillEnter, ViewWillLeave, OnDestroy
 {
+  private readonly router = inject(Router);
   private readonly driverService = inject(DriverService);
   private readonly locationService = inject(DriverLocationService);
   private readonly wsService = inject(WebSocketService);
@@ -342,7 +344,14 @@ export class DriverHomePage
     this.isMissionModalOpen = false;
 
     if (data?.accepted) {
-      // Phase 4.5 will wire this to the actual accept endpoint
+      this.driverService.acceptMission(data.orderId).subscribe({
+        next: () => {
+          this.router.navigate(['/driver/mission', data.orderId]);
+        },
+        error: (err: unknown) => {
+          console.error('Failed to accept mission:', err);
+        },
+      });
     }
 
     this.loadStats();

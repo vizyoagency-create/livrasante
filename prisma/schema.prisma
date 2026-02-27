@@ -171,6 +171,7 @@ model Order {
   platformFee     Float       @default(0)
   refusalReason   String?
   cancelReason    String?
+  deliveryConfirmationUrl String?
   deliveredAt     DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt

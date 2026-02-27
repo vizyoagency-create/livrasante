@@ -183,32 +183,32 @@ driver:mission-timeout   → { orderId }  (serveur → livreur, timer expiré)
 
 ---
 
-### 4.4 — Mission de livraison (flow complet)
+### 4.4 — Mission de livraison (flow complet) ✅
 
-- [ ] **Étape 1 — Mission acceptée** (`/mission/:id`)
+- [x] **Étape 1 — Mission acceptée** (`/mission/:id`)
   - Récapitulatif : pharmacie (nom, adresse), client (prénom, adresse)
   - Distance totale estimée
   - Frais de la course
   - Bouton "Naviguer vers la pharmacie" → ouvre la navigation
 
-- [ ] **Étape 2 — En route vers la pharmacie** (`/mission/:id/navigate`)
+- [x] **Étape 2 — En route vers la pharmacie** (`/mission/:id/navigate`)
   - Navigation GPS intégrée :
     - Option 1 : ouvrir Google Maps / Apple Plans via deep link (plus fiable)
     - Option 2 : carte intégrée avec itinéraire (Google Directions API)
   - Bouton "Je suis arrivé à la pharmacie" (gros bouton en bas)
 
-- [ ] **Étape 3 — À la pharmacie**
+- [x] **Étape 3 — À la pharmacie**
   - Instruction : "Récupérez le colis scellé auprès du pharmacien"
   - Rappel : "Vérifiez que le colis est bien scellé et opaque"
   - Bouton "Colis récupéré" → statut passe à `PICKED_UP`
 
-- [ ] **Étape 4 — En route vers le client**
+- [x] **Étape 4 — En route vers le client**
   - Navigation GPS vers l'adresse du client
   - Position GPS envoyée au serveur toutes les 5 secondes (suivi temps réel)
   - Bouton "Appeler le client" (si besoin)
   - Bouton "Contacter le client" (chat)
 
-- [ ] **Étape 5 — Livraison**
+- [x] **Étape 5 — Livraison**
   - Instruction : "Remettez le colis au patient"
   - Confirmation de livraison :
     - **Photo de confirmation** (prise via Capacitor Camera) — optionnel
@@ -216,7 +216,7 @@ driver:mission-timeout   → { orderId }  (serveur → livreur, timer expiré)
     - **Ou** simple confirmation avec bouton "Livré" + code PIN client
   - Bouton "Confirmer la livraison" → statut passe à `DELIVERED`
 
-- [ ] **Étape 6 — Post-livraison**
+- [x] **Étape 6 — Post-livraison**
   - Récapitulatif : montant gagné sur cette course
   - Retour automatique à l'écran principal
 

@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonContent,
   IonHeader,
@@ -8,10 +8,12 @@ import {
   IonButtons,
   IonBackButton,
   IonIcon,
-  IonText,
+  IonSpinner,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { navigateOutline, locationOutline } from 'ionicons/icons';
+import { navigateOutline, arrowBackOutline } from 'ionicons/icons';
+import { DriverService } from '../../../core/services/driver.service';
+import { MissionDetail } from '../../../core/models/driver.models';
 
 @Component({
   selector: 'app-mission-navigate',
@@ -24,7 +26,7 @@ import { navigateOutline, locationOutline } from 'ionicons/icons';
     IonButtons,
     IonBackButton,
     IonIcon,
-    IonText,
+    IonSpinner,
   ],
   template: `
     <ion-header>
@@ -39,32 +41,38 @@ import { navigateOutline, locationOutline } from 'ionicons/icons';
     </ion-header>
 
     <ion-content class="ion-padding">
-      <div class="nav-placeholder">
-        <div class="icon-circle">
-          <ion-icon name="navigate-outline"></ion-icon>
+      @if (isLoading()) {
+        <div class="center">
+          <ion-spinner name="crescent" color="secondary"></ion-spinner>
         </div>
-        <h2>Navigation en cours</h2>
-        <ion-text color="medium">
-          <p>
-            La navigation GPS sera intégrée ici.
-            L'ouverture de Google Maps / Waze via deep link est privilégiée.
-          </p>
-        </ion-text>
+      } @else {
+        <div class="nav-container">
+          <div class="icon-circle">
+            <ion-icon name="navigate-outline"></ion-icon>
+          </div>
+          <h2>Navigation externe ouverte</h2>
+          <p>La navigation a été ouverte dans votre application de cartes.</p>
 
-        <div class="location-info">
-          <ion-icon name="location-outline"></ion-icon>
-          <span>Mission #{{ missionId() }}</span>
+          <button class="back-btn" (click)="goBackToMission()">
+            <ion-icon name="arrow-back-outline"></ion-icon>
+            <span>Retour à la mission</span>
+          </button>
         </div>
-      </div>
+      }
     </ion-content>
   `,
   styles: [
     `
-      .nav-placeholder {
+      .center {
+        display: flex;
+        justify-content: center;
+        padding: 60px;
+      }
+
+      .nav-container {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
         text-align: center;
         padding: 40px 20px;
         gap: 16px;
@@ -94,36 +102,65 @@ import { navigateOutline, locationOutline } from 'ionicons/icons';
 
       p {
         font-size: 15px;
-        line-height: 1.5;
+        color: var(--ion-color-medium);
         margin: 0;
-        max-width: 320px;
+        max-width: 300px;
       }
 
-      .location-info {
+      .back-btn {
+        margin-top: 24px;
+        width: 100%;
+        max-width: 320px;
+        height: 56px;
+        background: var(--ion-color-secondary);
+        border: none;
+        border-radius: 16px;
+        color: white;
+        font-size: 16px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 12px 20px;
-        background: #f8fafc;
-        border-radius: 12px;
-        font-size: 14px;
-        color: var(--ion-color-medium);
-        margin-top: 16px;
+        justify-content: center;
+        gap: 10px;
 
         ion-icon {
-          font-size: 20px;
-          color: var(--ion-color-primary);
+          font-size: 22px;
         }
       }
     `,
   ],
 })
-export class MissionNavigatePage {
+export class MissionNavigatePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly driverService = inject(DriverService);
+
   readonly missionId = signal('');
+  readonly isLoading = signal(true);
 
   constructor() {
-    addIcons({ navigateOutline, locationOutline });
+    addIcons({ navigateOutline, arrowBackOutline });
     this.missionId.set(this.route.snapshot.paramMap.get('id') ?? '');
+  }
+
+  ngOnInit(): void {
+    // Load mission and open external navigation immediately
+    this.driverService.getMissionDetail(this.missionId()).subscribe({
+      next: (mission: MissionDetail) => {
+        this.isLoading.set(false);
+        // Open navigation to pharmacy by default
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${mission.pharmacy.lat},${mission.pharmacy.lng}&travelmode=driving`;
+        window.open(url, '_system');
+      },
+      error: () => {
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  goBackToMission(): void {
+    this.router.navigate(['/driver/mission', this.missionId()]);
   }
 }

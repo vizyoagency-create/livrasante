@@ -25,7 +25,8 @@ export type UploadCategory =
   | 'carte-vitale'
   | 'mutuelle'
   | 'document-kyc'
-  | 'product-image';
+  | 'product-image'
+  | 'delivery-confirmation';
 
 /**
  * Types MIME autorisés
@@ -45,6 +46,7 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'mutuelle': 5 * 1024 * 1024,       // 5 MB
   'document-kyc': 10 * 1024 * 1024,  // 10 MB
   'product-image': 5 * 1024 * 1024,  // 5 MB
+  'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
 };
 
 /**
@@ -56,6 +58,7 @@ const SIGNED_URL_EXPIRY: Record<UploadCategory, number> = {
   'mutuelle': 300,         // 5 min
   'document-kyc': 600,     // 10 min
   'product-image': 3600,   // 1h — images publiques du catalogue
+  'delivery-confirmation': 600, // 10 min
 };
 
 export interface UploadResult {

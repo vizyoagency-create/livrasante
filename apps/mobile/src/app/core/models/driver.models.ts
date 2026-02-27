@@ -51,3 +51,56 @@ export interface NewMissionEvent {
   estimatedFee: number;
   timestamp: string;
 }
+
+// ─── Mission Detail ────────────────────────────────────────────
+
+export interface MissionDetail {
+  id: string;
+  status: string;
+  totalAmount: number;
+  deliveryFee: number;
+  platformFee: number;
+  deliveryConfirmationUrl: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+  pharmacy: {
+    id: string;
+    name: string;
+    address: string;
+    city: string;
+    postalCode: string;
+    lat: number;
+    lng: number;
+    phone: string | null;
+  };
+  client: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    user: { phone: string | null; displayName: string };
+  };
+  address: {
+    id: string;
+    label: string;
+    street: string;
+    city: string;
+    postalCode: string;
+    lat: number;
+    lng: number;
+  };
+  items: Array<{
+    id: string;
+    label: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
+}
+
+export enum MissionStep {
+  RECAP = 'RECAP',
+  TO_PHARMACY = 'TO_PHARMACY',
+  AT_PHARMACY = 'AT_PHARMACY',
+  TO_CLIENT = 'TO_CLIENT',
+  CONFIRM = 'CONFIRM',
+  DONE = 'DONE',
+}

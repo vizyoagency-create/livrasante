@@ -759,7 +759,136 @@ export class OrdersService {
     });
   }
 
-  // TODO: Phase 4 — Assignation livreur, pickup, deliver (côté livreur)
+  // ─── Driver: Mission Detail ──────────────────────────────────
+
+  async findByDriver(driverId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        pharmacy: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            city: true,
+            postalCode: true,
+            lat: true,
+            lng: true,
+            phone: true,
+          },
+        },
+        client: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            user: { select: { phone: true, displayName: true } },
+          },
+        },
+        address: true,
+        driver: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            vehicleType: true,
+          },
+        },
+      },
+    });
+
+    if (!order || order.driverId !== driverId) {
+      throw new NotFoundException('Mission introuvable');
+    }
+
+    return order;
+  }
+
+  // ─── Driver: Accept Mission ─────────────────────────────────
+
+  async acceptMission(driverId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Commande introuvable');
+    }
+
+    // Idempotent: already assigned to this driver
+    if (
+      order.status === OrderStatus.DRIVER_ASSIGNED &&
+      order.driverId === driverId
+    ) {
+      return this.findByDriver(driverId, orderId);
+    }
+
+    // Must be READY to accept
+    if (order.status !== OrderStatus.READY) {
+      throw new BadRequestException(
+        `Impossible d'accepter : la commande est au statut ${order.status}`,
+      );
+    }
+
+    await this.updateStatus(orderId, OrderStatus.DRIVER_ASSIGNED, {
+      driverId,
+    });
+    return this.findByDriver(driverId, orderId);
+  }
+
+  // ─── Driver: Pickup Order ──────────────────────────────────
+
+  async pickupOrder(driverId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order || order.driverId !== driverId) {
+      throw new ForbiddenException('Mission non assignée à ce livreur');
+    }
+
+    await this.updateStatus(orderId, OrderStatus.PICKED_UP);
+    return this.findByDriver(driverId, orderId);
+  }
+
+  // ─── Driver: Start Delivery ─────────────────────────────────
+
+  async startDelivery(driverId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order || order.driverId !== driverId) {
+      throw new ForbiddenException('Mission non assignée à ce livreur');
+    }
+
+    await this.updateStatus(orderId, OrderStatus.IN_DELIVERY);
+    return this.findByDriver(driverId, orderId);
+  }
+
+  // ─── Driver: Deliver Order ─────────────────────────────────
+
+  async deliverOrder(
+    driverId: string,
+    orderId: string,
+    confirmationPhotoUrl?: string,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order || order.driverId !== driverId) {
+      throw new ForbiddenException('Mission non assignée à ce livreur');
+    }
+
+    await this.updateStatus(orderId, OrderStatus.DELIVERED);
+
+    if (confirmationPhotoUrl) {
+      await this.prisma.order.update({
+        where: { id: orderId },
+        data: { deliveryConfirmationUrl: confirmationPhotoUrl },
+      });
+    }
+
+    return this.findByDriver(driverId, orderId);
+  }
 }
 
 // ─── Haversine Distance (meters) ──────────────────────────────

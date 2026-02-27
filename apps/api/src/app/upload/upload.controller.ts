@@ -152,4 +152,24 @@ export class UploadController {
   ) {
     return this.uploadService.upload(file, 'product-image', userId);
   }
+
+  @Post('delivery-confirmation')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload photo de confirmation de livraison',
+    description:
+      'Upload une photo de confirmation de livraison (image uniquement, max 10 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Photo uploadée', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadDeliveryConfirmation(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'delivery-confirmation', userId);
+  }
 }

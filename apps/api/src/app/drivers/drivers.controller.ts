@@ -1,19 +1,28 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { DriversService } from './drivers.service';
-import { UpdateDriverDto, UpdateAvailabilityDto } from './dto';
+import { OrdersService } from '../orders/orders.service';
+import {
+  UpdateDriverDto,
+  UpdateAvailabilityDto,
+  DeliverOrderDto,
+} from './dto';
 
 @ApiTags('Drivers')
 @ApiBearerAuth('JWT')
 @Controller('drivers')
 export class DriversController {
-  constructor(private readonly driversService: DriversService) {}
+  constructor(
+    private readonly driversService: DriversService,
+    private readonly ordersService: OrdersService,
+  ) {}
 
   @Get('me')
   @Roles('DRIVER')
@@ -57,5 +66,78 @@ export class DriversController {
   @ApiResponse({ status: 200, description: 'Statistiques du jour' })
   getDailyStats(@CurrentUser('id') userId: string) {
     return this.driversService.getDailyStats(userId);
+  }
+
+  // ─── Mission endpoints ────────────────────────────────────────
+
+  @Get('me/orders/:id')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Détail mission livreur' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Détail de la mission' })
+  @ApiResponse({ status: 404, description: 'Mission introuvable' })
+  async getMissionDetail(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    const driver = await this.driversService.getProfile(userId);
+    return this.ordersService.findByDriver(driver.id, orderId);
+  }
+
+  @Patch('me/orders/:id/accept')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Accepter une mission' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Mission acceptée' })
+  async acceptMission(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    const driver = await this.driversService.getProfile(userId);
+    return this.ordersService.acceptMission(driver.id, orderId);
+  }
+
+  @Patch('me/orders/:id/pickup')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Colis récupéré à la pharmacie' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Colis récupéré' })
+  async pickupOrder(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    const driver = await this.driversService.getProfile(userId);
+    return this.ordersService.pickupOrder(driver.id, orderId);
+  }
+
+  @Patch('me/orders/:id/start-delivery')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'En route vers le client' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Livraison démarrée' })
+  async startDelivery(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+  ) {
+    const driver = await this.driversService.getProfile(userId);
+    return this.ordersService.startDelivery(driver.id, orderId);
+  }
+
+  @Patch('me/orders/:id/deliver')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Confirmer la livraison' })
+  @ApiParam({ name: 'id', description: 'ID de la commande' })
+  @ApiResponse({ status: 200, description: 'Livraison confirmée' })
+  async deliverOrder(
+    @CurrentUser('id') userId: string,
+    @Param('id') orderId: string,
+    @Body() dto: DeliverOrderDto,
+  ) {
+    const driver = await this.driversService.getProfile(userId);
+    return this.ordersService.deliverOrder(
+      driver.id,
+      orderId,
+      dto.confirmationPhotoUrl,
+    );
   }
 }
