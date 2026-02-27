@@ -76,26 +76,34 @@ export class AuthService {
       role: registerDto.role as UserRole,
     });
 
-    // 3. Create role-specific record
+    // 3. Create role-specific record (skip if already exists, e.g. seed accounts)
     if (registerDto.role === UserRole.CLIENT) {
-      await this.clientsService.createClientRecord(
-        localUser.id,
-        registerDto.firstName || vizgoUser.displayName.split(' ')[0] || '',
-        registerDto.lastName || vizgoUser.displayName.split(' ').slice(1).join(' ') || '',
-      );
+      try {
+        await this.clientsService.getProfile(localUser.id);
+      } catch {
+        await this.clientsService.createClientRecord(
+          localUser.id,
+          registerDto.firstName || vizgoUser.displayName.split(' ')[0] || '',
+          registerDto.lastName || vizgoUser.displayName.split(' ').slice(1).join(' ') || '',
+        );
+      }
     } else if (registerDto.role === UserRole.PHARMACY) {
-      await this.pharmaciesService.createPharmacyRecord(localUser.id, {
-        name: registerDto.pharmacyName as string,
-        siret: registerDto.siret as string,
-        address: registerDto.pharmacyAddress as string,
-        city: registerDto.pharmacyCity as string,
-        postalCode: registerDto.pharmacyPostalCode as string,
-        lat: registerDto.lat ?? 0,
-        lng: registerDto.lng ?? 0,
-        phone: registerDto.phone,
-        licenceUrl: registerDto.licenceUrl,
-        openingHours: registerDto.openingHours,
-      });
+      try {
+        await this.pharmaciesService.getProfile(localUser.id);
+      } catch {
+        await this.pharmaciesService.createPharmacyRecord(localUser.id, {
+          name: registerDto.pharmacyName as string,
+          siret: registerDto.siret as string,
+          address: registerDto.pharmacyAddress as string,
+          city: registerDto.pharmacyCity as string,
+          postalCode: registerDto.pharmacyPostalCode as string,
+          lat: registerDto.lat ?? 0,
+          lng: registerDto.lng ?? 0,
+          phone: registerDto.phone,
+          licenceUrl: registerDto.licenceUrl,
+          openingHours: registerDto.openingHours,
+        });
+      }
     }
 
     this.logger.log(

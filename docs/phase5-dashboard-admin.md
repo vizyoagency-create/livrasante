@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🟡 Important — Nécessaire pour opérer le service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 + Phase 4 (toutes les entités existent)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 (toutes les entités existent)
 > **Application :** `apps/dashboard` (rôle ADMIN)
 
 ---
@@ -46,6 +46,21 @@
 | **Stripe flow** | Payment Element, cartes test : `4242...4242` (succès), `4000...0002` (refus), `4000...3155` (3DS). Webhook vérifié avec rawBody |
 | **WebSocket** | Namespace `/ws`, events : `join-order`, `leave-order`, `order-status`, `driver-location`, `new-message`. Authentification JWT dans le handshake |
 | **Documents de santé** | Carte Vitale (obligatoire tiers payant, juin 2025) et Mutuelle (optionnelle). Stockés au niveau Client (`carteVitaleUrl`, `mutuelleUrl`). Endpoints : `POST /upload/carte-vitale`, `POST /upload/mutuelle`. L'admin peut consulter ces documents via `client.carteVitaleUrl` |
+
+### Dashboard implémenté (Phase 3 — module Pharmacie, réutilisable pour Admin)
+
+| Composant | Détails |
+|-----------|---------|
+| **Layout partagé** | Sidebar dynamique par rôle + header (nom utilisateur, déconnexion) + zone principale. Le routing admin (`/admin/*`) est lazy-loaded séparément du routing pharmacie (`/pharmacy/*`) |
+| **AuthService dashboard** | Login, register, logout, refresh, getMe, initAuth, role-based redirect (`PHARMACY → /pharmacy/dashboard`, `ADMIN → /admin/dashboard`). Stockage tokens dans localStorage |
+| **WebSocketService dashboard** | Socket.io client, joinPharmacy/leavePharmacy, on/off events, auto-reconnect |
+| **Tailwind CSS v4** | `.postcssrc.json` (pas `postcss.config.js`), `@source "./app/**/*.ts"` pour scanner les templates inline Angular, `@theme` pour palette custom `primary-*`. Styles custom dans `@layer base` pour ne pas écraser les utilitaires |
+| **PharmacyOrdersService** | HTTP wrapper : getOrders, getOrderDetail, acceptOrder, refuseOrder, setPrice, markReady, getStats. Pattern réutilisable pour un AdminOrdersService |
+| **PharmacyCatalogService** | CRUD produits : getProducts, createProduct, updateProduct, deleteProduct, toggleStock, uploadImage |
+| **PharmacyChatService** | getMessages, sendMessage, markAsRead |
+| **PharmacyStatsService** | getStats(period) — KPIs + chart data |
+| **Inscription pharmacie** | Wizard multi-étapes (credentials → infos → documents → horaires) + page d'attente validation |
+| **Auth upsert** | `createWithRole` fait un upsert par email (gère les comptes seed avec vizgoAuthId fictif). `register` skip la création de records Pharmacy/Client si ils existent déjà |
 
 ---
 

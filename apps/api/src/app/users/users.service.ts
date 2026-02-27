@@ -42,6 +42,26 @@ export class UsersService {
    * Called during registration
    */
   async createWithRole(dto: CreateUserWithRoleDto): Promise<User> {
+    // Upsert: if a seed user exists with the same email (fictional vizgoAuthId),
+    // update it with the real vizgoAuthId from Vizyo Auth registration
+    const existing = await this.findByEmail(dto.email);
+    if (existing) {
+      const user = await this.prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          vizgoAuthId: dto.vizgoAuthId,
+          displayName: dto.displayName,
+          phone: dto.phone ?? existing.phone,
+          isVerified: true,
+          lastLoginAt: new Date(),
+        },
+      });
+      this.logger.log(
+        `Local user updated (linked to Vizyo Auth): ${user.email} (${user.role})`,
+      );
+      return user;
+    }
+
     const user = await this.prisma.user.create({
       data: {
         vizgoAuthId: dto.vizgoAuthId,
