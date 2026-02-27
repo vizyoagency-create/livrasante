@@ -112,6 +112,7 @@ export interface DriverOrderHistoryItem {
   status: string;
   totalAmount: number;
   deliveryFee: number;
+  driverFee: number;
   createdAt: string;
   deliveredAt: string | null;
   pharmacy: { id: string; name: string; address: string; city: string };

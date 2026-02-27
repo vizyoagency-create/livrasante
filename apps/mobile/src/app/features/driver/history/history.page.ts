@@ -122,7 +122,7 @@ import { DriverOrderHistoryItem } from '../../../core/models/driver.models';
                 </div>
                 <div class="order-fee">
                   <ion-icon name="cash-outline"></ion-icon>
-                  {{ (order.deliveryFee * 0.8).toFixed(2) }} €
+                  {{ order.driverFee.toFixed(2) }} €
                 </div>
               </div>
             </div>

@@ -4,6 +4,9 @@ import { PrismaService } from '../prisma';
 import { UpdateDriverDto, DriverOrdersQueryDto } from './dto';
 import { haversineDistance } from '../shared/haversine';
 
+/** Driver receives 80% of the delivery fee (platform keeps 20%) */
+const DRIVER_COMMISSION_RATE = 0.8;
+
 @Injectable()
 export class DriversService {
   private readonly logger = new Logger(DriversService.name);
@@ -115,7 +118,7 @@ export class DriversService {
 
     const deliveriesToday = deliveredOrders.length;
     const earningsToday = deliveredOrders.reduce(
-      (sum, o) => sum + o.deliveryFee,
+      (sum, o) => sum + o.deliveryFee * DRIVER_COMMISSION_RATE,
       0,
     );
 
@@ -177,13 +180,19 @@ export class DriversService {
       this.prisma.order.count({ where }),
     ]);
 
-    // Compute total earned on this query
+    // Compute total earned on this query (driver's share)
     const totalEarned = orders
       .filter((o) => o.status === 'DELIVERED')
-      .reduce((sum, o) => sum + o.deliveryFee, 0);
+      .reduce((sum, o) => sum + o.deliveryFee * DRIVER_COMMISSION_RATE, 0);
+
+    // Add computed driverFee to each order
+    const data = orders.map((o) => ({
+      ...o,
+      driverFee: Math.round(o.deliveryFee * DRIVER_COMMISSION_RATE * 100) / 100,
+    }));
 
     return {
-      data: orders,
+      data,
       meta: {
         total,
         page,
@@ -233,7 +242,7 @@ export class DriversService {
 
     const round = (n: number) => Math.round(n * 100) / 100;
     const sum = (arr: typeof deliveredOrders) =>
-      arr.reduce((s, o) => s + o.deliveryFee, 0);
+      arr.reduce((s, o) => s + o.deliveryFee * DRIVER_COMMISSION_RATE, 0);
 
     // Daily breakdown for chart
     const daysCount = period === 'month' ? 30 : 7;
