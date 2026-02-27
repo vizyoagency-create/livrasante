@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Driver } from '@prisma/client';
+import { Driver, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma';
-import { UpdateDriverDto } from './dto';
+import { UpdateDriverDto, DriverOrdersQueryDto } from './dto';
 import { haversineDistance } from '../shared/haversine';
 
 @Injectable()
@@ -121,6 +121,168 @@ export class DriversService {
       deliveriesToday,
       earningsToday: Math.round(earningsToday * 100) / 100,
     };
+  }
+
+  /**
+   * Get paginated order history for a driver.
+   */
+  async getOrderHistory(userId: string, query: DriverOrdersQueryDto) {
+    const driver = await this.getProfile(userId);
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.OrderWhereInput = { driverId: driver.id };
+
+    if (query.status) {
+      where.status = query.status as Prisma.OrderWhereInput['status'];
+    }
+
+    if (query.period) {
+      const now = new Date();
+      const start = new Date();
+      if (query.period === 'today') {
+        start.setHours(0, 0, 0, 0);
+      } else if (query.period === 'week') {
+        start.setDate(now.getDate() - 7);
+        start.setHours(0, 0, 0, 0);
+      } else if (query.period === 'month') {
+        start.setDate(now.getDate() - 30);
+        start.setHours(0, 0, 0, 0);
+      }
+      where.createdAt = { gte: start };
+    }
+
+    const [orders, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: {
+          pharmacy: { select: { id: true, name: true, address: true, city: true } },
+          address: { select: { street: true, city: true } },
+          client: {
+            select: {
+              firstName: true,
+              lastName: true,
+              user: { select: { displayName: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    // Compute total earned on this query
+    const totalEarned = orders
+      .filter((o) => o.status === 'DELIVERED')
+      .reduce((sum, o) => sum + o.deliveryFee, 0);
+
+    return {
+      data: orders,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        totalEarned: Math.round(totalEarned * 100) / 100,
+      },
+    };
+  }
+
+  /**
+   * Get earnings stats for a driver (day, week, month + daily breakdown).
+   */
+  async getEarnings(userId: string, period = 'week') {
+    const driver = await this.getProfile(userId);
+
+    const now = new Date();
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const weekStart = new Date();
+    weekStart.setDate(now.getDate() - 7);
+    weekStart.setHours(0, 0, 0, 0);
+
+    const monthStart = new Date();
+    monthStart.setDate(now.getDate() - 30);
+    monthStart.setHours(0, 0, 0, 0);
+
+    // Fetch all delivered orders for the last 30 days
+    const deliveredOrders = await this.prisma.order.findMany({
+      where: {
+        driverId: driver.id,
+        status: 'DELIVERED',
+        deliveredAt: { gte: monthStart },
+      },
+      select: { deliveryFee: true, deliveredAt: true },
+      orderBy: { deliveredAt: 'asc' },
+    });
+
+    // Compute stats
+    const todayOrders = deliveredOrders.filter(
+      (o) => o.deliveredAt && o.deliveredAt >= todayStart,
+    );
+    const weekOrders = deliveredOrders.filter(
+      (o) => o.deliveredAt && o.deliveredAt >= weekStart,
+    );
+
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const sum = (arr: typeof deliveredOrders) =>
+      arr.reduce((s, o) => s + o.deliveryFee, 0);
+
+    // Daily breakdown for chart
+    const daysCount = period === 'month' ? 30 : 7;
+    const dailyBreakdown: Array<{ date: string; earnings: number; deliveries: number }> = [];
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const dayStart = new Date();
+      dayStart.setDate(now.getDate() - i);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart);
+      dayEnd.setHours(23, 59, 59, 999);
+
+      const dayOrders = deliveredOrders.filter(
+        (o) => o.deliveredAt && o.deliveredAt >= dayStart && o.deliveredAt <= dayEnd,
+      );
+
+      dailyBreakdown.push({
+        date: dayStart.toISOString().split('T')[0],
+        earnings: round(sum(dayOrders)),
+        deliveries: dayOrders.length,
+      });
+    }
+
+    return {
+      today: { earnings: round(sum(todayOrders)), deliveries: todayOrders.length },
+      week: { earnings: round(sum(weekOrders)), deliveries: weekOrders.length },
+      month: { earnings: round(sum(deliveredOrders)), deliveries: deliveredOrders.length },
+      dailyBreakdown,
+    };
+  }
+
+  /**
+   * Get the average rating for a driver.
+   */
+  async getAverageRating(driverId: string): Promise<number | null> {
+    const result = await this.prisma.review.aggregate({
+      where: { driverId },
+      _avg: { rating: true },
+    });
+    return result._avg.rating ? Math.round(result._avg.rating * 10) / 10 : null;
+  }
+
+  /**
+   * Get full profile with average rating.
+   */
+  async getProfileWithRating(userId: string) {
+    const driver = await this.getProfile(userId);
+    const averageRating = await this.getAverageRating(driver.id);
+    const reviewCount = await this.prisma.review.count({
+      where: { driverId: driver.id },
+    });
+    return { ...driver, averageRating, reviewCount };
   }
 
   /**

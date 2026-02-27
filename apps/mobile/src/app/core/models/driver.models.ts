@@ -104,3 +104,59 @@ export enum MissionStep {
   CONFIRM = 'CONFIRM',
   DONE = 'DONE',
 }
+
+// ─── Order History ────────────────────────────────────────────
+
+export interface DriverOrderHistoryItem {
+  id: string;
+  status: string;
+  totalAmount: number;
+  deliveryFee: number;
+  createdAt: string;
+  deliveredAt: string | null;
+  pharmacy: { id: string; name: string; address: string; city: string };
+  address: { street: string; city: string };
+  client: {
+    firstName: string;
+    lastName: string;
+    user: { displayName: string };
+  };
+}
+
+export interface DriverOrderHistoryResponse {
+  data: DriverOrderHistoryItem[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    totalEarned: number;
+  };
+}
+
+// ─── Earnings ─────────────────────────────────────────────────
+
+export interface EarningsPeriodStats {
+  earnings: number;
+  deliveries: number;
+}
+
+export interface DailyBreakdownItem {
+  date: string;
+  earnings: number;
+  deliveries: number;
+}
+
+export interface DriverEarningsResponse {
+  today: EarningsPeriodStats;
+  week: EarningsPeriodStats;
+  month: EarningsPeriodStats;
+  dailyBreakdown: DailyBreakdownItem[];
+}
+
+// ─── Profile with Rating ──────────────────────────────────────
+
+export interface DriverProfileWithRating extends DriverProfile {
+  averageRating: number | null;
+  reviewCount: number;
+}

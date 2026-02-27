@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Inject, Param, Patch, forwardRef } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Query, forwardRef } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import {
   UpdateDriverDto,
   UpdateAvailabilityDto,
   DeliverOrderDto,
+  DriverOrdersQueryDto,
 } from './dto';
 
 @ApiTags('Drivers')
@@ -69,6 +71,41 @@ export class DriversController {
   @ApiResponse({ status: 200, description: 'Statistiques du jour' })
   getDailyStats(@CurrentUser('id') userId: string) {
     return this.driversService.getDailyStats(userId);
+  }
+
+  @Get('me/orders')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Historique des commandes livreur' })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'period', required: false, description: 'today, week, month' })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiResponse({ status: 200, description: 'Liste paginée des commandes' })
+  getOrderHistory(
+    @CurrentUser('id') userId: string,
+    @Query() query: DriverOrdersQueryDto,
+  ) {
+    return this.driversService.getOrderHistory(userId, query);
+  }
+
+  @Get('me/earnings')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Statistiques de gains (jour/semaine/mois + breakdown)' })
+  @ApiQuery({ name: 'period', required: false, description: 'week ou month (défaut: week)' })
+  @ApiResponse({ status: 200, description: 'Gains agrégés + daily breakdown' })
+  getEarnings(
+    @CurrentUser('id') userId: string,
+    @Query('period') period?: string,
+  ) {
+    return this.driversService.getEarnings(userId, period);
+  }
+
+  @Get('me/profile')
+  @Roles('DRIVER')
+  @ApiOperation({ summary: 'Profil livreur avec note moyenne' })
+  @ApiResponse({ status: 200, description: 'Profil complet + rating' })
+  getProfileWithRating(@CurrentUser('id') userId: string) {
+    return this.driversService.getProfileWithRating(userId);
   }
 
   // ─── Mission endpoints ────────────────────────────────────────
