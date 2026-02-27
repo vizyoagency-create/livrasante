@@ -116,7 +116,6 @@ export class WelcomePage {
   }
 
   goToDriverLogin(): void {
-    // Phase 4 — pour l'instant, redirige vers welcome
-    this.router.navigate(['/welcome']);
+    this.router.navigate(['/auth/driver/login']);
   }
 }

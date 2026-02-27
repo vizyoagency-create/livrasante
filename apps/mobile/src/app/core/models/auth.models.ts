@@ -24,6 +24,8 @@ export interface MeResponse extends VizgoAuthUser {
   lastName: string | null;
   phone: string | null;
   localId: string;
+  /** Populated for DRIVER role only — true when KYC documents are validated */
+  isDriverValidated?: boolean;
 }
 
 export interface AuthTokens {

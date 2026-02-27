@@ -32,6 +32,14 @@ export const appRoutes: Routes = [
       import('./features/client/client.routes').then((m) => m.CLIENT_ROUTES),
   },
 
+  // ─── Driver (authenticated + role DRIVER) ──────────────────
+  {
+    path: 'driver',
+    canActivate: [authGuard, roleGuard([UserRole.DRIVER])],
+    loadChildren: () =>
+      import('./features/driver/driver.routes').then((m) => m.DRIVER_ROUTES),
+  },
+
   // ─── Fallback ───────────────────────────────────────────────
   {
     path: '**',

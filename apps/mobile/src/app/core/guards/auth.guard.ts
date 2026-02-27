@@ -31,7 +31,10 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   }
 
   await storage.set(REDIRECT_URL_KEY, state.url);
-  return router.createUrlTree(['/auth/client/login']);
+  const loginRoute = state.url.startsWith('/driver')
+    ? '/auth/driver/login'
+    : '/auth/client/login';
+  return router.createUrlTree([loginRoute]);
 };
 
 /** Gets and clears the stored redirect URL (used after login). */
