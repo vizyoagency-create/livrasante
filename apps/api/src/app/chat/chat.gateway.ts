@@ -8,11 +8,12 @@ import {
   MessageBody,
   ConnectedSocket,
 } from '@nestjs/websockets';
-import { Logger } from '@nestjs/common';
+import { Inject, Logger, forwardRef } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { VizgoAuthService } from '../vizyo-auth';
 import { UsersService } from '../users/users.service';
 import { DriversService } from '../drivers/drivers.service';
+import { DriverAssignmentService } from '../orders/driver-assignment.service';
 
 interface AuthenticatedSocket extends Socket {
   data: {
@@ -39,6 +40,8 @@ export class ChatGateway
     private readonly vizgoAuthService: VizgoAuthService,
     private readonly usersService: UsersService,
     private readonly driversService: DriversService,
+    @Inject(forwardRef(() => DriverAssignmentService))
+    private readonly driverAssignment: DriverAssignmentService,
   ) {}
 
   afterInit(): void {
@@ -226,6 +229,23 @@ export class ChatGateway
       data.lat,
       data.lng,
     );
+  }
+
+  // ─── Driver Mission Response (Phase 4.5) ────────────────────
+
+  @SubscribeMessage('driver:mission-response')
+  handleDriverMissionResponse(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { orderId: string; accepted: boolean },
+  ): void {
+    const userId = client.data.userId;
+    if (!userId || client.data.role !== 'DRIVER') return;
+
+    if (data.accepted) {
+      this.driverAssignment.handleDriverAccept(data.orderId, userId);
+    } else {
+      this.driverAssignment.handleDriverRefuse(data.orderId, userId);
+    }
   }
 
   // ─── Driver Emit Methods (called from services / Phase 4.5) ─

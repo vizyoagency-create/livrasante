@@ -1,9 +1,11 @@
 import {
   Injectable,
+  Inject,
   Logger,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { GeocodingService } from '../geocoding';
@@ -12,6 +14,8 @@ import { CreateOrderDto, OrdersQueryDto } from './dto';
 import { ChatGateway } from '../chat/chat.gateway';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PharmacyOrdersQueryDto } from '../pharmacies/dto';
+import { haversineDistance } from '../shared/haversine';
+import { DriverAssignmentService } from './driver-assignment.service';
 
 // Delivery fee: 7.99€ for < 3km, +1€/km after, max 20km
 const BASE_FEE = 7.99;
@@ -57,6 +61,8 @@ export class OrdersService {
     private readonly chatGateway: ChatGateway,
     private readonly notifications: NotificationsService,
     private readonly geocoding: GeocodingService,
+    @Inject(forwardRef(() => DriverAssignmentService))
+    private readonly driverAssignment: DriverAssignmentService,
   ) {}
 
   // ─── Create Order ──────────────────────────────────────────
@@ -685,6 +691,11 @@ export class OrdersService {
       this.notifications.notifyOrderStatusChange(clientUser.userId, orderId, 'READY');
     }
 
+    // Trigger automatic driver assignment (fire and forget)
+    this.driverAssignment.startAssignment(orderId).catch((err) => {
+      this.logger.error(`Driver assignment failed for order ${orderId}:`, err);
+    });
+
     return updated;
   }
 
@@ -889,23 +900,6 @@ export class OrdersService {
 
     return this.findByDriver(driverId, orderId);
   }
-}
-
-// ─── Haversine Distance (meters) ──────────────────────────────
-
-function haversineDistance(
-  lat1: number, lng1: number,
-  lat2: number, lng2: number,
-): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-    Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 // ─── Coordinate Validation ────────────────────────────────────

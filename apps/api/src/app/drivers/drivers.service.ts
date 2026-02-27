@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Driver } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import { UpdateDriverDto } from './dto';
+import { haversineDistance } from '../shared/haversine';
 
 @Injectable()
 export class DriversService {
@@ -120,5 +121,53 @@ export class DriversService {
       deliveriesToday,
       earningsToday: Math.round(earningsToday * 100) / 100,
     };
+  }
+
+  /**
+   * Find available, validated drivers near a pharmacy, sorted by proximity.
+   */
+  async findAvailableNearby(
+    pharmacyLat: number,
+    pharmacyLng: number,
+    radiusMeters = 5000,
+    excludeDriverIds: string[] = [],
+  ): Promise<Array<Driver & { distance: number }>> {
+    const where: Record<string, unknown> = {
+      isAvailable: true,
+      isValidated: true,
+      currentLat: { not: null },
+      currentLng: { not: null },
+    };
+    if (excludeDriverIds.length > 0) {
+      where['id'] = { notIn: excludeDriverIds };
+    }
+
+    const drivers = await this.prisma.driver.findMany({ where });
+
+    return drivers
+      .map((d) => ({
+        ...d,
+        distance: haversineDistance(
+          d.currentLat as number,
+          d.currentLng as number,
+          pharmacyLat,
+          pharmacyLng,
+        ),
+      }))
+      .filter((d) => d.distance <= radiusMeters)
+      .sort((a, b) => a.distance - b.distance);
+  }
+
+  /**
+   * Check if a driver already has an active order (assigned, picked up, or in delivery).
+   */
+  async hasActiveOrder(driverId: string): Promise<boolean> {
+    const count = await this.prisma.order.count({
+      where: {
+        driverId,
+        status: { in: ['DRIVER_ASSIGNED', 'PICKED_UP', 'IN_DELIVERY'] },
+      },
+    });
+    return count > 0;
   }
 }

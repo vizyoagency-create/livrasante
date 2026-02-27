@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, forwardRef } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -9,6 +9,7 @@ import {
 import { CurrentUser, Roles } from '../auth/decorators';
 import { DriversService } from './drivers.service';
 import { OrdersService } from '../orders/orders.service';
+import { DriverAssignmentService } from '../orders/driver-assignment.service';
 import {
   UpdateDriverDto,
   UpdateAvailabilityDto,
@@ -22,6 +23,8 @@ export class DriversController {
   constructor(
     private readonly driversService: DriversService,
     private readonly ordersService: OrdersService,
+    @Inject(forwardRef(() => DriverAssignmentService))
+    private readonly driverAssignment: DriverAssignmentService,
   ) {}
 
   @Get('me')
@@ -94,7 +97,10 @@ export class DriversController {
     @Param('id') orderId: string,
   ) {
     const driver = await this.driversService.getProfile(userId);
-    return this.ordersService.acceptMission(driver.id, orderId);
+    const result = await this.ordersService.acceptMission(driver.id, orderId);
+    // Cancel the assignment timer since driver accepted via REST
+    this.driverAssignment.handleDriverAccept(orderId, userId);
+    return result;
   }
 
   @Patch('me/orders/:id/pickup')
