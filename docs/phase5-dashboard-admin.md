@@ -2,7 +2,7 @@
 
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🟡 Important — Nécessaire pour opérer le service
-> **Statut :** ⬜ Non commencé
+> **Statut :** ✅ Terminé
 > **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 ✅ (toutes les entités existent)
 > **Application :** `apps/dashboard` (rôle ADMIN)
 
@@ -204,12 +204,12 @@ PATCH /admin/clients/:id/unblock
 
 ### 5.6 — Suivi des commandes
 
-- [ ] **Liste** (`/admin/orders`)
+- [x] **Liste** (`/admin/orders`)
   - Tableau : N°, client, pharmacie, livreur, statut, montant, date
   - Filtres : statut, dates, pharmacie, livreur
   - Vue "en cours" par défaut — Export CSV (optionnel)
 
-- [ ] **Détail** (`/admin/orders/:id`)
+- [x] **Détail** (`/admin/orders/:id`)
   - Toutes les infos + timeline complète des statuts
   - Paiement détaillé + chat entre les parties (lecture seule)
   - Actions admin :
@@ -231,7 +231,7 @@ POST  /admin/orders/:id/notes         → { content }
 
 ### 5.7 — Vue paiements
 
-- [ ] **Page Payments** (`/admin/payments`)
+- [x] **Page Payments** (`/admin/payments`)
   - Résumé financier : total encaissé, commissions, payouts
   - Liste des paiements avec statut
   - Liste des payouts livreurs
@@ -246,7 +246,7 @@ GET /admin/payments/summary
 
 ### 5.8 — Paramètres globaux
 
-- [ ] **Page Settings** (`/admin/settings`)
+- [x] **Page Settings** (`/admin/settings`)
   - **Tarification :**
     - Frais livraison base : 7,99€ | Par km supplémentaire : 1€ | Rayon inclus : 3 km
     - Tarif nuit : 9,99€ | Horaires nuit : 20h-7h

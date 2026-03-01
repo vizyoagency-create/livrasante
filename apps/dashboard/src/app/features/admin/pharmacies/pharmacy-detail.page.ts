@@ -160,8 +160,8 @@ import { STATUS_LABELS, STATUS_COLORS } from '../../../core/models/order.models'
 
         <!-- Reject modal -->
         @if (showRejectModal()) {
-          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" (click)="showRejectModal.set(false)">
-            <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" (click)="$event.stopPropagation()">
+          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" tabindex="-1" (click)="showRejectModal.set(false)" (keydown.escape)="showRejectModal.set(false)">
+            <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" role="document" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Refuser l'inscription</h3>
               <textarea
                 [(ngModel)]="rejectReason"

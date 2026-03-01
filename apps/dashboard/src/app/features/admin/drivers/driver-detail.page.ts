@@ -171,8 +171,8 @@ const VEHICLE_LABELS: Record<string, string> = { BICYCLE: 'Vélo', SCOOTER: 'Sco
 
         <!-- Reject modal -->
         @if (showRejectModal()) {
-          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" (click)="showRejectModal.set(false)">
-            <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" (click)="$event.stopPropagation()">
+          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" tabindex="-1" (click)="showRejectModal.set(false)" (keydown.escape)="showRejectModal.set(false)">
+            <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" role="document" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Refuser un document</h3>
               <select [(ngModel)]="rejectDocument" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3">
                 <option value="">Sélectionner le document</option>

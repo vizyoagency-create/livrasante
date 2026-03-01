@@ -191,7 +191,7 @@ docker compose up -d          # PostgreSQL (5433), Redis (6379), MinIO (9000/900
 | Phase 2 | App Mobile : Module Client   | ✅ Terminé      |
 | Phase 3 | Dashboard : Module Pharmacie | ✅ Terminé      |
 | Phase 4 | App Mobile : Module Livreur  | ✅ Terminé      |
-| Phase 5 | Dashboard : Module Admin     | ⬜ Non commencé |
+| Phase 5 | Dashboard : Module Admin     | ✅ Terminé      |
 | Phase 6 | Déploiement & Production     | ⬜ Non commencé |
 
 Détails complets dans `docs/phase{1-6}-*.md`.
