@@ -109,7 +109,7 @@ Développer le module admin du dashboard web `apps/dashboard` (partagé avec le 
 
 ### 5.2 — Dashboard principal (KPIs)
 
-- [ ] **Page Overview** (`/admin`)
+- [x] **Page Overview** (`/admin`)
   - **Compteurs temps réel :**
     - Pharmacies actives / en attente de validation
     - Livreurs actifs / en attente de validation

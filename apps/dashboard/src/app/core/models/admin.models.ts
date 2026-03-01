@@ -1,0 +1,186 @@
+// ─── Dashboard ────────────────────────────────────────
+
+export interface AdminDashboard {
+  pharmacies: { active: number; pending: number; blocked: number; total: number };
+  drivers: { active: number; pending: number; blocked: number; total: number };
+  clients: { total: number; newToday: number };
+  orders: {
+    today: { total: number; delivered: number; cancelled: number; inProgress: number };
+  };
+  revenue: { today: number; week: number; month: number };
+  kpis: {
+    platformCommissions: number;
+    avgDeliveryMinutes: number;
+    pharmacyAcceptanceRate: number;
+    deliveryCompletionRate: number;
+    avgDriverRating: number;
+  };
+  charts: {
+    ordersPerDay: Array<{ date: string; count: number }>;
+    ordersByStatus: Array<{ status: string; count: number }>;
+    topPharmacies: Array<{ id: string; name: string; count: number }>;
+  };
+}
+
+// ─── Pharmacy ─────────────────────────────────────────
+
+export interface AdminPharmacy {
+  id: string;
+  name: string;
+  siret: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  phone: string | null;
+  isValidated: boolean;
+  isOnline: boolean;
+  licenceUrl: string | null;
+  openingHours: unknown;
+  createdAt: string;
+  user: { id: string; email: string; isActive: boolean; createdAt?: string };
+  _count?: { orders: number; products?: number };
+  // Detail fields
+  licenceSignedUrl?: string | null;
+  recentOrders?: Array<{
+    id: string;
+    status: string;
+    totalAmount: number;
+    deliveryFee: number;
+    createdAt: string;
+    client: { firstName: string; lastName: string };
+  }>;
+  stats?: {
+    totalOrders: number;
+    totalRevenue: number;
+    acceptanceRate: number;
+  };
+}
+
+// ─── Driver ───────────────────────────────────────────
+
+export interface AdminDriver {
+  id: string;
+  firstName: string;
+  lastName: string;
+  vehicleType: string;
+  isValidated: boolean;
+  isAvailable: boolean;
+  idDocUrl: string | null;
+  kbisUrl: string | null;
+  ribIban: string | null;
+  vehiclePhoto: string | null;
+  createdAt: string;
+  user: { id: string; email: string; phone?: string | null; isActive: boolean; createdAt?: string };
+  _count?: { orders: number };
+  averageRating?: number | null;
+  reviewCount?: number;
+  // Detail fields
+  idDocSignedUrl?: string | null;
+  kbisSignedUrl?: string | null;
+  vehiclePhotoSignedUrl?: string | null;
+  recentOrders?: Array<{
+    id: string;
+    status: string;
+    totalAmount: number;
+    deliveryFee: number;
+    createdAt: string;
+    pharmacy: { name: string };
+  }>;
+  totalEarnings?: number;
+  reviews?: Array<{
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    client: { firstName: string; lastName: string };
+  }>;
+}
+
+// ─── Client ───────────────────────────────────────────
+
+export interface AdminClient {
+  id: string;
+  firstName: string;
+  lastName: string;
+  carteVitaleUrl: string | null;
+  mutuelleUrl: string | null;
+  createdAt: string;
+  user: { id: string; email: string; phone: string | null; isActive: boolean; createdAt?: string };
+  addresses?: Array<{ id: string; label: string; street: string; city: string; postalCode: string }>;
+  _count?: { orders: number };
+  recentOrders?: Array<{
+    id: string;
+    status: string;
+    totalAmount: number;
+    deliveryFee: number;
+    createdAt: string;
+    pharmacy: { name: string };
+  }>;
+}
+
+// ─── Payment ──────────────────────────────────────────
+
+export interface AdminPayment {
+  id: string;
+  orderId: string;
+  stripePaymentId: string;
+  amount: number;
+  platformFee: number;
+  driverPayout: number;
+  pharmacyPayout: number;
+  status: string;
+  createdAt: string;
+  order?: {
+    id: string;
+    client?: { firstName: string; lastName: string };
+    pharmacy?: { name: string };
+  };
+}
+
+export interface PaymentsSummary {
+  totalAmount: number;
+  totalPlatformFee: number;
+  totalDriverPayout: number;
+  totalPharmacyPayout: number;
+  count: number;
+}
+
+// ─── Settings ─────────────────────────────────────────
+
+export interface AdminSettings {
+  deliveryFeeBase: number;
+  deliveryFeePerKm: number;
+  deliveryBaseRadius: number;
+  nightFee: number;
+  nightStartHour: number;
+  nightEndHour: number;
+  parapharmacyCommission: number;
+  platformCommission: number;
+  driverSearchRadius: number;
+  driverTimeout: number;
+  driverMaxRetries: number;
+  serviceZones: Array<{ city: string; radius: number }>;
+}
+
+// ─── Audit Log ────────────────────────────────────────
+
+export interface AuditLogEntry {
+  id: string;
+  adminId: string;
+  action: string;
+  target: string;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+// ─── Generic ──────────────────────────────────────────
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
