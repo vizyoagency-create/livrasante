@@ -266,10 +266,10 @@ PATCH /admin/settings
 
 ### 5.9 — Backend AdminModule
 
-- [ ] Guard `@Roles('ADMIN')` sur l'ensemble du module
-- [ ] Dashboard stats avec requêtes SQL agrégées (pas de boucles JS)
-- [ ] Notifications aux utilisateurs lors des actions admin
-- [ ] **Audit log** : chaque action admin tracée (adminId, action, target, timestamp)
+- [x] Guard `@Roles('ADMIN')` sur l'ensemble du module
+- [x] Dashboard stats avec requêtes SQL agrégées (pas de boucles JS)
+- [x] Notifications aux utilisateurs lors des actions admin
+- [x] **Audit log** : chaque action admin tracée (adminId, action, target, timestamp)
 
 ---
 
