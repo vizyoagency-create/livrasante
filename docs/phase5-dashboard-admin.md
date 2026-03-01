@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🟡 Important — Nécessaire pour opérer le service
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 (toutes les entités existent)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 ✅ (toutes les entités existent)
 > **Application :** `apps/dashboard` (rôle ADMIN)
 
 ---
@@ -61,6 +61,16 @@
 | **PharmacyStatsService** | getStats(period) — KPIs + chart data |
 | **Inscription pharmacie** | Wizard multi-étapes (credentials → infos → documents → horaires) + page d'attente validation |
 | **Auth upsert** | `createWithRole` fait un upsert par email (gère les comptes seed avec vizgoAuthId fictif). `register` skip la création de records Pharmacy/Client si ils existent déjà |
+
+### Backend implémenté (Phase 4 — Module Livreur, testé E2E)
+
+| Module | Fonctionnalités admin-relevant |
+|--------|-------------------------------|
+| **DriversModule** | CRUD profil livreur, toggle disponibilité (`isAvailable`), position GPS (`currentLat/Lng`), historique commandes paginé (filtres période/statut), gains agrégés (jour/semaine/mois + daily breakdown), profil avec note moyenne. Commission livreur : `DRIVER_COMMISSION_RATE = 0.8` (80%) appliquée côté backend |
+| **DriverAssignmentService** | Algorithme d'assignation : Haversine distance, rayon 5km, tri par distance, timeout 60s, retry 2min, max 15min. State machine : READY → cherche livreur → DRIVER_ASSIGNED. Gestion refus/timeout → livreur suivant |
+| **Upload endpoints livreur** | `POST /upload/driver-id` (pièce d'identité), `POST /upload/driver-kbis` (Kbis), `POST /upload/driver-vehicle` (photo véhicule) — MIME validation, signed URLs |
+| **WebSocket driver events** | `join-driver` / `leave-driver` (personal room `driver:{userId}`), `driver:location-update`, `driver:new-mission`, `driver:mission-response`, `driver:mission-timeout`, `ws:authenticated` (post-auth room join, évite race condition) |
+| **Mobile — Module Livreur** | 4 onglets (Accueil, Historique, Gains, Profil), inscription KYC multi-étapes, page pending (polling 30s), mission modal (timer 60s, vibration, son), flow livraison 6 étapes (GPS deep link, pickup, delivery, confirmation photo), affichage breakdown frais livraison vs commission |
 
 ---
 

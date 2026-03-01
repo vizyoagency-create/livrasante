@@ -115,6 +115,10 @@ APRÈS avoir terminé une tâche ou un ensemble de tâches :
 - **Signals** : utiliser Angular `signal()` pour l'état local des composants
 - **Documents de santé** : Carte Vitale obligatoire (tiers payant, juin 2025) + Mutuelle optionnelle — stockés au niveau Client (`carteVitaleUrl`, `mutuelleUrl`), `DocumentUploadComponent` réutilisable, pré-remplissage profil → wizard commande
 - **Wizard contexte panier** : signal `startedFromCart` détecte si l'utilisateur vient du panier, adapte l'étape 1 du wizard (résumé panier + option ordonnance vs sélecteur binaire)
+- **WebSocket race condition** : le serveur émet `ws:authenticated` après validation JWT. Le client attend cet event pour `join-order`/`join-driver` (pas `connect`, car l'auth est async)
+- **Driver commission** : `DRIVER_COMMISSION_RATE = 0.8` dans `DriversService`. Toujours appliqué côté backend (getDailyStats, getOrderHistory, getEarnings). Frontend affiche `driverFee` (pas `deliveryFee * 0.8`)
+- **Driver assignment** : `DriverAssignmentService` — READY → Haversine (rayon 5km) → offre au plus proche → timeout 60s → livreur suivant → retry 2min → max 15min
+- **Upload metadata** : `sanitizeMetadata()` encode les caractères non-ASCII avec `encodeURIComponent()` avant envoi S3/MinIO (sinon SignatureDoesNotMatch)
 
 ## Tests
 

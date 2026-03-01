@@ -341,16 +341,16 @@ GET /drivers/me/earnings?period=week     → Gains agrégés + daily breakdown
 
 ## ✅ Critères de validation (Definition of Done)
 
-- [ ] Un livreur peut s'inscrire et soumettre ses documents KYC
-- [ ] Le livreur en attente de validation voit le statut de ses documents
-- [ ] Le livreur validé peut se mettre "en ligne" et recevoir des missions
-- [ ] La mission est proposée au livreur le plus proche de la pharmacie
-- [ ] Le livreur peut naviguer vers la pharmacie puis vers le client (GPS)
-- [ ] Le livreur peut confirmer le pickup et la livraison
-- [ ] La position du livreur est transmise en temps réel au client
-- [ ] L'historique des livraisons et les gains sont consultables
-- [ ] L'app fonctionne en arrière-plan (GPS continu pendant une mission)
-- [ ] L'app se build correctement pour Android
+- [x] Un livreur peut s'inscrire et soumettre ses documents KYC
+- [x] Le livreur en attente de validation voit le statut de ses documents
+- [x] Le livreur validé peut se mettre "en ligne" et recevoir des missions
+- [x] La mission est proposée au livreur le plus proche de la pharmacie
+- [x] Le livreur peut naviguer vers la pharmacie puis vers le client (GPS)
+- [x] Le livreur peut confirmer le pickup et la livraison
+- [x] La position du livreur est transmise en temps réel au client
+- [x] L'historique des livraisons et les gains sont consultables
+- [ ] L'app fonctionne en arrière-plan (GPS continu pendant une mission) → à tester sur device réel
+- [x] L'app se build correctement pour Android (Capacitor build OK)
 
 ---
 

@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🔴 Critique — Mise en production
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phases 3-5 (tout le MVP est développé)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 ✅ + Phase 5 (tout le MVP est développé)
 
 ---
 
@@ -42,6 +42,22 @@
 | **API — ClientsModule** | ✅ Testé | CRUD profil, CRUD adresses |
 | **API — PharmaciesModule** | ✅ Testé | Liste géoloc (Haversine), détail, catalogue filtré + paginé |
 | **Guide de test** | ✅ Rédigé | `docs/test-flow-phase2.md` — script E2E manuel complet avec checklist de validation |
+
+### Fonctionnalités implémentées (Phase 3 — Dashboard Pharmacie) ✅
+
+| Module | Statut | Détails |
+|--------|--------|---------|
+| **Dashboard — Pharmacie** | ✅ Testé | Layout partagé (sidebar + header), inscription wizard, gestion commandes (accept/refuse/set-price/ready), catalogue CRUD, chat temps réel, statistiques, paramètres |
+
+### Fonctionnalités implémentées (Phase 4 — Module Livreur) ✅
+
+| Module | Statut | Détails |
+|--------|--------|---------|
+| **Mobile — Livreur** | ✅ Testé E2E | Inscription KYC multi-étapes, page pending, toggle disponibilité, mission modal (timer 60s), flow livraison complet (6 étapes), historique + gains + profil, 4 onglets |
+| **API — DriversModule** | ✅ Testé | CRUD profil, availability toggle, GPS location (WebSocket), historique paginé, gains agrégés, note moyenne |
+| **API — DriverAssignment** | ✅ Testé E2E | Haversine distance, rayon 5km, timeout 60s, retry 2min, max 15min, commission 80% |
+| **API — Upload livreur** | ✅ Testé | Endpoints driver-id, driver-kbis, driver-vehicle, sanitizeMetadata (non-ASCII fix) |
+| **WebSocket driver** | ✅ Testé | join-driver, location-update, new-mission, mission-response, ws:authenticated (race condition fix) |
 
 ---
 
