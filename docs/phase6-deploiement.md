@@ -3,7 +3,7 @@
 > **Durée estimée :** 2-3 semaines
 > **Priorité :** 🔴 Critique — Mise en production
 > **Statut :** ⬜ Non commencé
-> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 ✅ + Phase 5 (tout le MVP est développé)
+> **Dépend de :** Phase 1 ✅ + Phase 2 ✅ + Phase 3 ✅ + Phase 4 ✅ + Phase 5 ✅ (tout le MVP est développé)
 
 ---
 
@@ -58,6 +58,20 @@
 | **API — DriverAssignment** | ✅ Testé E2E | Haversine distance, rayon 5km, timeout 60s, retry 2min, max 15min, commission 80% |
 | **API — Upload livreur** | ✅ Testé | Endpoints driver-id, driver-kbis, driver-vehicle, sanitizeMetadata (non-ASCII fix) |
 | **WebSocket driver** | ✅ Testé | join-driver, location-update, new-mission, mission-response, ws:authenticated (race condition fix) |
+
+### Fonctionnalités implémentées (Phase 5 — Dashboard Admin) ✅
+
+| Module | Statut | Détails |
+|--------|--------|---------|
+| **API — AdminModule** | ✅ Testé | 20+ endpoints (CRUD pharmacies/drivers/clients, orders force-status/reassign/refund/notes, payments, settings), `@Roles('ADMIN')`, audit logging |
+| **Dashboard — Admin KPIs** | ✅ Testé | Compteurs (pharmacies, livreurs, clients, commandes), revenus (jour/semaine/mois), KPIs opérationnels (temps livraison, taux acceptation/complétion, note), graphiques CSS bars (commandes/jour, répartition statuts, top 5 pharmacies) |
+| **Dashboard — Pharmacies** | ✅ Testé | Liste filtrée (status/ville/recherche) + détail avec licence, historique, actions (valider/refuser+modale/bloquer/débloquer) |
+| **Dashboard — Livreurs** | ✅ Testé | Liste filtrée (status/véhicule/recherche) + détail avec documents KYC (signed URLs), stats, actions (valider/refuser doc+modale/bloquer/débloquer) |
+| **Dashboard — Clients** | ✅ Testé | Liste avec recherche + détail avec adresses, documents, historique, actions (bloquer/débloquer) |
+| **Dashboard — Commandes** | ✅ Testé | Liste filtrée (statut/dates/pharmacie/livreur) + détail avec timeline, chat read-only, notes admin, modales (forcer statut, réassigner, rembourser) |
+| **Dashboard — Paiements** | ✅ Testé | Résumé (total/commissions/payouts), sélecteur période, table paginée, statuts `confirmed` + `succeeded` |
+| **Dashboard — Paramètres** | ✅ Testé | Formulaire tarification (8 champs), zones de service (dynamique), assignation livreurs (3 champs), sauvegarde via Settings key/value |
+| **AdminService frontend** | ✅ | Service HTTP complet (getDashboard, CRUD toutes entités, getPayments/Summary, get/updateSettings) |
 
 ---
 
