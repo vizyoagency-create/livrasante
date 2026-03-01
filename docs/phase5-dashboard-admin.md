@@ -138,12 +138,12 @@ GET /admin/dashboard → { pharmacies, drivers, clients, orders, revenue, kpis }
 
 ### 5.3 — Gestion des pharmacies
 
-- [ ] **Liste** (`/admin/pharmacies`)
+- [x] **Liste** (`/admin/pharmacies`)
   - Tableau : nom, ville, SIRET, statut (validée/en attente/bloquée), date inscription, nb commandes
   - Filtres : statut, ville — Recherche : nom ou SIRET
   - Actions rapides : valider, bloquer
 
-- [ ] **Détail** (`/admin/pharmacies/:id`)
+- [x] **Détail** (`/admin/pharmacies/:id`)
   - Infos complètes + documents soumis (licence) avec viewer
   - Historique commandes + statistiques (CA, taux d'acceptation)
   - Actions : ✅ Valider / ❌ Refuser (+ motif) / 🚫 Bloquer / 🔓 Débloquer
@@ -162,11 +162,11 @@ PATCH /admin/pharmacies/:id/unblock
 
 ### 5.4 — Gestion des livreurs
 
-- [ ] **Liste** (`/admin/drivers`)
+- [x] **Liste** (`/admin/drivers`)
   - Tableau : nom, véhicule, statut, note moyenne, nb courses
   - Filtres : statut, véhicule — Recherche : nom
 
-- [ ] **Détail** (`/admin/drivers/:id`)
+- [x] **Détail** (`/admin/drivers/:id`)
   - Infos personnelles + documents KYC avec viewer :
     - Pièce d'identité (vérifier validité)
     - Kbis (vérifier date < 3 mois)
@@ -189,9 +189,9 @@ PATCH /admin/drivers/:id/unblock
 
 ### 5.5 — Gestion des clients
 
-- [ ] **Liste** (`/admin/clients`) — Tableau, recherche par nom/email/téléphone
-- [ ] **Détail** (`/admin/clients/:id`) — Infos, adresses, historique commandes
-- [ ] Actions : bloquer / débloquer
+- [x] **Liste** (`/admin/clients`) — Tableau, recherche par nom/email/téléphone
+- [x] **Détail** (`/admin/clients/:id`) — Infos, adresses, historique commandes
+- [x] Actions : bloquer / débloquer
 
 ```
 GET   /admin/clients?page=1&search=x
