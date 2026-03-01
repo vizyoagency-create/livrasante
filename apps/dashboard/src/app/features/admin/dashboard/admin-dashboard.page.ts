@@ -240,7 +240,7 @@ export class AdminDashboardPage implements OnInit, OnDestroy {
   }
 
   formatMinutes(minutes: number): string {
-    if (minutes === 0) return '—';
+    if (minutes <= 0) return '—';
     if (minutes < 60) return `${minutes} min`;
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;

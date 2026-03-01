@@ -82,7 +82,7 @@ import { AdminPayment, PaymentsSummary } from '../../../core/models/admin.models
                     <td class="px-4 py-3 text-sm text-gray-600 text-right">{{ formatCurrency(payment.platformFee) }}</td>
                     <td class="px-4 py-3">
                       <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full"
-                        [class]="payment.status === 'succeeded' ? 'bg-green-100 text-green-700' : payment.status === 'refunded' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'">
+                        [class]="payment.status === 'succeeded' || payment.status === 'confirmed' ? 'bg-green-100 text-green-700' : payment.status === 'refunded' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'">
                         {{ getPaymentStatusLabel(payment.status) }}
                       </span>
                     </td>
@@ -144,7 +144,7 @@ export class PaymentsPage implements OnInit {
   }
 
   getPaymentStatusLabel(status: string): string {
-    const labels: Record<string, string> = { succeeded: 'Réussi', refunded: 'Remboursé', pending: 'En attente', requires_capture: 'A capturer', canceled: 'Annulé' };
+    const labels: Record<string, string> = { succeeded: 'Réussi', confirmed: 'Confirmé', refunded: 'Remboursé', pending: 'En attente', requires_capture: 'A capturer', canceled: 'Annulé' };
     return labels[status] ?? status;
   }
 

@@ -164,21 +164,22 @@ export class AdminService {
       // Revenue
       this.prisma.payment.aggregate({
         _sum: { amount: true, platformFee: true },
-        where: { createdAt: { gte: todayStart }, status: 'succeeded' },
+        where: { createdAt: { gte: todayStart }, status: { in: ['succeeded', 'confirmed'] } },
       }),
       this.prisma.payment.aggregate({
         _sum: { amount: true, platformFee: true },
-        where: { createdAt: { gte: weekStart }, status: 'succeeded' },
+        where: { createdAt: { gte: weekStart }, status: { in: ['succeeded', 'confirmed'] } },
       }),
       this.prisma.payment.aggregate({
         _sum: { amount: true, platformFee: true },
-        where: { createdAt: { gte: monthStart }, status: 'succeeded' },
+        where: { createdAt: { gte: monthStart }, status: { in: ['succeeded', 'confirmed'] } },
       }),
       // Avg delivery time (minutes) for delivered orders
       this.prisma.$queryRaw<[{ avg_minutes: number | null }]>`
         SELECT AVG(EXTRACT(EPOCH FROM ("deliveredAt" - "createdAt")) / 60) as avg_minutes
         FROM "Order"
         WHERE status = 'DELIVERED' AND "deliveredAt" IS NOT NULL
+          AND "deliveredAt" > "createdAt"
           AND "createdAt" >= ${monthStart}
       `,
       // Acceptance rate
@@ -1138,7 +1139,7 @@ export class AdminService {
   }
 
   async getPaymentsSummary(period?: string) {
-    const where: Prisma.PaymentWhereInput = { status: 'succeeded' };
+    const where: Prisma.PaymentWhereInput = { status: { in: ['succeeded', 'confirmed'] } };
     if (period) {
       const now = new Date();
       const start = new Date(now);
