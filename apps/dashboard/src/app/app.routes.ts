@@ -45,16 +45,13 @@ export const appRoutes: Route[] = [
     ],
   },
 
-  /* ── Admin (authenticated + ADMIN role) — Phase 5 ── */
+  /* ── Admin (authenticated + ADMIN role) ── */
   {
     path: 'admin',
     component: LayoutComponent,
     canActivate: [authGuard, roleGuard([UserRole.ADMIN])],
     loadChildren: () =>
-      import('./features/pharmacy/pharmacy.routes').then(
-        (m) => m.pharmacyRoutes
-      ),
-    // TODO Phase 5: replace with admin routes
+      import('./features/admin/admin.routes').then((m) => m.adminRoutes),
   },
 
   /* ── Default redirect ── */

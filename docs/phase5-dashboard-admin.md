@@ -84,10 +84,10 @@ Développer le module admin du dashboard web `apps/dashboard` (partagé avec le 
 
 ### 5.1 — Architecture & Layout
 
-- [ ] Module admin dans `apps/dashboard` (même codebase que le module Pharmacie — Phase 3)
-- [ ] Layout partagé avec le module Pharmacie (sidebar + header + zone principale)
-- [ ] Login partagé : après authentification, l'API retourne le `role` dans le JWT → redirection vers `/admin/dashboard`
-- [ ] Routing (rôle ADMIN, lazy-loaded — le code pharmacie n'est jamais chargé) :
+- [x] Module admin dans `apps/dashboard` (même codebase que le module Pharmacie — Phase 3)
+- [x] Layout partagé avec le module Pharmacie (sidebar + header + zone principale)
+- [x] Login partagé : après authentification, l'API retourne le `role` dans le JWT → redirection vers `/admin/dashboard`
+- [x] Routing (rôle ADMIN, lazy-loaded — le code pharmacie n'est jamais chargé) :
   ```
   /auth/login                    → Connexion (partagé pharmacie + admin)
   /admin/dashboard               → Vue d'ensemble (KPIs)
@@ -102,8 +102,8 @@ Développer le module admin du dashboard web `apps/dashboard` (partagé avec le 
   /admin/payments                → Vue paiements
   /admin/settings                → Paramètres globaux
   ```
-- [ ] Guard : rôle `ADMIN` exclusivement
-- [ ] Design responsive (desktop + tablette)
+- [x] Guard : rôle `ADMIN` exclusivement
+- [x] Design responsive (desktop + tablette)
 
 ---
 

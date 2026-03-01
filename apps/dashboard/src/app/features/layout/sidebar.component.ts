@@ -172,8 +172,10 @@ export class SidebarComponent {
   private readonly adminItems: NavItem[] = [
     { label: 'Tableau de bord', icon: '📊', route: '/admin/dashboard' },
     { label: 'Pharmacies', icon: '🏥', route: '/admin/pharmacies' },
-    { label: 'Utilisateurs', icon: '👥', route: '/admin/users' },
+    { label: 'Livreurs', icon: '🚗', route: '/admin/drivers' },
+    { label: 'Clients', icon: '👥', route: '/admin/clients' },
     { label: 'Commandes', icon: '📦', route: '/admin/orders' },
+    { label: 'Paiements', icon: '💳', route: '/admin/payments' },
     { label: 'Paramètres', icon: '⚙️', route: '/admin/settings' },
   ];
 
