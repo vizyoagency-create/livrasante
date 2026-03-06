@@ -1,0 +1,124 @@
+// =============================================================================
+// LivraSanté — Design Tokens
+// CSS Custom Properties utilisées par tous les composants
+// =============================================================================
+
+:root {
+  // ─── Primary — Vert Pharmacie ─────────────────────────────────
+  --ls-primary-50: #ecfdf5;
+  --ls-primary-100: #d1fae5;
+  --ls-primary-200: #a7f3d0;
+  --ls-primary-300: #6ee7b7;
+  --ls-primary-400: #34d399;
+  --ls-primary-500: #1b7a4a;
+  --ls-primary-600: #186b41;
+  --ls-primary-700: #14532d;
+  --ls-primary-800: #0f3d22;
+  --ls-primary-900: #0a2616;
+
+  // ─── Gradient CTA ─────────────────────────────────────────────
+  --ls-gradient-cta: linear-gradient(135deg, #1b7a4a, #10b981);
+  --ls-gradient-cta-hover: linear-gradient(135deg, #186b41, #0d9668);
+
+  // ─── Secondary — Bleu ─────────────────────────────────────────
+  --ls-secondary-50: #eff6ff;
+  --ls-secondary-100: #dbeafe;
+  --ls-secondary-500: #2563eb;
+  --ls-secondary-600: #1d4ed8;
+  --ls-secondary-700: #1e40af;
+
+  // ─── Tertiary — Ambre ─────────────────────────────────────────
+  --ls-tertiary-50: #fffbeb;
+  --ls-tertiary-100: #fef3c7;
+  --ls-tertiary-500: #f59e0b;
+  --ls-tertiary-600: #d97706;
+
+  // ─── Neutres ──────────────────────────────────────────────────
+  --ls-gray-50: #fafbfc;
+  --ls-gray-100: #f3f4f6;
+  --ls-gray-200: #e5e7eb;
+  --ls-gray-300: #d1d5db;
+  --ls-gray-400: #9ca3af;
+  --ls-gray-500: #6b7280;
+  --ls-gray-600: #4b5563;
+  --ls-gray-700: #374151;
+  --ls-gray-800: #1f2937;
+  --ls-gray-900: #111827;
+
+  // ─── Sémantiques ──────────────────────────────────────────────
+  --ls-success: #16a34a;
+  --ls-warning: #f59e0b;
+  --ls-danger: #dc2626;
+  --ls-info: #2563eb;
+
+  // ─── Surfaces ─────────────────────────────────────────────────
+  --ls-surface-primary: #ffffff;
+  --ls-surface-secondary: #fafbfc;
+  --ls-surface-elevated: #ffffff;
+
+  // ─── Typographie ──────────────────────────────────────────────
+  --ls-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+
+  --ls-text-xs: 12px;
+  --ls-text-sm: 13px;
+  --ls-text-base: 15px;
+  --ls-text-lg: 17px;
+  --ls-text-xl: 20px;
+  --ls-text-2xl: 24px;
+  --ls-text-3xl: 30px;
+  --ls-text-4xl: 36px;
+
+  --ls-leading-xs: 16px;
+  --ls-leading-sm: 18px;
+  --ls-leading-base: 22px;
+  --ls-leading-lg: 24px;
+  --ls-leading-xl: 28px;
+  --ls-leading-2xl: 32px;
+  --ls-leading-3xl: 36px;
+  --ls-leading-4xl: 40px;
+
+  --ls-font-normal: 400;
+  --ls-font-medium: 500;
+  --ls-font-semibold: 600;
+  --ls-font-bold: 700;
+  --ls-font-extrabold: 800;
+
+  // ─── Espacements ──────────────────────────────────────────────
+  --ls-space-0: 0px;
+  --ls-space-1: 4px;
+  --ls-space-2: 8px;
+  --ls-space-3: 12px;
+  --ls-space-4: 16px;
+  --ls-space-5: 20px;
+  --ls-space-6: 24px;
+  --ls-space-7: 28px;
+  --ls-space-8: 32px;
+  --ls-space-10: 40px;
+  --ls-space-12: 48px;
+  --ls-space-16: 64px;
+
+  // ─── Border Radius ────────────────────────────────────────────
+  --ls-radius-sm: 8px;
+  --ls-radius-md: 12px;
+  --ls-radius-lg: 16px;
+  --ls-radius-xl: 20px;
+  --ls-radius-2xl: 24px;
+  --ls-radius-full: 9999px;
+
+  // ─── Shadows ──────────────────────────────────────────────────
+  --ls-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ls-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07),
+    0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --ls-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08),
+    0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --ls-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08),
+    0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  --ls-shadow-card: 0 2px 8px rgba(27, 122, 74, 0.06);
+
+  // ─── Transitions ──────────────────────────────────────────────
+  --ls-transition-fast: 150ms ease-out;
+  --ls-transition-normal: 250ms ease-out;
+  --ls-transition-slow: 350ms ease-out;
+  --ls-transition-spring: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}

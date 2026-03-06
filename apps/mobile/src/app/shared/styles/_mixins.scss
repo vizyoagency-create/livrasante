@@ -1,0 +1,180 @@
+// =============================================================================
+// LivraSanté — SCSS Mixins
+// Patterns réutilisables pour les composants
+// =============================================================================
+
+// ─── Bouton gradient CTA ────────────────────────────────────────
+@mixin gradient-btn($size: 'md') {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-2);
+  background: var(--ls-gradient-cta);
+  color: #ffffff;
+  font-family: var(--ls-font-family);
+  font-weight: var(--ls-font-semibold);
+  border: none;
+  cursor: pointer;
+  transition: all var(--ls-transition-fast);
+  -webkit-tap-highlight-color: transparent;
+
+  @if $size == 'sm' {
+    height: 36px;
+    padding: 0 var(--ls-space-4);
+    font-size: var(--ls-text-sm);
+    border-radius: var(--ls-radius-sm);
+  } @else if $size == 'lg' {
+    height: 54px;
+    padding: 0 var(--ls-space-6);
+    font-size: var(--ls-text-base);
+    border-radius: var(--ls-radius-xl);
+  } @else {
+    height: 44px;
+    padding: 0 var(--ls-space-5);
+    font-size: var(--ls-text-base);
+    border-radius: var(--ls-radius-md);
+  }
+
+  &:active {
+    background: var(--ls-gradient-cta-hover);
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+// ─── Carte standard ─────────────────────────────────────────────
+@mixin card($variant: 'default') {
+  background: var(--ls-surface-elevated);
+  border-radius: var(--ls-radius-lg);
+  transition: all var(--ls-transition-fast);
+
+  @if $variant == 'elevated' {
+    box-shadow: var(--ls-shadow-lg);
+  } @else if $variant == 'outlined' {
+    border: 1.5px solid var(--ls-gray-200);
+    box-shadow: none;
+  } @else if $variant == 'accent' {
+    box-shadow: var(--ls-shadow-md);
+    border-left: 4px solid var(--ls-primary-500);
+  } @else {
+    box-shadow: var(--ls-shadow-md);
+  }
+}
+
+// ─── Carte cliquable ────────────────────────────────────────────
+@mixin card-clickable() {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.98);
+    transition: transform var(--ls-transition-fast);
+  }
+}
+
+// ─── Input standard ─────────────────────────────────────────────
+@mixin input-field() {
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--ls-space-4);
+  background: var(--ls-gray-100);
+  border: 1.5px solid var(--ls-gray-200);
+  border-radius: 14px;
+  font-family: var(--ls-font-family);
+  font-size: var(--ls-text-base);
+  color: var(--ls-gray-800);
+  outline: none;
+  transition: all var(--ls-transition-fast);
+
+  &::placeholder {
+    color: var(--ls-gray-400);
+  }
+
+  &:focus {
+    border-color: var(--ls-primary-500);
+    background: var(--ls-surface-primary);
+    box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.1);
+  }
+}
+
+// ─── Input erreur ───────────────────────────────────────────────
+@mixin input-error() {
+  border-color: var(--ls-danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+// ─── Section de page ────────────────────────────────────────────
+@mixin page-section() {
+  background: var(--ls-surface-elevated);
+  border-radius: var(--ls-radius-lg);
+  box-shadow: var(--ls-shadow-card);
+  padding: var(--ls-space-5);
+  margin-bottom: var(--ls-space-4);
+}
+
+// ─── Titre de section ───────────────────────────────────────────
+@mixin section-title() {
+  font-size: var(--ls-text-lg);
+  font-weight: var(--ls-font-semibold);
+  color: var(--ls-gray-800);
+  line-height: var(--ls-leading-lg);
+  margin: 0;
+}
+
+// ─── Badge pill ─────────────────────────────────────────────────
+@mixin badge($bg, $color) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-1);
+  padding: var(--ls-space-1) var(--ls-space-2);
+  background: $bg;
+  color: $color;
+  font-size: var(--ls-text-xs);
+  font-weight: var(--ls-font-semibold);
+  border-radius: var(--ls-radius-full);
+  line-height: var(--ls-leading-xs);
+  white-space: nowrap;
+}
+
+// ─── Fond dégradé ───────────────────────────────────────────────
+@mixin gradient-bg($variant: 'green') {
+  @if $variant == 'green' {
+    background: linear-gradient(
+      180deg,
+      var(--ls-primary-50) 0%,
+      var(--ls-surface-primary) 100%
+    );
+  } @else if $variant == 'blue' {
+    background: linear-gradient(
+      180deg,
+      var(--ls-secondary-50) 0%,
+      var(--ls-surface-primary) 100%
+    );
+  }
+}
+
+// ─── Texte tronqué (ellipsis) ───────────────────────────────────
+@mixin text-truncate($lines: 1) {
+  @if $lines == 1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  } @else {
+    display: -webkit-box;
+    -webkit-line-clamp: $lines;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+// ─── Glass effect (léger) ───────────────────────────────────────
+@mixin glass() {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

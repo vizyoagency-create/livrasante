@@ -2,6 +2,10 @@
 // LivraSanté — Global Styles
 // =============================================================================
 
+// ─── LivraSanté Design System (must be before @import) ──────────
+@use './app/shared/styles/tokens';
+@use './app/shared/styles/animations';
+
 // ─── Ionic Core CSS ─────────────────────────────────────────────
 @import '@ionic/angular/css/core.css';
 @import '@ionic/angular/css/normalize.css';
@@ -18,6 +22,7 @@
 
 // ─── Dark Mode (auto via prefers-color-scheme) ──────────────────
 // @import '@ionic/angular/css/palettes/dark.system.css';
+
 
 // ─── Box-sizing global (évite les débordements width + padding) ──
 *,

@@ -1,0 +1,326 @@
+// =============================================================================
+// LivraSanté — Illustration SVG Map
+// Illustrations thématiques pour pages et empty states.
+// Couleurs hardcodées pour correspondre au design system.
+// =============================================================================
+
+const PRIMARY = '#1B7A4A';
+const PRIMARY_LIGHT = '#D1FAE5';
+const PRIMARY_LIGHTER = '#ECFDF5';
+const EMERALD = '#10B981';
+const SECONDARY = '#2563EB';
+const SECONDARY_LIGHT = '#DBEAFE';
+const GRAY_200 = '#E5E7EB';
+const GRAY_400 = '#9CA3AF';
+const GRAY_600 = '#4B5563';
+const WHITE = '#FFFFFF';
+
+export const ILLUSTRATION_MAP: Record<string, string> = {
+  // ─── Welcome — Livreur à vélo avec sac pharmacie ──────────────
+  welcome: `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Sky / background circle -->
+    <circle cx="140" cy="140" r="130" fill="${PRIMARY_LIGHTER}" opacity="0.5"/>
+    <circle cx="140" cy="140" r="90" fill="${PRIMARY_LIGHT}" opacity="0.4"/>
+
+    <!-- Road -->
+    <ellipse cx="140" cy="230" rx="120" ry="12" fill="${GRAY_200}"/>
+
+    <!-- Buildings silhouette -->
+    <rect x="30" y="120" width="28" height="110" rx="2" fill="${GRAY_200}" opacity="0.7"/>
+    <rect x="35" y="130" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="45" y="130" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="35" y="145" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="45" y="145" width="6" height="8" rx="1" fill="${WHITE}"/>
+
+    <rect x="220" y="100" width="32" height="130" rx="2" fill="${GRAY_200}" opacity="0.7"/>
+    <rect x="226" y="110" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="238" y="110" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="226" y="125" width="6" height="8" rx="1" fill="${WHITE}"/>
+    <rect x="238" y="125" width="6" height="8" rx="1" fill="${WHITE}"/>
+
+    <!-- Pharmacy building -->
+    <rect x="62" y="140" width="44" height="90" rx="3" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2"/>
+    <rect x="72" y="210" width="24" height="20" rx="2" fill="${PRIMARY_LIGHT}"/>
+    <rect x="70" y="148" width="28" height="20" rx="2" fill="${PRIMARY_LIGHT}"/>
+    <!-- Cross -->
+    <rect x="80" y="152" width="8" height="14" rx="1" fill="${PRIMARY}"/>
+    <rect x="77" y="156" width="14" height="6" rx="1" fill="${PRIMARY}"/>
+
+    <!-- Bicycle -->
+    <circle cx="155" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
+    <circle cx="205" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
+    <!-- Frame -->
+    <line x1="155" y1="212" x2="175" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+    <line x1="175" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+    <line x1="175" y1="190" x2="195" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+    <line x1="195" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+    <!-- Handlebar -->
+    <line x1="195" y1="190" x2="200" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="196" y1="180" x2="206" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Seat -->
+    <line x1="175" y1="190" x2="170" y2="180" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="166" y1="180" x2="174" y2="180" stroke="${GRAY_600}" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Rider body -->
+    <circle cx="172" cy="155" r="12" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
+    <!-- Helmet -->
+    <path d="M162 150 Q172 138 182 150" fill="${EMERALD}" stroke="${EMERALD}" stroke-width="1.5"/>
+    <!-- Body -->
+    <path d="M172 167 L172 192" stroke="${PRIMARY}" stroke-width="3" stroke-linecap="round"/>
+    <!-- Arms -->
+    <path d="M172 175 L196 180" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Legs -->
+    <path d="M172 192 L160 212" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M172 192 L180 205" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+
+    <!-- Delivery bag on back -->
+    <rect x="156" y="168" width="22" height="24" rx="3" fill="${PRIMARY}" stroke="${WHITE}" stroke-width="1"/>
+    <!-- Cross on bag -->
+    <rect x="164" y="172" width="6" height="14" rx="1" fill="${WHITE}"/>
+    <rect x="161" y="177" width="12" height="4" rx="1" fill="${WHITE}"/>
+  </svg>`,
+
+  // ─── Auth — Shield avec cadenas ───────────────────────────────
+  auth: `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="140" cy="140" r="120" fill="${PRIMARY_LIGHTER}" opacity="0.4"/>
+
+    <!-- Shield -->
+    <path d="M140 40 L220 75 L220 150 C220 200 180 240 140 255 C100 240 60 200 60 150 L60 75 Z"
+          fill="${WHITE}" stroke="${PRIMARY}" stroke-width="3"/>
+
+    <!-- Inner shield -->
+    <path d="M140 60 L200 88 L200 150 C200 190 170 220 140 232 C110 220 80 190 80 150 L80 88 Z"
+          fill="${PRIMARY_LIGHT}" opacity="0.5"/>
+
+    <!-- Lock icon -->
+    <rect x="118" y="140" width="44" height="36" rx="6" fill="${PRIMARY}" stroke="${WHITE}" stroke-width="2"/>
+    <path d="M125 140 V126 C125 116 133 108 140 108 C147 108 155 116 155 126 V140"
+          fill="none" stroke="${PRIMARY}" stroke-width="4" stroke-linecap="round"/>
+    <!-- Keyhole -->
+    <circle cx="140" cy="155" r="5" fill="${WHITE}"/>
+    <rect x="138" y="157" width="4" height="8" rx="1" fill="${WHITE}"/>
+
+    <!-- Checkmark accent -->
+    <circle cx="200" cy="85" r="18" fill="${EMERALD}"/>
+    <polyline points="192,85 198,91 210,79" fill="none" stroke="${WHITE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Decorative dots -->
+    <circle cx="70" cy="100" r="4" fill="${PRIMARY}" opacity="0.2"/>
+    <circle cx="55" cy="120" r="3" fill="${EMERALD}" opacity="0.3"/>
+    <circle cx="210" cy="200" r="4" fill="${PRIMARY}" opacity="0.2"/>
+    <circle cx="225" cy="180" r="3" fill="${EMERALD}" opacity="0.3"/>
+  </svg>`,
+
+  // ─── Empty Orders — Boîte vide ────────────────────────────────
+  'empty-orders': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="140" cy="140" r="110" fill="${PRIMARY_LIGHTER}" opacity="0.3"/>
+
+    <!-- Box -->
+    <path d="M80 110 L140 80 L200 110 L200 195 L140 225 L80 195 Z"
+          fill="${WHITE}" stroke="${GRAY_400}" stroke-width="2"/>
+    <path d="M80 110 L140 140 L200 110" fill="none" stroke="${GRAY_400}" stroke-width="2"/>
+    <line x1="140" y1="140" x2="140" y2="225" stroke="${GRAY_400}" stroke-width="2"/>
+
+    <!-- Left face -->
+    <path d="M80 110 L140 140 L140 225 L80 195 Z" fill="${GRAY_200}" opacity="0.5"/>
+
+    <!-- Flaps open -->
+    <path d="M80 110 L100 85 L140 80" fill="none" stroke="${GRAY_400}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M200 110 L180 85 L140 80" fill="none" stroke="${GRAY_400}" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Question mark -->
+    <text x="140" y="175" text-anchor="middle" font-family="Inter, sans-serif"
+          font-size="36" font-weight="700" fill="${GRAY_400}">?</text>
+
+    <!-- Decorative sparkles -->
+    <path d="M60 90 L65 80 L70 90 L65 100 Z" fill="${PRIMARY}" opacity="0.2"/>
+    <path d="M220 90 L225 80 L230 90 L225 100 Z" fill="${EMERALD}" opacity="0.2"/>
+    <circle cx="50" cy="180" r="3" fill="${PRIMARY}" opacity="0.15"/>
+    <circle cx="230" cy="170" r="3" fill="${EMERALD}" opacity="0.15"/>
+  </svg>`,
+
+  // ─── Empty Pharmacies — Recherche vide ────────────────────────
+  'empty-pharmacies': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="140" cy="140" r="110" fill="${PRIMARY_LIGHTER}" opacity="0.3"/>
+
+    <!-- Magnifying glass -->
+    <circle cx="130" cy="130" r="55" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="3"/>
+    <circle cx="130" cy="130" r="40" fill="${PRIMARY_LIGHT}" opacity="0.4"/>
+    <line x1="170" y1="170" x2="210" y2="210" stroke="${PRIMARY}" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Pharmacy cross in glass -->
+    <rect x="123" y="113" width="14" height="34" rx="2" fill="${PRIMARY}" opacity="0.4"/>
+    <rect x="113" y="123" width="34" height="14" rx="2" fill="${PRIMARY}" opacity="0.4"/>
+
+    <!-- X mark -->
+    <circle cx="210" cy="210" r="16" fill="${GRAY_400}" opacity="0.3"/>
+    <line x1="203" y1="203" x2="217" y2="217" stroke="${GRAY_600}" stroke-width="3" stroke-linecap="round"/>
+    <line x1="217" y1="203" x2="203" y2="217" stroke="${GRAY_600}" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Decorative -->
+    <circle cx="60" cy="80" r="4" fill="${PRIMARY}" opacity="0.15"/>
+    <circle cx="230" cy="100" r="3" fill="${EMERALD}" opacity="0.2"/>
+    <circle cx="70" cy="200" r="3" fill="${SECONDARY}" opacity="0.15"/>
+  </svg>`,
+
+  // ─── Success — Checkmark avec confettis ───────────────────────
+  success: `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="140" cy="140" r="110" fill="${PRIMARY_LIGHTER}" opacity="0.3"/>
+
+    <!-- Main circle -->
+    <circle cx="140" cy="140" r="70" fill="${PRIMARY}" opacity="0.1"/>
+    <circle cx="140" cy="140" r="55" fill="${WHITE}" stroke="${EMERALD}" stroke-width="4"/>
+
+    <!-- Checkmark -->
+    <polyline points="115,140 132,157 165,124" fill="none" stroke="${EMERALD}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Confetti -->
+    <rect x="60" y="70" width="8" height="8" rx="1" fill="${PRIMARY}" opacity="0.6" transform="rotate(20 64 74)"/>
+    <rect x="200" y="60" width="10" height="6" rx="1" fill="${EMERALD}" opacity="0.5" transform="rotate(-15 205 63)"/>
+    <rect x="220" y="120" width="6" height="10" rx="1" fill="${SECONDARY}" opacity="0.4" transform="rotate(30 223 125)"/>
+    <rect x="50" y="150" width="8" height="6" rx="1" fill="#F59E0B" opacity="0.5" transform="rotate(-10 54 153)"/>
+    <rect x="190" y="200" width="8" height="8" rx="1" fill="${PRIMARY}" opacity="0.4" transform="rotate(45 194 204)"/>
+    <rect x="80" y="210" width="6" height="8" rx="1" fill="${EMERALD}" opacity="0.4" transform="rotate(-25 83 214)"/>
+
+    <!-- Stars -->
+    <circle cx="85" cy="95" r="4" fill="${PRIMARY}" opacity="0.3"/>
+    <circle cx="210" cy="85" r="3" fill="${EMERALD}" opacity="0.4"/>
+    <circle cx="195" cy="180" r="3" fill="${SECONDARY}" opacity="0.3"/>
+    <circle cx="75" cy="170" r="4" fill="#F59E0B" opacity="0.3"/>
+
+    <!-- Sparkle lines -->
+    <line x1="58" y1="105" x2="70" y2="100" stroke="${PRIMARY}" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+    <line x1="215" y1="155" x2="225" y2="148" stroke="${EMERALD}" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+  </svg>`,
+
+  // ─── Splash — Scène pharmacie/santé (plein écran) ─────────────
+  splash: `<svg viewBox="0 0 400 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Ground ellipse -->
+    <ellipse cx="200" cy="460" rx="180" ry="20" fill="${PRIMARY}" opacity="0.15"/>
+
+    <!-- Large medicine bottle (center) -->
+    <rect x="155" y="180" width="90" height="180" rx="12" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2.5"/>
+    <rect x="165" y="165" width="70" height="25" rx="6" fill="${PRIMARY}"/>
+    <rect x="172" y="170" width="56" height="15" rx="4" fill="#14532D"/>
+    <!-- Label on bottle -->
+    <rect x="170" y="220" width="60" height="50" rx="6" fill="${PRIMARY_LIGHT}"/>
+    <!-- Heart + pulse on label -->
+    <path d="M195 235 C195 228 185 228 185 235 C185 242 195 250 195 250 C195 250 205 242 205 235 C205 228 195 228 195 235Z" fill="${EMERALD}"/>
+    <polyline points="172,260 182,260 188,248 194,270 200,252 206,260 228,260" fill="none" stroke="${PRIMARY}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Rx symbol -->
+    <text x="200" y="310" text-anchor="middle" font-family="Inter, serif" font-size="28" font-weight="700" fill="${PRIMARY}" opacity="0.15">Rx</text>
+
+    <!-- Pill blister pack (left) -->
+    <g transform="translate(30, 240) rotate(-12)">
+      <rect width="80" height="120" rx="8" fill="${WHITE}" stroke="${GRAY_200}" stroke-width="2"/>
+      <!-- Pills in blister -->
+      <circle cx="22" cy="25" r="10" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="52" cy="25" r="10" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="22" cy="55" r="10" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="52" cy="55" r="10" fill="${EMERALD}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="22" cy="85" r="10" fill="${EMERALD}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="52" cy="85" r="10" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="1.5"/>
+    </g>
+
+    <!-- Small pill bottle (right) -->
+    <g transform="translate(280, 280)">
+      <rect x="0" y="20" width="55" height="100" rx="10" fill="${EMERALD}" stroke="${PRIMARY}" stroke-width="2"/>
+      <rect x="5" y="8" width="45" height="18" rx="5" fill="${PRIMARY}"/>
+      <rect x="10" y="12" width="35" height="10" rx="3" fill="#14532D"/>
+      <!-- Label -->
+      <rect x="10" y="45" width="35" height="30" rx="4" fill="${WHITE}" opacity="0.8"/>
+      <rect x="15" y="53" width="25" height="3" rx="1" fill="${PRIMARY}" opacity="0.4"/>
+      <rect x="15" y="60" width="18" height="3" rx="1" fill="${PRIMARY}" opacity="0.3"/>
+    </g>
+
+    <!-- Stethoscope (left top) -->
+    <g transform="translate(40, 140)">
+      <path d="M25 0 C25 0 10 30 10 55 C10 72 20 82 35 82 C50 82 60 72 60 55 C60 30 45 0 45 0"
+            fill="none" stroke="${PRIMARY}" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="35" cy="90" r="14" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="3"/>
+      <circle cx="35" cy="90" r="6" fill="${PRIMARY_LIGHT}"/>
+      <!-- Earpieces -->
+      <line x1="25" y1="0" x2="20" y2="-8" stroke="${PRIMARY}" stroke-width="3" stroke-linecap="round"/>
+      <line x1="45" y1="0" x2="50" y2="-8" stroke="${PRIMARY}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="20" cy="-10" r="4" fill="${GRAY_400}"/>
+      <circle cx="50" cy="-10" r="4" fill="${GRAY_400}"/>
+    </g>
+
+    <!-- Pharmacy cross (top right) -->
+    <g transform="translate(290, 120)">
+      <circle cx="30" cy="30" r="30" fill="${PRIMARY}" opacity="0.1"/>
+      <rect x="20" y="8" width="20" height="44" rx="4" fill="${PRIMARY}"/>
+      <rect x="8" y="20" width="44" height="20" rx="4" fill="${PRIMARY}"/>
+    </g>
+
+    <!-- Scattered pills -->
+    <!-- Capsule 1 -->
+    <g transform="translate(90, 410) rotate(25)">
+      <rect width="30" height="14" rx="7" fill="${EMERALD}"/>
+      <rect x="15" width="15" height="14" rx="0" fill="${PRIMARY}"/>
+      <rect x="15" width="15" height="14" rx="7" fill="${PRIMARY}" style="clip-path: inset(0 0 0 0)"/>
+    </g>
+    <!-- Capsule 2 -->
+    <g transform="translate(260, 430) rotate(-15)">
+      <rect width="24" height="12" rx="6" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <rect x="12" width="12" height="12" rx="6" fill="${PRIMARY}" opacity="0.6"/>
+    </g>
+    <!-- Round pills -->
+    <circle cx="320" cy="400" r="8" fill="${WHITE}" stroke="${EMERALD}" stroke-width="2"/>
+    <circle cx="140" cy="440" r="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="1.5"/>
+    <circle cx="310" cy="445" r="5" fill="${PRIMARY_LIGHT}" stroke="${EMERALD}" stroke-width="1.5"/>
+
+    <!-- Decorative sparkles -->
+    <path d="M350 170 L355 160 L360 170 L355 180 Z" fill="${EMERALD}" opacity="0.4"/>
+    <path d="M60 350 L64 342 L68 350 L64 358 Z" fill="${PRIMARY}" opacity="0.3"/>
+    <circle cx="340" cy="260" r="4" fill="${PRIMARY}" opacity="0.2"/>
+    <circle cx="45" cy="420" r="3" fill="${EMERALD}" opacity="0.3"/>
+    <circle cx="365" cy="380" r="3" fill="${PRIMARY}" opacity="0.2"/>
+
+    <!-- Plus signs (medical) -->
+    <g transform="translate(130, 140)" opacity="0.2">
+      <rect x="4" width="4" height="12" rx="1" fill="${PRIMARY}"/>
+      <rect y="4" width="12" height="4" rx="1" fill="${PRIMARY}"/>
+    </g>
+    <g transform="translate(340, 330)" opacity="0.15">
+      <rect x="3" width="3" height="9" rx="1" fill="${EMERALD}"/>
+      <rect y="3" width="9" height="3" rx="1" fill="${EMERALD}"/>
+    </g>
+  </svg>`,
+
+  // ─── Delivery tracking ────────────────────────────────────────
+  'delivery-tracking': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="140" cy="140" r="110" fill="${SECONDARY_LIGHT}" opacity="0.3"/>
+
+    <!-- Map background -->
+    <rect x="50" y="60" width="180" height="160" rx="12" fill="${WHITE}" stroke="${GRAY_200}" stroke-width="2"/>
+
+    <!-- Map grid lines -->
+    <line x1="50" y1="110" x2="230" y2="110" stroke="${GRAY_200}" stroke-width="1" opacity="0.5"/>
+    <line x1="50" y1="160" x2="230" y2="160" stroke="${GRAY_200}" stroke-width="1" opacity="0.5"/>
+    <line x1="110" y1="60" x2="110" y2="220" stroke="${GRAY_200}" stroke-width="1" opacity="0.5"/>
+    <line x1="170" y1="60" x2="170" y2="220" stroke="${GRAY_200}" stroke-width="1" opacity="0.5"/>
+
+    <!-- Route line (dashed) -->
+    <path d="M90 190 Q120 140 140 130 Q160 120 200 90"
+          fill="none" stroke="${SECONDARY}" stroke-width="3" stroke-dasharray="8 4" stroke-linecap="round"/>
+
+    <!-- Start pin -->
+    <circle cx="90" cy="190" r="8" fill="${PRIMARY}"/>
+    <circle cx="90" cy="190" r="4" fill="${WHITE}"/>
+
+    <!-- End pin -->
+    <path d="M200 68 C210 68 216 76 216 84 C216 96 200 108 200 108 C200 108 184 96 184 84 C184 76 190 68 200 68Z"
+          fill="${SECONDARY}" stroke="${WHITE}" stroke-width="2"/>
+    <circle cx="200" cy="83" r="4" fill="${WHITE}"/>
+
+    <!-- Scooter icon at midpoint -->
+    <circle cx="145" cy="128" r="14" fill="${EMERALD}" stroke="${WHITE}" stroke-width="2"/>
+    <path d="M138 128 L142 124 L148 128 L152 128" fill="none" stroke="${WHITE}" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="140" cy="131" r="2" fill="${WHITE}"/>
+    <circle cx="150" cy="131" r="2" fill="${WHITE}"/>
+  </svg>`,
+};
+
+/** List of all available illustration names */
+export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_MAP);

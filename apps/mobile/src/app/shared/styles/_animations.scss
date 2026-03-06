@@ -1,0 +1,136 @@
+// =============================================================================
+// LivraSanté — Animations
+// @keyframes et classes utilitaires d'animation
+// =============================================================================
+
+// ─── Keyframes ──────────────────────────────────────────────────
+
+@keyframes ls-fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ls-fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ls-slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ls-scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ls-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes ls-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ls-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+// ─── Classes utilitaires ────────────────────────────────────────
+
+.ls-animate-fadeIn {
+  animation: ls-fadeIn 400ms ease-out both;
+}
+
+.ls-animate-fadeInUp {
+  animation: ls-fadeInUp 500ms ease-out both;
+}
+
+.ls-animate-slideUp {
+  animation: ls-slideUp 300ms ease-out both;
+}
+
+.ls-animate-scaleIn {
+  animation: ls-scaleIn 300ms ease-out both;
+}
+
+.ls-animate-pulse {
+  animation: ls-pulse 2000ms ease-in-out infinite;
+}
+
+.ls-animate-spin {
+  animation: ls-spin 800ms linear infinite;
+}
+
+// ─── Délais d'animation (stagger) ──────────────────────────────
+
+.ls-delay-100 {
+  animation-delay: 100ms;
+}
+
+.ls-delay-200 {
+  animation-delay: 200ms;
+}
+
+.ls-delay-300 {
+  animation-delay: 300ms;
+}
+
+.ls-delay-400 {
+  animation-delay: 400ms;
+}
+
+.ls-delay-500 {
+  animation-delay: 500ms;
+}
+
+// ─── Skeleton loading ──────────────────────────────────────────
+
+.ls-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--ls-gray-100) 25%,
+    var(--ls-gray-200) 50%,
+    var(--ls-gray-100) 75%
+  );
+  background-size: 200% 100%;
+  animation: ls-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--ls-radius-sm);
+}

@@ -50,31 +50,33 @@ libs/ui          → composants Angular partagés
 
 ---
 
-# Roadmap & Workflow
+# Workflow — Phase Amélioration
 
-## IMPORTANT : Lecture obligatoire de la roadmap
+Les phases 1-5 (setup → admin) sont **terminées**. Le projet est en phase d'amélioration itérative.
 
-AVANT de commencer à travailler sur une phase ou sous-tâche, tu DOIS :
+## Mode de travail
 
-1. **Lire le fichier roadmap correspondant** dans `docs/` :
-   - Phase 1 : `@docs/phase1-setup.md`
-   - Phase 2 : `@docs/phase2-app-client.md`
-   - Phase 3 : `@docs/phase3-dashboard-pharmacie.md`
-   - Phase 4 : `@docs/phase4-app-livreur.md`
-   - Phase 5 : `@docs/phase5-dashboard-admin.md`
-   - Phase 6 : `@docs/phase6-deploiement.md`
+- **Amélioration par module** : client → pharmacie → livreur → admin (un module à la fois)
+- **Commit après chaque sous-tâche** : lint + build OK avant commit
+- **Demander confirmation** avant de passer à la sous-tâche suivante
+- Référence des phases initiales dans `docs/phase{1-6}-*.md` (lecture seule, ne plus modifier)
 
-2. **Lire la section "Acquis Phase 1"** (en haut de chaque fichier phase 2-6) pour connaître ce qui est déjà en place.
+## IMPORTANT : Lire le Design System
 
-3. **Ne JAMAIS recréer** ce qui est listé comme "déjà implémenté" dans les acquis.
+AVANT toute intervention sur le frontend (mobile ou dashboard), LIRE :
+- `docs/style.md` — Design System complet (couleurs, typo, espacements, composants)
+- `apps/mobile/src/app/shared/styles/_tokens.scss` — Tokens CSS
+- `apps/mobile/src/app/shared/components/index.ts` — Composants réutilisables disponibles
 
-## IMPORTANT : Mise à jour de la roadmap après chaque tâche
+## IMPORTANT : Utilisation obligatoire du Design System
 
-APRÈS avoir terminé une tâche ou un ensemble de tâches :
-
-1. **Cocher les tâches terminées** dans le fichier roadmap de la phase en cours (`- [x]` au lieu de `- [ ]`).
-2. **Mettre à jour la section "Acquis"** des phases suivantes si le travail réalisé impacte ces phases (nouveaux endpoints, services, patterns).
-3. **Mettre à jour le statut** de la phase en cours si nécessaire (Non commencé → En cours → Terminé).
+Toute modification ou création de composant frontend (mobile ou dashboard) DOIT :
+- Utiliser les composants du Design System (`app-ls-button`, `app-ls-input`, `app-ls-card`, etc.)
+- Utiliser les tokens CSS `--ls-*` (PAS de valeurs hardcodées pour couleurs, espacements, shadows, etc.)
+- Utiliser les icônes métier `<ui-icon>` et illustrations `<ui-illustration>` de `@livrasante/ui`
+- Utiliser les animations et classes utilitaires de `_animations.scss`
+- Ne JAMAIS utiliser `ion-button` / `ion-input` directement — préférer les wrappers `app-ls-*`
+- Ne JAMAIS hardcoder des couleurs (`#1B7A4A`) — utiliser `var(--ls-primary-500)` ou le token correspondant
 
 ---
 
@@ -185,19 +187,63 @@ docker compose up -d          # PostgreSQL (5433), Redis (6379), MinIO (9000/900
 
 # Phases du projet
 
-| Phase   | Description                  | Statut          |
-| ------- | ---------------------------- | --------------- |
-| Phase 1 | Setup & Infrastructure       | ✅ Terminé      |
-| Phase 2 | App Mobile : Module Client   | ✅ Terminé      |
-| Phase 3 | Dashboard : Module Pharmacie | ✅ Terminé      |
-| Phase 4 | App Mobile : Module Livreur  | ✅ Terminé      |
-| Phase 5 | Dashboard : Module Admin     | ✅ Terminé      |
-| Phase 6 | Déploiement & Production     | ⬜ Non commencé |
+| Phase         | Description                  | Statut          |
+| ------------- | ---------------------------- | --------------- |
+| Phase 1       | Setup & Infrastructure       | ✅ Terminé      |
+| Phase 2       | App Mobile : Module Client   | ✅ Terminé      |
+| Phase 3       | Dashboard : Module Pharmacie | ✅ Terminé      |
+| Phase 4       | App Mobile : Module Livreur  | ✅ Terminé      |
+| Phase 5       | Dashboard : Module Admin     | ✅ Terminé      |
+| Phase 6       | Déploiement & Production     | ⬜ Non commencé |
+| Amélioration  | Refonte UX/UI + Fonctions    | 🔄 En cours     |
 
-Détails complets dans `docs/phase{1-6}-*.md`.
+Phases initiales : `docs/phase{1-6}-*.md` (lecture seule).
 
 ---
 
-# Style guide
+# Design System & Composants UI
 
-> Un fichier `docs/style.md` sera créé ultérieurement pour définir les conventions UI/UX, les composants, les couleurs, la typographie et le style de code. Claude devra le relire avant chaque intervention sur le frontend.
+## Référence
+
+- **Design System complet** : `docs/style.md`
+- **Tokens SCSS** : `apps/mobile/src/app/shared/styles/_tokens.scss`
+- **Mixins SCSS** : `apps/mobile/src/app/shared/styles/_mixins.scss`
+- **Animations** : `apps/mobile/src/app/shared/styles/_animations.scss`
+
+## Conventions composants partagés
+
+### Mobile (`apps/mobile/src/app/shared/components/`)
+- Préfixe : `app-ls-` (ex: `app-ls-button`, `app-ls-input`, `app-ls-card`)
+- Standalone Angular components avec Ionic
+- Utilisent les tokens CSS `--ls-*` du design system
+- Barrel export : `shared/components/index.ts`
+
+### Icônes & Illustrations (`libs/ui/`)
+- Préfixe : `ui-` (ex: `ui-icon`, `ui-illustration`)
+- SVG inline thématisés avec les couleurs du design system
+- Partagés entre mobile et dashboard
+- Icônes métier (pharmacie, livraison, etc.) — Ionicons reste pour les icônes système
+
+## Palette de couleurs
+
+- **Primary** : `#1B7A4A` (vert pharmacie)
+- **Gradient CTA** : `linear-gradient(135deg, #1B7A4A, #10B981)` (vert → émeraude)
+- **Secondary** : `#2563EB` (bleu, livraison/info)
+- **Tertiary** : `#F59E0B` (ambre, warnings)
+- Neutres : échelle gris 50-900
+- Tokens : `--ls-primary-*`, `--ls-gray-*`, `--ls-shadow-*`, etc.
+
+## Composants disponibles
+
+| Composant               | Sélecteur              | Usage                                    |
+| ----------------------- | ---------------------- | ---------------------------------------- |
+| LsButton                | `app-ls-button`        | Boutons CTA, secondary, outline, ghost   |
+| LsInput                 | `app-ls-input`         | Inputs de formulaire (ControlValueAccessor) |
+| LsCard                  | `app-ls-card`          | Cartes (default, elevated, outlined)     |
+| LsGradientHeader        | `app-ls-gradient-header` | Headers avec fond dégradé              |
+| LsStatusBadge           | `app-ls-status-badge`  | Badges de statut de commande             |
+| LsEmptyState            | `app-ls-empty-state`   | États vides avec illustration            |
+| LsSection               | `app-ls-section`       | Sections de page avec titre + icône      |
+| DocumentUpload          | `app-document-upload`  | Upload de documents (existant)           |
+| Icon                    | `ui-icon`              | Icônes SVG métier                        |
+| Illustration            | `ui-illustration`      | Illustrations SVG (welcome, empty, etc.) |
