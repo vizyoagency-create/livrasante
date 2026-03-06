@@ -3,11 +3,12 @@ import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { IonContent } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
+import { LsLogoComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-splash',
   standalone: true,
-  imports: [CommonModule, IonContent, IllustrationComponent],
+  imports: [CommonModule, IonContent, IllustrationComponent, LsLogoComponent],
   template: `
     <ion-content [fullscreen]="true" [scrollY]="false">
       <div class="splash" [class.phase-logo]="phase() >= 1"
@@ -26,13 +27,16 @@ import { IllustrationComponent } from '@livrasante/ui';
           <div class="bubble bubble--7"></div>
         </div>
 
-        <!-- Logo -->
+        <!-- Logo (SVG vectoriel — toujours net) -->
         <div class="splash__logo">
-          <img src="assets/images/logo.png" alt="LivraSanté" class="splash__logo-img" />
+          <app-ls-logo size="xl" variant="white" />
         </div>
 
         <!-- Tagline -->
-        <p class="splash__tagline">Vos médicaments livrés chez vous</p>
+        <div class="splash__tagline">
+          <p class="tagline__main">Votre santé</p>
+          <p class="tagline__accent">livrée chez vous</p>
+        </div>
 
         <!-- Illustration -->
         <div class="splash__illustration">
@@ -211,6 +215,7 @@ import { IllustrationComponent } from '@livrasante/ui';
       transform: scale(0.7);
       transition: opacity 500ms ease-out, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
       z-index: 1;
+      filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.25));
     }
 
     .phase-logo .splash__logo {
@@ -218,31 +223,39 @@ import { IllustrationComponent } from '@livrasante/ui';
       transform: scale(1);
     }
 
-    .splash__logo-img {
-      width: 180px;
-      height: auto;
-      filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.25));
-    }
-
     /* ─── Tagline ───────────────────────────────────── */
     .splash__tagline {
-      margin: var(--ls-space-5) 0 0;
-      font-family: var(--ls-font-family);
-      font-size: var(--ls-text-xl);
-      font-weight: var(--ls-font-semibold);
-      color: var(--ls-surface-primary);
+      margin: var(--ls-space-8) 0 0;
       text-align: center;
-      letter-spacing: 0.3px;
       opacity: 0;
-      transform: translateY(12px);
-      transition: opacity 500ms ease-out, transform 500ms ease-out;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      transform: translateY(16px);
+      transition: opacity 600ms ease-out, transform 600ms ease-out;
       z-index: 1;
     }
 
     .phase-tagline .splash__tagline {
       opacity: 1;
       transform: translateY(0);
+    }
+
+    .tagline__main {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin: 0;
+      line-height: 1.2;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .tagline__accent {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ls-primary-300);
+      margin: 2px 0 0;
+      line-height: 1.2;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
     }
 
     /* ─── Illustration ──────────────────────────────── */
