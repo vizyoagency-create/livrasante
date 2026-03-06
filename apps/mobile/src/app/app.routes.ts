@@ -7,13 +7,27 @@ import { UserRole } from './core/models/auth.models';
 export const appRoutes: Routes = [
   {
     path: '',
-    redirectTo: 'welcome',
+    redirectTo: 'splash',
     pathMatch: 'full',
+  },
+  {
+    path: 'splash',
+    loadComponent: () =>
+      import('./features/splash/splash.page').then((m) => m.SplashPage),
   },
   {
     path: 'welcome',
     loadComponent: () =>
       import('./features/welcome/welcome.page').then((m) => m.WelcomePage),
+  },
+
+  // ─── Design System (dev only — page temporaire) ───────────────
+  {
+    path: 'design-system',
+    loadComponent: () =>
+      import('./features/design-system/design-system.page').then(
+        (m) => m.DesignSystemPage
+      ),
   },
 
   // ─── Auth (guest only) ──────────────────────────────────────
