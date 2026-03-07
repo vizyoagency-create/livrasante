@@ -37,7 +37,7 @@ import { arrowForwardOutline } from 'ionicons/icons';
 
         <!-- Illustration -->
         <div class="welcome__illustration">
-          <ui-illustration name="welcome" size="xl" />
+          <ui-illustration name="welcome" size="lg" />
         </div>
 
         <!-- Tagline -->
@@ -94,7 +94,7 @@ import { arrowForwardOutline } from 'ionicons/icons';
         flex-direction: column;
         align-items: center;
         height: 100%;
-        padding: var(--ls-space-6) var(--ls-space-6) var(--ls-space-8);
+        padding: var(--ls-space-4) var(--ls-space-6) var(--ls-space-6);
         background: linear-gradient(
           180deg,
           var(--ls-primary-50) 0%,
@@ -138,7 +138,7 @@ import { arrowForwardOutline } from 'ionicons/icons';
 
       /* ─── Logo ──────────────────────────────────────── */
       .welcome__logo {
-        margin-top: 5vh;
+        margin-top: 3vh;
         opacity: 0;
         transform: scale(0.85);
         transition:
