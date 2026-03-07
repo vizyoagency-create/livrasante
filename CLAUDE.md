@@ -77,6 +77,10 @@ Toute modification ou création de composant frontend (mobile ou dashboard) DOIT
 - Utiliser les animations et classes utilitaires de `_animations.scss`
 - Ne JAMAIS utiliser `ion-button` / `ion-input` directement — préférer les wrappers `app-ls-*`
 - Ne JAMAIS hardcoder des couleurs (`#1B7A4A`) — utiliser `var(--ls-primary-500)` ou le token correspondant
+- **Dark Mode** : automatique via `prefers-color-scheme: dark`, tokens `--ls-*` surchargés dans `_tokens.scss`
+- Ne PAS utiliser `dark.system.css` d'Ionic — surcharges custom dans `variables.scss`
+- Tout nouveau composant : utiliser tokens CSS + ajouter `@media (prefers-color-scheme: dark)` pour les valeurs hardcodées (rgba, gradients)
+- Logo : utiliser `variant="auto"` sur les pages qui doivent supporter le dark mode
 
 ---
 
