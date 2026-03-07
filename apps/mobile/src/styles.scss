@@ -20,8 +20,9 @@
 @import '@ionic/angular/css/text-transformation.css';
 @import '@ionic/angular/css/flex-utils.css';
 
-// ─── Dark Mode (auto via prefers-color-scheme) ──────────────────
-// @import '@ionic/angular/css/palettes/dark.system.css';
+// ─── Dark Mode ───────────────────────────────────────────────────
+// Surcharges custom dans _tokens.scss et variables.scss
+// (PAS dark.system.css d'Ionic qui écrase les couleurs brand)
 
 
 // ─── Box-sizing global (évite les débordements width + padding) ──
