@@ -1,19 +1,31 @@
 import { Routes } from '@angular/router';
 
 export const AUTH_ROUTES: Routes = [
-  // ─── Client auth ──────────────────────────────────────────
+  // ─── Client auth (phone OTP) ────────────────────────────────
   {
     path: 'client/login',
     loadComponent: () =>
-      import('./login/login.page').then((m) => m.LoginPage),
+      import('./phone-login/phone-login.page').then((m) => m.PhoneLoginPage),
   },
   {
-    path: 'client/register',
+    path: 'client/verify-otp',
     loadComponent: () =>
-      import('./register/register.page').then((m) => m.RegisterPage),
+      import('./verify-otp/verify-otp.page').then((m) => m.VerifyOtpPage),
+  },
+  {
+    path: 'client/onboarding',
+    loadComponent: () =>
+      import('./onboarding/onboarding.page').then((m) => m.OnboardingPage),
   },
 
-  // ─── Driver auth ──────────────────────────────────────────
+  // ─── Client legacy (redirect to phone login) ───────────────
+  {
+    path: 'client/register',
+    redirectTo: 'client/login',
+    pathMatch: 'full',
+  },
+
+  // ─── Driver auth ────────────────────────────────────────────
   {
     path: 'driver/login',
     loadComponent: () =>
@@ -29,7 +41,7 @@ export const AUTH_ROUTES: Routes = [
       ),
   },
 
-  // ─── Shared ───────────────────────────────────────────────
+  // ─── Shared ─────────────────────────────────────────────────
   {
     path: 'forgot-password',
     loadComponent: () =>

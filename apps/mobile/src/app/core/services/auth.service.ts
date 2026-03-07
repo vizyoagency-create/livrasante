@@ -6,10 +6,13 @@ import { StorageService } from './storage.service';
 import { PushNotificationService } from './push-notification.service';
 import {
   AuthTokens,
+  CompleteProfileData,
   LoginCredentials,
   MeResponse,
   RegisterData,
+  SendOtpResponse,
   UserRole,
+  VerifyOtpResponse,
 } from '../models/auth.models';
 
 const ROLE_REDIRECT_ROUTES: Record<string, string> = {
@@ -105,6 +108,45 @@ export class AuthService {
         this.storage.setUserData(user);
       }),
     );
+  }
+
+  // ─── Phone OTP Auth ────────────────────────────────────────
+
+  sendOtp(phone: string): Observable<SendOtpResponse> {
+    return this.api.post<SendOtpResponse>('/auth/phone/send-otp', { phone });
+  }
+
+  verifyOtp(phone: string, code: string): Observable<VerifyOtpResponse> {
+    this._isLoading.set(true);
+    return this.api
+      .post<VerifyOtpResponse>('/auth/phone/verify-otp', { phone, code })
+      .pipe(
+        switchMap((response) =>
+          from(
+            this.storage.setTokens(response.accessToken, response.refreshToken),
+          ).pipe(
+            switchMap(() => this.getMe()),
+            switchMap(() => of(response)),
+          ),
+        ),
+        tap(() => {
+          this._isLoading.set(false);
+          this.pushService.initialize();
+        }),
+        catchError((err) => {
+          this._isLoading.set(false);
+          return throwError(() => err);
+        }),
+      );
+  }
+
+  completeProfile(data: CompleteProfileData): Observable<void> {
+    return this.api
+      .post<{ success: boolean }>('/auth/complete-profile', data)
+      .pipe(
+        switchMap(() => this.getMe()),
+        switchMap(() => of(undefined)),
+      );
   }
 
   // ─── Init (app startup) ─────────────────────────────────────

@@ -51,6 +51,23 @@ export interface RegisterData {
   phone?: string;
 }
 
+// ─── Phone OTP Auth ─────────────────────────────────────────────
+
+export interface SendOtpResponse {
+  message: string;
+  devCode?: string;
+}
+
+export interface VerifyOtpResponse extends AuthTokens {
+  isNewUser: boolean;
+}
+
+export interface CompleteProfileData {
+  firstName: string;
+  lastName: string;
+  email?: string;
+}
+
 // ─── Error Codes (from VizgoAuthExceptionFilter) ────────────────
 
 export enum VizgoAuthErrorCode {
