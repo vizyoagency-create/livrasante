@@ -46,38 +46,60 @@ export const ILLUSTRATION_MAP: Record<string, string> = {
     <rect x="80" y="152" width="8" height="14" rx="1" fill="${PRIMARY}"/>
     <rect x="77" y="156" width="14" height="6" rx="1" fill="${PRIMARY}"/>
 
-    <!-- Bicycle -->
-    <circle cx="155" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
-    <circle cx="205" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
-    <!-- Frame -->
-    <line x1="155" y1="212" x2="175" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
-    <line x1="175" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
-    <line x1="175" y1="190" x2="195" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
-    <line x1="195" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
-    <!-- Handlebar -->
-    <line x1="195" y1="190" x2="200" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
-    <line x1="196" y1="180" x2="206" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
-    <!-- Seat -->
-    <line x1="175" y1="190" x2="170" y2="180" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
-    <line x1="166" y1="180" x2="174" y2="180" stroke="${GRAY_600}" stroke-width="3" stroke-linecap="round"/>
+    <!-- Animated bicycle + rider group (subtle bobbing) -->
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="0,0; 0,-2; 0,0; 0,-1; 0,0" dur="1.2s" repeatCount="indefinite"/>
 
-    <!-- Rider body -->
-    <circle cx="172" cy="155" r="12" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
-    <!-- Helmet -->
-    <path d="M162 150 Q172 138 182 150" fill="${EMERALD}" stroke="${EMERALD}" stroke-width="1.5"/>
-    <!-- Body -->
-    <path d="M172 167 L172 192" stroke="${PRIMARY}" stroke-width="3" stroke-linecap="round"/>
-    <!-- Arms -->
-    <path d="M172 175 L196 180" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
-    <!-- Legs -->
-    <path d="M172 192 L160 212" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M172 192 L180 205" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Back wheel (animated rotation) -->
+      <g>
+        <circle cx="155" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
+        <line x1="155" y1="196" x2="155" y2="228" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="139" y1="212" x2="171" y2="212" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="143" y1="200" x2="167" y2="224" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="167" y1="200" x2="143" y2="224" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <animateTransform attributeName="transform" type="rotate" from="0 155 212" to="360 155 212" dur="1.5s" repeatCount="indefinite"/>
+      </g>
 
-    <!-- Delivery bag on back -->
-    <rect x="156" y="168" width="22" height="24" rx="3" fill="${PRIMARY}" stroke="${WHITE}" stroke-width="1"/>
-    <!-- Cross on bag -->
-    <rect x="164" y="172" width="6" height="14" rx="1" fill="${WHITE}"/>
-    <rect x="161" y="177" width="12" height="4" rx="1" fill="${WHITE}"/>
+      <!-- Front wheel (animated rotation) -->
+      <g>
+        <circle cx="205" cy="212" r="20" stroke="${GRAY_600}" stroke-width="3" fill="none"/>
+        <line x1="205" y1="196" x2="205" y2="228" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="189" y1="212" x2="221" y2="212" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="193" y1="200" x2="217" y2="224" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <line x1="217" y1="200" x2="193" y2="224" stroke="${GRAY_400}" stroke-width="1.5"/>
+        <animateTransform attributeName="transform" type="rotate" from="0 205 212" to="360 205 212" dur="1.5s" repeatCount="indefinite"/>
+      </g>
+
+      <!-- Frame -->
+      <line x1="155" y1="212" x2="175" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+      <line x1="175" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+      <line x1="175" y1="190" x2="195" y2="190" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+      <line x1="195" y1="190" x2="205" y2="212" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+      <!-- Handlebar -->
+      <line x1="195" y1="190" x2="200" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="196" y1="180" x2="206" y2="178" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Seat -->
+      <line x1="175" y1="190" x2="170" y2="180" stroke="${GRAY_600}" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="166" y1="180" x2="174" y2="180" stroke="${GRAY_600}" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- Rider body -->
+      <circle cx="172" cy="155" r="12" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
+      <!-- Helmet -->
+      <path d="M162 150 Q172 138 182 150" fill="${EMERALD}" stroke="${EMERALD}" stroke-width="1.5"/>
+      <!-- Body -->
+      <path d="M172 167 L172 192" stroke="${PRIMARY}" stroke-width="3" stroke-linecap="round"/>
+      <!-- Arms -->
+      <path d="M172 175 L196 180" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Legs (alternating pedaling animation) -->
+      <path d="M172 192 L160 212" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M172 192 L180 205" stroke="${PRIMARY}" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- Delivery bag on back -->
+      <rect x="156" y="168" width="22" height="24" rx="3" fill="${PRIMARY}" stroke="${WHITE}" stroke-width="1"/>
+      <!-- Cross on bag -->
+      <rect x="164" y="172" width="6" height="14" rx="1" fill="${WHITE}"/>
+      <rect x="161" y="177" width="12" height="4" rx="1" fill="${WHITE}"/>
+    </g>
   </svg>`,
 
   // ─── Auth — Shield avec cadenas ───────────────────────────────

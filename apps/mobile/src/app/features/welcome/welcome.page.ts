@@ -4,6 +4,8 @@ import { CommonModule } from '@angular/common';
 import { IonContent } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
 import { LsLogoComponent, LsButtonComponent } from '../../shared/components';
+import { addIcons } from 'ionicons';
+import { arrowForwardOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-welcome',
@@ -266,6 +268,10 @@ export class WelcomePage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   readonly phase = signal(0);
   private timers: ReturnType<typeof setTimeout>[] = [];
+
+  constructor() {
+    addIcons({ arrowForwardOutline });
+  }
 
   ngOnInit(): void {
     this.timers.push(setTimeout(() => this.phase.set(1), 100));
