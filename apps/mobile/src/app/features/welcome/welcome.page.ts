@@ -1,11 +1,14 @@
 import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { IonContent } from '@ionic/angular/standalone';
+import { IonContent, IonIcon } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
 import { LsLogoComponent, LsButtonComponent } from '../../shared/components';
 import { addIcons } from 'ionicons';
-import { arrowForwardOutline } from 'ionicons/icons';
+import {
+  arrowForwardOutline,
+  chevronForwardOutline,
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-welcome',
@@ -13,6 +16,7 @@ import { arrowForwardOutline } from 'ionicons/icons';
   imports: [
     CommonModule,
     IonContent,
+    IonIcon,
     IllustrationComponent,
     LsLogoComponent,
     LsButtonComponent,
@@ -54,15 +58,47 @@ import { arrowForwardOutline } from 'ionicons/icons';
 
         <!-- Actions -->
         <div class="welcome__actions">
-          <app-ls-button
-            variant="primary"
-            size="lg"
-            icon="arrow-forward-outline"
-            iconPosition="end"
-            (clicked)="goToClientLogin()"
+          <!-- Slide-to-action button -->
+          <div
+            class="slide-btn"
+            (touchstart)="onSlideStart($event)"
+            (touchmove)="onSlideMove($event)"
+            (touchend)="onSlideEnd()"
+            (mousedown)="onSlideStart($event)"
+            (mousemove)="onSlideMove($event)"
+            (mouseup)="onSlideEnd()"
+            (mouseleave)="onSlideEnd()"
           >
-            Commencer
-          </app-ls-button>
+            <div class="slide-btn__track">
+              <span class="slide-btn__label">Commencer</span>
+              <div
+                class="slide-btn__thumb"
+                [class.slide-btn__thumb--dragging]="isDragging()"
+                [class.slide-btn__thumb--completed]="slideCompleted()"
+                [style.transform]="'translateX(' + slideX() + 'px)'"
+              >
+                <ion-icon name="arrow-forward-outline"></ion-icon>
+              </div>
+              <!-- Hint arrows -->
+              <div
+                class="slide-btn__hints"
+                [class.hidden]="isDragging() || slideCompleted()"
+              >
+                <ion-icon
+                  name="chevron-forward-outline"
+                  class="hint-arrow hint-arrow--1"
+                ></ion-icon>
+                <ion-icon
+                  name="chevron-forward-outline"
+                  class="hint-arrow hint-arrow--2"
+                ></ion-icon>
+                <ion-icon
+                  name="chevron-forward-outline"
+                  class="hint-arrow hint-arrow--3"
+                ></ion-icon>
+              </div>
+            </div>
+          </div>
 
           <!-- Separator -->
           <div class="welcome__separator">
@@ -242,6 +278,110 @@ import { arrowForwardOutline } from 'ionicons/icons';
         transform: translateY(0);
       }
 
+      /* ─── Slide Button ──────────────────────────────── */
+      .slide-btn {
+        position: relative;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: pan-y;
+      }
+
+      .slide-btn__track {
+        position: relative;
+        width: 100%;
+        height: 56px;
+        border-radius: 9999px;
+        background: var(--ls-gradient-cta);
+        box-shadow: 0 4px 16px rgba(27, 122, 74, 0.3);
+        overflow: hidden;
+      }
+
+      .slide-btn__label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-family: var(--ls-font-family);
+        font-weight: var(--ls-font-semibold);
+        font-size: var(--ls-text-base);
+        pointer-events: none;
+        opacity: 0.9;
+        transition: opacity 200ms ease-out;
+      }
+
+      .slide-btn__thumb {
+        position: absolute;
+        left: 4px;
+        top: 4px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--ls-primary-500);
+        font-size: 22px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        cursor: grab;
+        z-index: 2;
+      }
+
+      .slide-btn__thumb--dragging {
+        transition: none;
+        cursor: grabbing;
+      }
+
+      .slide-btn__thumb--completed {
+        background: var(--ls-primary-50);
+        transition: transform 0.3s ease-out, background 0.3s ease-out;
+      }
+
+      /* ─── Hint Arrows ───────────────────────────────── */
+      .slide-btn__hints {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        gap: 0;
+        z-index: 1;
+        transition: opacity 200ms ease-out;
+      }
+
+      .slide-btn__hints.hidden {
+        opacity: 0;
+      }
+
+      .hint-arrow {
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 18px;
+        animation: hint-pulse 2s ease-in-out infinite;
+      }
+
+      .hint-arrow--2 {
+        animation-delay: 0.15s;
+      }
+
+      .hint-arrow--3 {
+        animation-delay: 0.3s;
+      }
+
+      @keyframes hint-pulse {
+        0%,
+        100% {
+          opacity: 0.2;
+          transform: translateX(0);
+        }
+        50% {
+          opacity: 0.7;
+          transform: translateX(5px);
+        }
+      }
+
       /* ─── Separator ─────────────────────────────────── */
       .welcome__separator {
         display: flex;
@@ -267,10 +407,15 @@ import { arrowForwardOutline } from 'ionicons/icons';
 export class WelcomePage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   readonly phase = signal(0);
+  readonly slideX = signal(0);
+  readonly isDragging = signal(false);
+  readonly slideCompleted = signal(false);
   private timers: ReturnType<typeof setTimeout>[] = [];
+  private startX = 0;
+  private trackWidth = 0;
 
   constructor() {
-    addIcons({ arrowForwardOutline });
+    addIcons({ arrowForwardOutline, chevronForwardOutline });
   }
 
   ngOnInit(): void {
@@ -282,6 +427,45 @@ export class WelcomePage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.timers.forEach((t) => clearTimeout(t));
+  }
+
+  onSlideStart(e: TouchEvent | MouseEvent): void {
+    const target = e.target as HTMLElement;
+    const thumb = target.closest('.slide-btn__thumb');
+    if (!thumb) return;
+
+    e.preventDefault();
+    this.isDragging.set(true);
+    this.startX =
+      e instanceof TouchEvent ? e.touches[0].clientX : e.clientX;
+    const track = target.closest('.slide-btn__track');
+    this.trackWidth = track?.clientWidth ?? 280;
+  }
+
+  onSlideMove(e: TouchEvent | MouseEvent): void {
+    if (!this.isDragging()) return;
+    e.preventDefault();
+    const clientX =
+      e instanceof TouchEvent ? e.touches[0].clientX : e.clientX;
+    const delta = clientX - this.startX;
+    const maxSlide = this.trackWidth - 56;
+    this.slideX.set(Math.max(0, Math.min(delta, maxSlide)));
+  }
+
+  onSlideEnd(): void {
+    if (!this.isDragging()) return;
+    this.isDragging.set(false);
+    const maxSlide = this.trackWidth - 56;
+
+    if (this.slideX() > maxSlide * 0.65) {
+      this.slideX.set(maxSlide);
+      this.slideCompleted.set(true);
+      this.timers.push(
+        setTimeout(() => this.goToClientLogin(), 300)
+      );
+    } else {
+      this.slideX.set(0);
+    }
   }
 
   goToClientLogin(): void {
