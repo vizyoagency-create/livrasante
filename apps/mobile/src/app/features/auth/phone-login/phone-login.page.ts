@@ -60,35 +60,35 @@ import {
 
         <!-- Phone form -->
         <div class="login__form">
-          <div class="form__card">
-            <label class="form__label" for="phoneInput">Numéro de téléphone</label>
+          <label class="form__label" for="phoneInput">Numéro de téléphone</label>
 
-            <div class="form__phone-row">
-              <!-- Country code selector -->
-              <select
-                class="form__country-select"
-                [(ngModel)]="selectedCountryCode"
-              >
-                @for (country of countryCodes; track country.code) {
-                  <option [value]="country.code">
-                    {{ country.flag }} {{ country.code }}
-                  </option>
-                }
-              </select>
+          <div class="form__input-group">
+            <!-- Country code selector -->
+            <select
+              class="form__country-select"
+              [(ngModel)]="selectedCountryCode"
+            >
+              @for (country of countryCodes; track country.code) {
+                <option [value]="country.code">
+                  {{ country.flag }} {{ country.code }}
+                </option>
+              }
+            </select>
 
-              <!-- Phone input -->
-              <input
-                id="phoneInput"
-                type="tel"
-                class="form__phone-input"
-                [placeholder]="'06 12 34 56 78'"
-                [(ngModel)]="phoneNumber"
-                (keyup.enter)="onSubmit()"
-                maxlength="14"
-                inputmode="tel"
-                autocomplete="tel"
-              />
-            </div>
+            <span class="form__divider"></span>
+
+            <!-- Phone input -->
+            <input
+              id="phoneInput"
+              type="tel"
+              class="form__phone-input"
+              [placeholder]="'06 12 34 56 78'"
+              [(ngModel)]="phoneNumber"
+              (keyup.enter)="onSubmit()"
+              maxlength="14"
+              inputmode="tel"
+              autocomplete="tel"
+            />
           </div>
 
           @if (errorMessage()) {
@@ -269,65 +269,67 @@ import {
         transform: translateY(0);
       }
 
-      .form__card {
-        background: var(--ls-surface-primary);
-        border: 1.5px solid var(--ls-gray-200);
-        border-radius: 16px;
-        padding: var(--ls-space-4);
-        margin-bottom: var(--ls-space-4);
-        box-shadow: var(--ls-shadow-sm);
-      }
-
       .form__label {
         display: block;
         font-family: 'Inter', sans-serif;
         font-size: 13px;
         font-weight: 600;
-        color: var(--ls-gray-600);
+        color: var(--ls-gray-500);
         margin-bottom: var(--ls-space-2);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
       }
 
-      .form__phone-row {
+      .form__input-group {
         display: flex;
-        gap: var(--ls-space-2);
+        align-items: center;
+        background: var(--ls-surface-primary);
+        border: 2px solid var(--ls-gray-200);
+        border-radius: 14px;
+        margin-bottom: var(--ls-space-4);
+        overflow: hidden;
+        transition: border-color 200ms, box-shadow 200ms;
+        box-shadow: var(--ls-shadow-sm);
+      }
+
+      .form__input-group:focus-within {
+        border-color: var(--ls-primary-500);
+        box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.1);
       }
 
       .form__country-select {
         flex: 0 0 auto;
-        width: 100px;
-        padding: 14px 8px;
-        border: 2px solid var(--ls-gray-200);
-        border-radius: var(--ls-radius-lg);
-        background: var(--ls-surface-elevated);
+        width: 90px;
+        padding: 16px 12px;
+        border: none;
+        background: transparent;
         color: var(--ls-gray-800);
         font-size: 15px;
         font-family: 'Inter', sans-serif;
+        font-weight: 500;
         outline: none;
-        transition: border-color 200ms;
         appearance: none;
         -webkit-appearance: none;
         cursor: pointer;
       }
 
-      .form__country-select:focus {
-        border-color: var(--ls-primary-500);
+      .form__divider {
+        width: 1px;
+        height: 28px;
+        background: var(--ls-gray-200);
+        flex-shrink: 0;
       }
 
       .form__phone-input {
         flex: 1;
-        padding: 14px 16px;
-        border: 2px solid var(--ls-gray-200);
-        border-radius: var(--ls-radius-lg);
-        background: var(--ls-surface-elevated);
+        padding: 16px 14px;
+        border: none;
+        background: transparent;
         color: var(--ls-gray-800);
         font-size: 18px;
         font-family: 'Inter', sans-serif;
         font-weight: 500;
         letter-spacing: 1px;
         outline: none;
-        transition: border-color 200ms;
+        min-width: 0;
       }
 
       .form__phone-input::placeholder {
@@ -336,14 +338,10 @@ import {
         letter-spacing: 1px;
       }
 
-      .form__phone-input:focus {
-        border-color: var(--ls-primary-500);
-      }
-
       .form__error {
         color: var(--ls-danger);
         font-size: 13px;
-        margin: var(--ls-space-1) 0 var(--ls-space-2);
+        margin: calc(-1 * var(--ls-space-2)) 0 var(--ls-space-3);
         text-align: center;
       }
 
@@ -439,26 +437,31 @@ import {
           );
         }
 
-        .form__card {
-          background: rgba(255, 255, 255, 0.04);
-          border-color: rgba(255, 255, 255, 0.1);
+        .form__input-group {
+          background: rgba(255, 255, 255, 0.05);
+          border-color: rgba(255, 255, 255, 0.12);
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
         }
 
-        .form__country-select,
-        .form__phone-input {
-          background: rgba(255, 255, 255, 0.06);
-          border-color: rgba(255, 255, 255, 0.12);
-          color: var(--ls-gray-800);
+        .form__input-group:focus-within {
+          border-color: var(--ls-primary-500);
+          box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.2);
         }
 
-        .form__country-select:focus,
-        .form__phone-input:focus {
-          border-color: var(--ls-primary-500);
+        .form__divider {
+          background: rgba(255, 255, 255, 0.1);
+        }
+
+        .form__country-select {
+          color: var(--ls-gray-300);
+        }
+
+        .form__phone-input {
+          color: var(--ls-gray-200);
         }
 
         .form__phone-input::placeholder {
-          color: var(--ls-gray-500);
+          color: var(--ls-gray-600);
         }
 
         .footer__link {
