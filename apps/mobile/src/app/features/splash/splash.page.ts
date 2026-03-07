@@ -29,7 +29,7 @@ import { LsLogoComponent } from '../../shared/components';
 
         <!-- Logo (SVG vectoriel — toujours net) -->
         <div class="splash__logo">
-          <app-ls-logo size="xl" variant="white" />
+          <app-ls-logo size="xl" variant="default" />
         </div>
 
         <!-- Tagline -->
@@ -60,11 +60,11 @@ import { LsLogoComponent } from '../../shared/components';
       padding: var(--ls-space-10) var(--ls-space-6) var(--ls-space-6);
       background: linear-gradient(
         160deg,
-        #0a1a12 0%,
-        #0d2818 25%,
-        #14532d 50%,
-        #0d2818 75%,
-        #050d08 100%
+        var(--ls-primary-50) 0%,
+        #d1fae5 25%,
+        var(--ls-primary-100) 50%,
+        #ecfdf5 75%,
+        #ffffff 100%
       );
       overflow: hidden;
       transition: opacity 300ms ease-out;
@@ -76,9 +76,9 @@ import { LsLogoComponent } from '../../shared/components';
       position: absolute;
       inset: 0;
       background: radial-gradient(
-        ellipse at 50% 40%,
-        transparent 30%,
-        rgba(0, 0, 0, 0.35) 100%
+        ellipse at 50% 30%,
+        rgba(27, 122, 74, 0.08) 0%,
+        transparent 70%
       );
       pointer-events: none;
       z-index: 0;
@@ -96,8 +96,8 @@ import { LsLogoComponent } from '../../shared/components';
       position: absolute;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%,
-        rgba(16, 185, 129, 0.2),
-        rgba(27, 122, 74, 0.05) 70%,
+        rgba(27, 122, 74, 0.12),
+        rgba(16, 185, 129, 0.04) 70%,
         transparent 100%
       );
       filter: blur(1px);
@@ -110,8 +110,8 @@ import { LsLogoComponent } from '../../shared/components';
       top: -5%;
       left: -10%;
       background: radial-gradient(circle at 40% 40%,
-        rgba(16, 185, 129, 0.18),
-        rgba(27, 122, 74, 0.04) 70%,
+        rgba(27, 122, 74, 0.1),
+        rgba(16, 185, 129, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 8s;
@@ -124,8 +124,8 @@ import { LsLogoComponent } from '../../shared/components';
       top: 15%;
       right: -8%;
       background: radial-gradient(circle at 50% 30%,
-        rgba(52, 211, 153, 0.15),
-        rgba(16, 185, 129, 0.03) 70%,
+        rgba(16, 185, 129, 0.1),
+        rgba(27, 122, 74, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 10s;
@@ -138,8 +138,8 @@ import { LsLogoComponent } from '../../shared/components';
       bottom: 20%;
       right: -15%;
       background: radial-gradient(circle at 30% 50%,
-        rgba(16, 185, 129, 0.16),
-        rgba(10, 38, 22, 0.03) 70%,
+        rgba(27, 122, 74, 0.1),
+        rgba(16, 185, 129, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 12s;
@@ -152,7 +152,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 40%;
       left: 5%;
       background: radial-gradient(circle at 50% 50%,
-        rgba(110, 231, 183, 0.12),
+        rgba(27, 122, 74, 0.08),
         transparent 70%
       );
       animation-duration: 7s;
@@ -165,7 +165,7 @@ import { LsLogoComponent } from '../../shared/components';
       bottom: 5%;
       left: -12%;
       background: radial-gradient(circle at 60% 40%,
-        rgba(16, 185, 129, 0.14),
+        rgba(16, 185, 129, 0.1),
         rgba(27, 122, 74, 0.03) 70%,
         transparent 100%
       );
@@ -179,7 +179,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 60%;
       right: 20%;
       background: radial-gradient(circle at 40% 40%,
-        rgba(52, 211, 153, 0.12),
+        rgba(16, 185, 129, 0.08),
         transparent 70%
       );
       animation-duration: 6s;
@@ -192,7 +192,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 8%;
       left: 40%;
       background: radial-gradient(circle at 50% 50%,
-        rgba(110, 231, 183, 0.1),
+        rgba(27, 122, 74, 0.07),
         transparent 70%
       );
       animation-duration: 11s;
@@ -229,7 +229,7 @@ import { LsLogoComponent } from '../../shared/components';
       transform: scale(0.7);
       transition: opacity 500ms ease-out, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
       z-index: 1;
-      filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.25));
+      filter: drop-shadow(0 4px 12px rgba(27, 122, 74, 0.15));
     }
 
     .phase-logo .splash__logo {
@@ -256,20 +256,18 @@ import { LsLogoComponent } from '../../shared/components';
       font-family: 'Montserrat', 'Inter', sans-serif;
       font-size: 28px;
       font-weight: 700;
-      color: #FFFFFF;
+      color: var(--ls-gray-800);
       margin: 0;
       line-height: 1.2;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
     }
 
     .tagline__accent {
       font-family: 'Montserrat', 'Inter', sans-serif;
       font-size: 28px;
       font-weight: 800;
-      color: var(--ls-primary-300);
+      color: var(--ls-primary-500);
       margin: 2px 0 0;
       line-height: 1.2;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
     }
 
     /* ─── Illustration ──────────────────────────────── */
