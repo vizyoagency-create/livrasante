@@ -61,7 +61,6 @@
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
     "stripe": "^20.3.1",
-    "twilio": "^5.12.2",
     "zone.js": "0.16.0"
   },
   "devDependencies": {

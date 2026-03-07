@@ -8,6 +8,8 @@ import {
   VizgoAuthUser,
   VizgoAuthTokens,
   VizgoAuthRegisterResponse,
+  VizgoAuthOtpSendResponse,
+  VizgoAuthOtpVerifyResponse,
   VizgoAuthUsersResponse,
   VizgoAuthUserDetail,
   VizgoAuthRegisterDto,
@@ -190,6 +192,59 @@ export class VizgoAuthService {
       this.logger.log(`User deleted successfully: ${vizgoAuthId}`);
     } catch (error) {
       this.handleError(error, 'deleteUser');
+    }
+  }
+
+  // ===========================================================================
+  // Phone OTP Auth
+  // ===========================================================================
+
+  /**
+   * Send OTP code via Vizyo Auth
+   */
+  async sendOtp(phone: string): Promise<VizgoAuthOtpSendResponse> {
+    try {
+      const body = JSON.stringify({ phone });
+      const headers = this.buildHeaders(undefined, body);
+
+      const response = await firstValueFrom(
+        this.httpService.post<VizgoAuthOtpSendResponse>(
+          `${this.config.url}/v1/auth/otp/send`,
+          { phone },
+          { headers },
+        ),
+      );
+
+      this.logger.log(`OTP sent via Vizyo Auth for: ${phone}`);
+      return response.data;
+    } catch (error) {
+      this.handleError(error, 'sendOtp');
+    }
+  }
+
+  /**
+   * Verify OTP code via Vizyo Auth
+   */
+  async verifyOtp(
+    phone: string,
+    code: string,
+  ): Promise<VizgoAuthOtpVerifyResponse> {
+    try {
+      const body = JSON.stringify({ phone, code });
+      const headers = this.buildHeaders(undefined, body);
+
+      const response = await firstValueFrom(
+        this.httpService.post<VizgoAuthOtpVerifyResponse>(
+          `${this.config.url}/v1/auth/otp/verify`,
+          { phone, code },
+          { headers },
+        ),
+      );
+
+      this.logger.log(`OTP verified via Vizyo Auth for: ${phone}`);
+      return response.data;
+    } catch (error) {
+      this.handleError(error, 'verifyOtp');
     }
   }
 

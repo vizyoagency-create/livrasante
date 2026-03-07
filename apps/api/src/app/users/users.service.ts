@@ -87,26 +87,7 @@ export class UsersService {
     });
   }
 
-  /**
-   * Create a local user from phone number (OTP auto-inscription).
-   * Uses placeholder values for vizgoAuthId and email until Vizyo Auth migration.
-   */
-  async createFromPhone(phone: string): Promise<User> {
-    const user = await this.prisma.user.create({
-      data: {
-        vizgoAuthId: `phone_${phone}`,
-        email: `${phone.replace('+', '')}@phone.livrasante.local`,
-        displayName: phone,
-        phone,
-        role: UserRole.CLIENT,
-        isVerified: true,
-        lastLoginAt: new Date(),
-      },
-    });
 
-    this.logger.log(`Local user created from phone: ${phone}`);
-    return user;
-  }
 
   /**
    * Update user profile (used after onboarding)
@@ -142,21 +123,47 @@ export class UsersService {
   /**
    * Sync local user with Vizyo Auth data.
    * Creates the user if it doesn't exist (first login after external registration).
-   * Updates displayName and email if changed.
+   * Updates displayName, email, and phone if changed.
+   * For phone OTP users, pass the phone explicitly (Vizyo Auth may or may not return it in getMe).
    */
-  async syncFromVizgoAuth(vizgoUser: VizgoAuthUser): Promise<User> {
+  async syncFromVizgoAuth(
+    vizgoUser: VizgoAuthUser,
+    phone?: string,
+  ): Promise<User> {
+    const phoneValue = phone || vizgoUser.phone || null;
     let localUser = await this.findByVizgoAuthId(vizgoUser.id);
+
+    if (!localUser && phoneValue) {
+      // Check if a user with this phone exists (migration from placeholder vizgoAuthId)
+      const existingByPhone = await this.findByPhone(phoneValue);
+      if (existingByPhone) {
+        this.logger.log(
+          `Upgrading phone-placeholder user to Vizyo Auth: ${phoneValue}`,
+        );
+        localUser = await this.prisma.user.update({
+          where: { id: existingByPhone.id },
+          data: {
+            vizgoAuthId: vizgoUser.id,
+            email: vizgoUser.email,
+            displayName: vizgoUser.displayName,
+            lastLoginAt: new Date(),
+          },
+        });
+        return localUser;
+      }
+    }
 
     if (!localUser) {
       // User exists in Vizyo Auth but not locally — create with default role CLIENT
       this.logger.log(
-        `Creating local user from Vizyo Auth sync: ${vizgoUser.email}`,
+        `Creating local user from Vizyo Auth sync: ${vizgoUser.email || phoneValue}`,
       );
       localUser = await this.prisma.user.create({
         data: {
           vizgoAuthId: vizgoUser.id,
           email: vizgoUser.email,
           displayName: vizgoUser.displayName,
+          phone: phoneValue,
           role: UserRole.CLIENT,
           isVerified: vizgoUser.emailVerified,
           lastLoginAt: new Date(),
@@ -169,6 +176,7 @@ export class UsersService {
         data: {
           email: vizgoUser.email,
           displayName: vizgoUser.displayName,
+          phone: phoneValue || localUser.phone, // Don't erase existing phone
           lastLoginAt: new Date(),
         },
       });

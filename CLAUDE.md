@@ -44,7 +44,7 @@ libs/ui          → composants Angular partagés
 - **Backend** : NestJS 11, Prisma 7.4.1, PostgreSQL 16 (port **5433**), Redis 7, MinIO (S3)
 - **Frontend web** : Angular 21 standalone (PAS de NgModules), Tailwind CSS ou Angular Material
 - **Frontend mobile** : Ionic 8 standalone + Angular 21 + Capacitor 8 (mode Material Design)
-- **Auth** : JWT hybride — OTP local (téléphone) + Vizyo Auth (email/mdp legacy), passport-custom, JwtAuthGuard global
+- **Auth** : Vizyo Auth unifié (email/mdp + phone/OTP), passport-custom, JwtAuthGuard global
 - **Tests** : Vitest avec `@analogjs/vitest-angular` (PAS Jest)
 - **CI** : GitHub Actions (lint, typecheck, test, build via `nx affected`)
 
@@ -90,14 +90,12 @@ Toute modification ou création de composant frontend (mobile ou dashboard) DOIT
 
 - Guard global `JwtAuthGuard` via `APP_GUARD` — toutes les routes protégées sauf `@Public()`
 - Décorateurs : `@CurrentUser()`, `@CurrentUser('id')`, `@Roles('ADMIN')`, `@Public()`
-- **Auth OTP (client)** : connexion par téléphone + code OTP 4 chiffres (5 min, Redis)
-  - `POST /auth/phone/send-otp` → envoie un SMS (Twilio) ou retourne `devCode` en dev
-  - `POST /auth/phone/verify-otp` → vérifie le code, auto-inscription si nouveau, retourne JWT local
+- **Auth unifiée Vizyo Auth** : tous les tokens (email/mdp ET phone/OTP) sont des tokens Vizyo Auth
+  - `POST /auth/phone/send-otp` → délègue à Vizyo Auth `/v1/auth/otp/send`, retourne `devCode` en dev
+  - `POST /auth/phone/verify-otp` → délègue à Vizyo Auth `/v1/auth/otp/verify`, retourne tokens Vizyo Auth
   - `POST /auth/complete-profile` → profil post-onboarding (protégé)
-  - `SMS_DEV_MODE=true` → pas de SMS réel, code retourné dans la réponse API + toast mobile
-  - JWT hybride : tokens locaux (signés avec `JWT_SECRET`) pour OTP + Vizyo Auth `/me` pour email/mdp
-  - `JwtStrategy` : essaie d'abord la vérification locale, sinon fallback Vizyo Auth
-- **Auth Vizyo Auth (driver/legacy)** : connexion email/mot de passe via service externe
+  - `JwtStrategy` : valide tous les tokens via Vizyo Auth `getMe()` (passport-custom)
+  - Plus de JWT local, plus de Redis OTP, plus de Twilio direct — tout passe par Vizyo Auth
 - Prisma 7 : constructeur `PrismaClient` nécessite `{ adapter }` (driver adapter `@prisma/adapter-pg`)
 - Generator Prisma : `prisma-client-js` (PAS `prisma-client`) pour compatibilité webpack
 - DTOs : `class-validator` avec `!` (definite assignment) pour strict TS

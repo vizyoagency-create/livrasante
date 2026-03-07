@@ -23,6 +23,7 @@ export interface VizgoAuthUser {
   email: string;
   displayName: string;
   emailVerified: boolean;
+  phone?: string; // Populated for phone OTP users
   createdAt: string;
   updatedAt: string;
 }
@@ -69,6 +70,23 @@ export interface VizgoAuthLoginDto {
 export interface VizgoAuthRegisterResponse {
   user: VizgoAuthUser;
   tokens: VizgoAuthTokens;
+}
+
+// ============================================================================
+// OTP Responses
+// ============================================================================
+
+export interface VizgoAuthOtpSendResponse {
+  message: string;
+  expiresIn: number;
+  devCode?: string; // Only in SMS_DEV_MODE=true
+}
+
+export interface VizgoAuthOtpVerifyResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  isNewUser: boolean;
 }
 
 // ============================================================================

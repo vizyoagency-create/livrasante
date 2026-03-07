@@ -23,8 +23,6 @@ import { ClientsModule } from './clients/clients.module';
 import { PaymentsModule } from './payments/payments.module';
 import { GeocodingModule } from './geocoding';
 import { RedisModule } from './redis';
-import { SmsModule } from './sms';
-import { OtpModule } from './otp';
 
 @Module({
   imports: [
@@ -62,10 +60,6 @@ import { OtpModule } from './otp';
 
     // Géocodage (API adresse.data.gouv.fr)
     GeocodingModule,
-
-    // SMS & OTP
-    SmsModule,
-    OtpModule,
 
     // Authentification Vizyo Auth (Global) + Phone OTP
     VizgoAuthModule,

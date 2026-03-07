@@ -1,6 +1,4 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
 import { LoginDto, RegisterDto, CompleteProfileDto } from './dto';
 import {
   VizgoAuthService,
@@ -11,13 +9,12 @@ import { UsersService } from '../users/users.service';
 import { ClientsService } from '../clients/clients.service';
 import { PharmaciesService } from '../pharmacies/pharmacies.service';
 import { DriversService } from '../drivers/drivers.service';
-import { OtpService } from '../otp';
 import { UserRole } from '@prisma/client';
 
 /**
  * Type de retour étendu pour getMe avec les données locales
  */
-export interface MeResponse extends VizgoAuthUser {
+export interface MeResponse extends Omit<VizgoAuthUser, 'phone'> {
   role: string;
   status: string;
   firstName?: string | null;
@@ -35,22 +32,13 @@ export interface MeResponse extends VizgoAuthUser {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
-  private readonly jwtSecret: string;
-  private readonly jwtExpiresIn: number;
-
   constructor(
     private readonly vizgoAuthService: VizgoAuthService,
     private readonly usersService: UsersService,
     private readonly clientsService: ClientsService,
     private readonly pharmaciesService: PharmaciesService,
     private readonly driversService: DriversService,
-    private readonly otpService: OtpService,
-    private readonly jwtService: JwtService,
-    private readonly configService: ConfigService,
-  ) {
-    this.jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
-    this.jwtExpiresIn = this.configService.get<number>('JWT_EXPIRES_IN', 3600);
-  }
+  ) {}
 
   /**
    * Register new user via Vizyo Auth and create local user with role
@@ -206,22 +194,21 @@ export class AuthService {
   // ===========================================================================
 
   /**
-   * Send OTP code to phone number
+   * Send OTP code to phone number via Vizyo Auth
    */
   async sendOtp(
     phone: string,
   ): Promise<{ message: string; devCode?: string }> {
     this.logger.log(`OTP send request for: ${phone}`);
-    const result = await this.otpService.generateAndSend(phone);
+    const result = await this.vizgoAuthService.sendOtp(phone);
     return {
-      message: 'Code envoyé',
-      expiresIn: 300,
-      ...result,
-    } as { message: string; devCode?: string };
+      message: result.message,
+      devCode: result.devCode,
+    };
   }
 
   /**
-   * Verify OTP code and authenticate/register user
+   * Verify OTP code via Vizyo Auth and sync user to local DB
    */
   async verifyOtp(
     phone: string,
@@ -234,55 +221,39 @@ export class AuthService {
   }> {
     this.logger.log(`OTP verify request for: ${phone}`);
 
-    // 1. Verify the OTP code
-    await this.otpService.verify(phone, code);
+    // 1. Verify OTP via Vizyo Auth — returns Vizyo Auth tokens
+    const otpResult = await this.vizgoAuthService.verifyOtp(phone, code);
 
-    // 2. Find or create user by phone
-    let localUser = await this.usersService.findByPhone(phone);
-    let isNewUser = false;
-
-    if (!localUser) {
-      // Auto-register: create user + client record
-      localUser = await this.usersService.createFromPhone(phone);
-      await this.clientsService.createClientRecord(
-        localUser.id,
-        '',
-        '',
-      );
-      isNewUser = true;
-      this.logger.log(`New user auto-registered via phone: ${phone}`);
-    }
-
-    // 3. Generate local JWT tokens
-    const payload = {
-      sub: localUser.id,
-      phone: localUser.phone,
-      role: localUser.role,
-      type: 'local' as const,
-    };
-
-    const accessToken = this.jwtService.sign(payload, {
-      secret: this.jwtSecret,
-      expiresIn: this.jwtExpiresIn,
-    });
-
-    const refreshToken = this.jwtService.sign(
-      { ...payload, tokenType: 'refresh' },
-      {
-        secret: this.jwtSecret,
-        expiresIn: '30d',
-      },
+    // 2. Get user profile from Vizyo Auth
+    const vizgoUser = await this.vizgoAuthService.getMe(
+      otpResult.accessToken,
     );
 
+    // 3. Sync to local DB (creates user if needed, handles phone placeholder migration)
+    const localUser = await this.usersService.syncFromVizgoAuth(
+      vizgoUser,
+      phone,
+    );
+
+    // 4. If new user, ensure Client record exists
+    if (otpResult.isNewUser) {
+      try {
+        await this.clientsService.getProfile(localUser.id);
+      } catch {
+        await this.clientsService.createClientRecord(localUser.id, '', '');
+      }
+      this.logger.log(`New user auto-registered via phone OTP: ${phone}`);
+    }
+
     this.logger.log(
-      `OTP login successful for: ${phone} (isNewUser: ${isNewUser})`,
+      `OTP login successful for: ${phone} (isNewUser: ${otpResult.isNewUser})`,
     );
 
     return {
-      accessToken,
-      refreshToken,
-      expiresIn: this.jwtExpiresIn,
-      isNewUser,
+      accessToken: otpResult.accessToken,
+      refreshToken: otpResult.refreshToken,
+      expiresIn: otpResult.expiresIn,
+      isNewUser: otpResult.isNewUser,
     };
   }
 
@@ -319,45 +290,6 @@ export class AuthService {
     }
 
     this.logger.log(`Profile completed for user: ${userId}`);
-  }
-
-  /**
-   * Get current user profile — supports both Vizyo Auth and local JWT tokens.
-   * For local JWT tokens (phone OTP), builds response from local DB only.
-   */
-  async getMeLocal(userId: string): Promise<MeResponse> {
-    const localUser = await this.usersService.findById(userId);
-    if (!localUser) {
-      throw new BadRequestException('User not found');
-    }
-
-    let firstName: string | null = null;
-    let lastName: string | null = null;
-
-    if (localUser.role === UserRole.CLIENT) {
-      try {
-        const client = await this.clientsService.getProfile(localUser.id);
-        firstName = client.firstName;
-        lastName = client.lastName;
-      } catch {
-        // Client record may not exist yet
-      }
-    }
-
-    return {
-      id: localUser.vizgoAuthId,
-      email: localUser.email,
-      displayName: localUser.displayName,
-      emailVerified: localUser.isVerified,
-      createdAt: localUser.createdAt.toISOString(),
-      updatedAt: localUser.updatedAt.toISOString(),
-      localId: localUser.id,
-      role: localUser.role,
-      status: localUser.isActive ? 'ACTIVE' : 'SUSPENDED',
-      firstName,
-      lastName,
-      phone: localUser.phone,
-    };
   }
 
   /**

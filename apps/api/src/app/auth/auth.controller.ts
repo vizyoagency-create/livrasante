@@ -26,7 +26,6 @@ import {
   CompleteProfileDto,
 } from './dto';
 import { Public, CurrentUser } from './decorators';
-import { JwtPayload } from './strategies';
 
 @ApiTags('Auth')
 @Controller('auth')
