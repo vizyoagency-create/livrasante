@@ -144,8 +144,8 @@ export class UsersService {
           where: { id: existingByPhone.id },
           data: {
             vizgoAuthId: vizgoUser.id,
-            email: vizgoUser.email,
-            displayName: vizgoUser.displayName,
+            email: vizgoUser.email || existingByPhone.email,
+            displayName: vizgoUser.displayName || existingByPhone.displayName,
             lastLoginAt: new Date(),
           },
         });
@@ -161,11 +161,11 @@ export class UsersService {
       localUser = await this.prisma.user.create({
         data: {
           vizgoAuthId: vizgoUser.id,
-          email: vizgoUser.email,
-          displayName: vizgoUser.displayName,
+          email: vizgoUser.email || null,
+          displayName: vizgoUser.displayName || phoneValue || 'Utilisateur',
           phone: phoneValue,
           role: UserRole.CLIENT,
-          isVerified: vizgoUser.emailVerified,
+          isVerified: vizgoUser.emailVerified ?? false,
           lastLoginAt: new Date(),
         },
       });
@@ -174,8 +174,8 @@ export class UsersService {
       localUser = await this.prisma.user.update({
         where: { id: localUser.id },
         data: {
-          email: vizgoUser.email,
-          displayName: vizgoUser.displayName,
+          email: vizgoUser.email || localUser.email, // Don't erase existing email
+          displayName: vizgoUser.displayName || localUser.displayName,
           phone: phoneValue || localUser.phone, // Don't erase existing phone
           lastLoginAt: new Date(),
         },

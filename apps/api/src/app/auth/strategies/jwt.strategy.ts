@@ -11,7 +11,7 @@ import { UsersService } from '../../users/users.service';
 export interface JwtPayload {
   sub: string; // Local database user ID
   vizgoAuthId: string;
-  email: string;
+  email: string | null;
   role: string;
 }
 
