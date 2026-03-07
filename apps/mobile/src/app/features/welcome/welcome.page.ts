@@ -1,7 +1,8 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { IonContent, IonIcon } from '@ionic/angular/standalone';
+import { ViewWillEnter } from '@ionic/angular';
 import { IllustrationComponent } from '@livrasante/ui';
 import { LsLogoComponent, LsButtonComponent } from '../../shared/components';
 import { addIcons } from 'ionicons';
@@ -404,7 +405,7 @@ import {
     `,
   ],
 })
-export class WelcomePage implements OnInit, OnDestroy {
+export class WelcomePage implements OnDestroy, ViewWillEnter {
   private readonly router = inject(Router);
   readonly phase = signal(0);
   readonly slideX = signal(0);
@@ -418,7 +419,18 @@ export class WelcomePage implements OnInit, OnDestroy {
     addIcons({ arrowForwardOutline, chevronForwardOutline });
   }
 
-  ngOnInit(): void {
+  ionViewWillEnter(): void {
+    // Reset slide button state
+    this.slideX.set(0);
+    this.isDragging.set(false);
+    this.slideCompleted.set(false);
+
+    // Clear previous timers
+    this.timers.forEach((t) => clearTimeout(t));
+    this.timers = [];
+
+    // Replay entrance animations
+    this.phase.set(0);
     this.timers.push(setTimeout(() => this.phase.set(1), 100));
     this.timers.push(setTimeout(() => this.phase.set(2), 300));
     this.timers.push(setTimeout(() => this.phase.set(3), 500));
