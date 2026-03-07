@@ -1,6 +1,8 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { chevronForwardOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-ls-section',
@@ -15,7 +17,16 @@ import { IonIcon } from '@ionic/angular/standalone';
           }
           <h3 class="ls-section__title">{{ title() }}</h3>
         </div>
-        @if (actionIcon()) {
+        @if (actionText()) {
+          <button
+            class="ls-section__action-text"
+            (click)="actionClicked.emit()"
+            type="button"
+          >
+            {{ actionText() }}
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </button>
+        } @else if (actionIcon()) {
           <button
             class="ls-section__action"
             (click)="actionClicked.emit()"
@@ -93,6 +104,30 @@ import { IonIcon } from '@ionic/angular/standalone';
         transform: scale(0.95);
       }
 
+      .ls-section__action-text {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: var(--ls-space-1) 0;
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-primary-500);
+        transition: opacity var(--ls-transition-fast);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .ls-section__action-text ion-icon {
+        font-size: 16px;
+      }
+
+      .ls-section__action-text:active {
+        opacity: 0.7;
+      }
+
       .ls-section__content {
         /* Content is projected via ng-content */
       }
@@ -103,6 +138,11 @@ export class LsSectionComponent {
   title = input('');
   icon = input<string | null>(null);
   actionIcon = input<string | null>(null);
+  actionText = input<string | null>(null);
 
   actionClicked = output<void>();
+
+  constructor() {
+    addIcons({ chevronForwardOutline });
+  }
 }

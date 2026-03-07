@@ -14,3 +14,4 @@ export { LsStatusBadgeComponent } from './ls-status-badge.component';
 export { LsEmptyStateComponent } from './ls-empty-state.component';
 export { LsSectionComponent } from './ls-section.component';
 export { LsLogoComponent } from './ls-logo.component';
+export { PharmacyCardComponent } from './pharmacy-card.component';

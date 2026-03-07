@@ -1,16 +1,18 @@
-import { Component, inject, signal, OnInit, OnDestroy, computed } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  OnDestroy,
+  computed,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   IonContent,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
   IonIcon,
   IonSpinner,
-  IonBadge,
-  IonSearchbar,
   IonRefresher,
   IonRefresherContent,
   ViewWillEnter,
@@ -18,19 +20,16 @@ import {
 import { addIcons } from 'ionicons';
 import {
   locationOutline,
-  storefront,
-  callOutline,
-  navigateOutline,
-  timeOutline,
   searchOutline,
   refreshOutline,
   alertCircleOutline,
   homeOutline,
   locateOutline,
-  chevronDownOutline,
   bagHandleOutline,
   chevronForwardOutline,
+  closeCircleOutline,
 } from 'ionicons/icons';
+import { IconComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { ClientService } from '../../../core/services/client.service';
@@ -45,10 +44,14 @@ import { Address } from '../../../core/models/client.models';
 import {
   OrderSummary,
   OrderStatus,
-  ORDER_STATUS_LABELS,
-  ORDER_STATUS_COLORS,
 } from '../../../core/models/order.models';
 import { environment } from '../../../../environments/environment';
+import {
+  LsSectionComponent,
+  LsStatusBadgeComponent,
+  LsEmptyStateComponent,
+  PharmacyCardComponent,
+} from '../../../shared/components';
 
 const ACTIVE_STATUSES = new Set<OrderStatus>([
   OrderStatus.CREATED,
@@ -66,210 +69,207 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
   imports: [
     FormsModule,
     IonContent,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonIcon,
     IonSpinner,
-    IonBadge,
-    IonSearchbar,
     IonRefresher,
     IonRefresherContent,
+    IconComponent,
+    LsSectionComponent,
+    LsStatusBadgeComponent,
+    LsEmptyStateComponent,
+    PharmacyCardComponent,
   ],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>
-          <div class="toolbar-title">
-            <ion-icon name="storefront"></ion-icon>
-            <span>LivraSanté</span>
-          </div>
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-
     <ion-content [fullscreen]="true">
       <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
-      <div class="home-content">
-        <!-- Greeting -->
-        <div class="greeting">
-          <h1>Bonjour{{ userName() ? ', ' + userName() : '' }} 👋</h1>
-          <p>Trouvez votre pharmacie à proximité</p>
+      <div
+        class="home"
+        [class.phase-header]="phase() >= 1"
+        [class.phase-orders]="phase() >= 2"
+        [class.phase-location]="phase() >= 3"
+        [class.phase-pharmacies]="phase() >= 4"
+      >
+        <!-- ═══ Custom Header ═══ -->
+        <div class="home__header">
+          <div class="header__top">
+            <div class="header__greeting">
+              <h1 class="greeting__name">
+                Bonjour{{ userName() ? ', ' + userName() : '' }} 👋
+              </h1>
+              <p class="greeting__sub">Trouvez votre pharmacie</p>
+            </div>
+            <div class="header__avatar">
+              {{ userInitial() }}
+            </div>
+          </div>
+
+          <!-- Search bar -->
+          <div class="header__search">
+            <ion-icon name="search-outline" class="search__icon"></ion-icon>
+            <input
+              type="text"
+              class="search__input"
+              placeholder="Rechercher une pharmacie..."
+              [ngModel]="searchTerm()"
+              (ngModelChange)="onSearchInput($event)"
+              inputmode="search"
+            />
+            @if (searchTerm()) {
+              <button class="search__clear" (click)="clearSearch()">
+                <ion-icon name="close-circle-outline"></ion-icon>
+              </button>
+            }
+          </div>
         </div>
 
-        <!-- Active Orders -->
+        <!-- ═══ Active Orders Section ═══ -->
         @if (activeOrders().length > 0) {
-          <div class="active-orders-section">
-            <div class="section-header">
-              <div class="section-title-row">
-                <ion-icon name="bag-handle-outline"></ion-icon>
-                <h2>Commandes en cours</h2>
-                <ion-badge color="primary">{{ activeOrdersCount() }}</ion-badge>
+          <div class="home__section home__section--orders">
+            <app-ls-section
+              title="Commandes en cours"
+              icon="bag-handle-outline"
+              [actionText]="activeOrdersCount() > 3 ? 'Voir tout' : null"
+              (actionClicked)="goToOrders()"
+            >
+              <div class="orders__list">
+                @for (order of activeOrders().slice(0, 3); track order.id) {
+                  <button
+                    class="order-card"
+                    [class.order-card--delivery]="order.status === 'IN_DELIVERY'"
+                    (click)="openOrder(order.id)"
+                    type="button"
+                  >
+                    <div class="order-card__content">
+                      <div class="order-card__top">
+                        <span class="order-card__pharmacy">{{ order.pharmacy.name }}</span>
+                        <app-ls-status-badge
+                          [status]="order.status"
+                          size="sm"
+                        />
+                      </div>
+                      <div class="order-card__details">
+                        <span>
+                          {{ order.items.length }} article{{ order.items.length !== 1 ? 's' : '' }}
+                        </span>
+                        <span class="order-card__dot">·</span>
+                        <span class="order-card__total">{{ formatPrice(order.totalAmount) }} €</span>
+                        <span class="order-card__dot">·</span>
+                        <span>{{ formatOrderDate(order.createdAt) }}</span>
+                      </div>
+                    </div>
+                    <ion-icon name="chevron-forward-outline" class="order-card__arrow"></ion-icon>
+                  </button>
+                }
               </div>
-              @if (activeOrdersCount() > 3) {
-                <button class="see-all-btn" (click)="goToOrders()">
-                  Voir tout
-                  <ion-icon name="chevron-forward-outline"></ion-icon>
-                </button>
-              }
-            </div>
-
-            <div class="active-orders-list">
-              @for (order of activeOrders().slice(0, 3); track order.id) {
-                <button
-                  class="active-order-card"
-                  [class.delivery]="order.status === 'IN_DELIVERY'"
-                  (click)="openOrder(order.id)"
-                >
-                  <div class="order-card-content">
-                    <div class="order-card-top">
-                      <span class="order-pharmacy">{{ order.pharmacy.name }}</span>
-                      <ion-badge [color]="getStatusColor(order.status)">
-                        {{ getStatusLabel(order.status) }}
-                      </ion-badge>
-                    </div>
-                    <div class="order-card-details">
-                      <span class="order-items-count">
-                        {{ order.items.length }} article{{ order.items.length !== 1 ? 's' : '' }}
-                      </span>
-                      <span class="order-separator">·</span>
-                      <span class="order-total">{{ formatPrice(order.totalAmount) }} €</span>
-                      <span class="order-separator">·</span>
-                      <span class="order-date">{{ formatOrderDate(order.createdAt) }}</span>
-                    </div>
-                  </div>
-                  <ion-icon name="chevron-forward-outline" class="order-card-arrow"></ion-icon>
-                </button>
-              }
-            </div>
+            </app-ls-section>
           </div>
         }
 
-        <!-- Address Selector -->
-        <div class="address-selector">
-          <div class="address-chips">
+        <!-- ═══ Address Selector + Location ═══ -->
+        <div class="home__section home__section--location">
+          <!-- Address chips -->
+          <div class="location__chips">
             <button
-              class="address-chip"
-              [class.active]="selectedSource() === 'gps'"
+              class="chip"
+              [class.chip--active]="selectedSource() === 'gps'"
               (click)="selectGps()"
+              type="button"
             >
               <ion-icon name="locate-outline"></ion-icon>
               <span>Ma position</span>
             </button>
             @for (addr of addresses(); track addr.id) {
               <button
-                class="address-chip"
-                [class.active]="selectedSource() === addr.id"
+                class="chip"
+                [class.chip--active]="selectedSource() === addr.id"
                 (click)="selectAddress(addr)"
+                type="button"
               >
                 <ion-icon name="home-outline"></ion-icon>
                 <span>{{ addr.label }}</span>
               </button>
             }
           </div>
+
+          <!-- Location info bar -->
+          <div class="location__bar">
+            <ui-icon name="map-pin" size="sm" />
+            @if (geoLoading()) {
+              <span class="location__text">Localisation en cours...</span>
+              <ion-spinner name="dots" color="primary"></ion-spinner>
+            } @else if (position()) {
+              <span class="location__text">
+                {{ locationLabel() }} — {{ pharmacyCount() }}
+                pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
+                dans un rayon de {{ radiusKm() }} km
+              </span>
+            } @else {
+              <span class="location__text">Position non disponible</span>
+              <button class="location__retry" (click)="requestLocation()" type="button">
+                <ion-icon name="refresh-outline"></ion-icon>
+              </button>
+            }
+          </div>
         </div>
 
-        <!-- Location Info -->
-        <div class="location-bar">
-          <ion-icon name="location-outline" color="primary"></ion-icon>
-          @if (geoLoading()) {
-            <span class="location-text">Localisation en cours...</span>
-            <ion-spinner name="dots" color="primary"></ion-spinner>
-          } @else if (position()) {
-            <span class="location-text">
-              {{ locationLabel() }} — {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
-              dans un rayon de {{ radiusKm() }} km
-            </span>
-          } @else {
-            <span class="location-text">Position non disponible</span>
-            <button class="retry-btn" (click)="requestLocation()">
-              <ion-icon name="refresh-outline"></ion-icon>
-            </button>
-          }
-        </div>
-
-        <!-- Search -->
-        <ion-searchbar
-          mode="md"
-          placeholder="Rechercher une pharmacie..."
-          [debounce]="400"
-          (ionInput)="onSearchChange($event)"
-          class="pharmacy-search"
-        ></ion-searchbar>
-
-        <!-- Permission Denied Banner -->
+        <!-- ═══ Permission Denied Banner ═══ -->
         @if (permissionDenied() && !position()) {
-          <div class="info-banner">
-            <ion-icon name="alert-circle-outline"></ion-icon>
-            <div>
-              <strong>Géolocalisation désactivée</strong>
-              <p>Activez la localisation pour voir les pharmacies proches.</p>
+          <div class="home__section">
+            <div class="permission-banner">
+              <ion-icon name="alert-circle-outline"></ion-icon>
+              <div class="permission-banner__content">
+                <strong>Géolocalisation désactivée</strong>
+                <p>Activez la localisation pour voir les pharmacies proches.</p>
+              </div>
             </div>
           </div>
         }
 
-        <!-- Loading -->
+        <!-- ═══ Loading ═══ -->
         @if (isLoading()) {
-          <div class="loading-container">
+          <div class="home__loading">
             <ion-spinner name="crescent" color="primary"></ion-spinner>
           </div>
         }
 
-        <!-- Pharmacy List -->
+        <!-- ═══ Pharmacy List ═══ -->
         @if (!isLoading() && pharmacies().length > 0) {
-          <div class="pharmacy-list">
-            @for (pharmacy of pharmacies(); track pharmacy.id) {
-              <button class="pharmacy-card" (click)="openPharmacy(pharmacy)">
-                <div class="pharmacy-main">
-                  <div class="pharmacy-icon">
-                    <ion-icon name="storefront"></ion-icon>
-                  </div>
-                  <div class="pharmacy-info">
-                    <div class="pharmacy-name-row">
-                      <h3>{{ pharmacy.name }}</h3>
-                      @if (pharmacy.isOnline) {
-                        <ion-badge color="success">Ouvert</ion-badge>
-                      } @else {
-                        <ion-badge color="medium">Fermé</ion-badge>
-                      }
-                    </div>
-                    <p class="pharmacy-address">
-                      {{ pharmacy.address }}, {{ pharmacy.postalCode }} {{ pharmacy.city }}
-                    </p>
-                    <div class="pharmacy-meta">
-                      <span class="distance">
-                        <ion-icon name="navigate-outline"></ion-icon>
-                        {{ formatDistance(pharmacy.distance) }}
-                      </span>
-                      @if (pharmacy.phone) {
-                        <span class="phone">
-                          <ion-icon name="call-outline"></ion-icon>
-                          {{ pharmacy.phone }}
-                        </span>
-                      }
-                    </div>
-                  </div>
-                </div>
-              </button>
-            }
+          <div class="home__section home__section--pharmacies">
+            <div class="pharmacies__header">
+              <h2 class="pharmacies__title">Pharmacies à proximité</h2>
+              <span class="pharmacies__count">{{ pharmacyCount() }}</span>
+            </div>
+
+            <div class="pharmacies__list">
+              @for (pharmacy of pharmacies(); track pharmacy.id; let i = $index) {
+                <app-pharmacy-card
+                  [pharmacy]="pharmacy"
+                  [index]="i"
+                  (cardClicked)="openPharmacy(pharmacy)"
+                  (orderClicked)="openPharmacy(pharmacy)"
+                />
+              }
+            </div>
           </div>
         }
 
-        <!-- Empty State -->
+        <!-- ═══ Empty State ═══ -->
         @if (!isLoading() && pharmacies().length === 0 && position()) {
-          <div class="empty-state">
-            <ion-icon name="storefront"></ion-icon>
-            <h3>Aucune pharmacie trouvée</h3>
-            <p>
-              @if (searchTerm()) {
-                Aucun résultat pour "{{ searchTerm() }}"
-              } @else {
-                Aucune pharmacie à proximité dans un rayon de {{ radiusKm() }} km
-              }
-            </p>
+          <div class="home__section">
+            <app-ls-empty-state
+              illustration="empty-pharmacies"
+              [title]="searchTerm() ? 'Aucun résultat' : 'Aucune pharmacie trouvée'"
+              [message]="
+                searchTerm()
+                  ? 'Aucun résultat pour « ' + searchTerm() + ' »'
+                  : 'Aucune pharmacie à proximité dans un rayon de ' + radiusKm() + ' km'
+              "
+              [actionLabel]="searchTerm() ? 'Effacer la recherche' : ''"
+              (action)="clearSearch()"
+            />
           </div>
         }
       </div>
@@ -277,446 +277,436 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
   `,
   styles: [
     `
-      .toolbar-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-
-        ion-icon {
-          font-size: 22px;
-          color: var(--ion-color-primary);
-        }
-
-        span {
-          font-weight: 700;
-          font-size: 20px;
-        }
+      ion-content {
+        --background: var(--ls-surface-secondary);
       }
 
-      .home-content {
-        padding: 0 16px 40px;
+      .home {
+        min-height: 100%;
+        padding-bottom: var(--ls-space-10);
       }
 
-      /* ─── Greeting ───────────────────── */
-      .greeting {
-        padding: 16px 0 8px;
-
-        h1 {
-          font-size: 24px;
-          font-weight: 700;
-          margin: 0 0 4px;
-          color: var(--ion-text-color);
-        }
-
-        p {
-          font-size: 15px;
-          color: var(--ion-color-medium);
-          margin: 0;
-        }
+      /* ─── Phase Animations ─── */
+      .home__header,
+      .home__section--orders,
+      .home__section--location,
+      .home__section--pharmacies {
+        opacity: 0;
+        transform: translateY(16px);
+        transition: opacity 500ms ease-out, transform 500ms ease-out;
       }
 
-      /* ─── Active Orders ────────────── */
-      .active-orders-section {
-        margin: 12px 0;
-        padding: 14px;
-        background: #f0faf4;
-        border-radius: 16px;
+      .phase-header .home__header {
+        opacity: 1;
+        transform: translateY(0);
       }
 
-      .section-header {
+      .phase-orders .home__section--orders {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .phase-location .home__section--location {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .phase-pharmacies .home__section--pharmacies {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* ═══ HEADER ═══ */
+      .home__header {
+        background: linear-gradient(
+          180deg,
+          var(--ls-primary-50) 0%,
+          var(--ls-surface-secondary) 100%
+        );
+        padding: var(--ls-space-6) var(--ls-space-4) var(--ls-space-4);
+      }
+
+      .header__top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 10px;
+        margin-bottom: var(--ls-space-4);
       }
 
-      .section-title-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-
-        ion-icon {
-          font-size: 20px;
-          color: var(--ion-color-primary);
-        }
-
-        h2 {
-          margin: 0;
-          font-size: 16px;
-          font-weight: 700;
-          color: var(--ion-text-color);
-        }
-
-        ion-badge {
-          font-size: 11px;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 10px;
-        }
+      .greeting__name {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-size: var(--ls-text-2xl);
+        font-weight: var(--ls-font-bold);
+        color: var(--ls-gray-800);
+        margin: 0;
+        line-height: var(--ls-leading-2xl);
       }
 
-      .see-all-btn {
+      .greeting__sub {
+        font-size: var(--ls-text-base);
+        color: var(--ls-gray-500);
+        margin: var(--ls-space-1) 0 0;
+        line-height: var(--ls-leading-base);
+      }
+
+      .header__avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--ls-gradient-cta);
         display: flex;
         align-items: center;
-        gap: 2px;
+        justify-content: center;
+        color: #ffffff;
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-weight: var(--ls-font-bold);
+        font-size: var(--ls-text-lg);
+        flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(27, 122, 74, 0.25);
+      }
+
+      /* ─── Search Bar ─── */
+      .header__search {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        background: var(--ls-surface-elevated);
+        border: 1.5px solid var(--ls-gray-200);
+        border-radius: var(--ls-radius-lg);
+        padding: 0 var(--ls-space-3);
+        box-shadow: var(--ls-shadow-sm);
+        transition: border-color 200ms, box-shadow 200ms;
+      }
+
+      .header__search:focus-within {
+        border-color: var(--ls-primary-500);
+        box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.1);
+      }
+
+      .search__icon {
+        font-size: 20px;
+        color: var(--ls-gray-400);
+        flex-shrink: 0;
+      }
+
+      .search__input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 14px 0;
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-base);
+        color: var(--ls-gray-800);
+        outline: none;
+        min-width: 0;
+      }
+
+      .search__input::placeholder {
+        color: var(--ls-gray-400);
+      }
+
+      .search__clear {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: none;
         border: none;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--ion-color-primary);
+        padding: var(--ls-space-1);
         cursor: pointer;
-        padding: 4px 0;
-
-        ion-icon {
-          font-size: 16px;
-        }
+        color: var(--ls-gray-400);
+        font-size: 20px;
+        -webkit-tap-highlight-color: transparent;
       }
 
-      .active-orders-list {
+      /* ═══ SECTIONS ═══ */
+      .home__section {
+        padding: 0 var(--ls-space-4);
+        margin-bottom: var(--ls-space-3);
+      }
+
+      /* ─── Active Orders ─── */
+      .orders__list {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: var(--ls-space-2);
       }
 
-      .active-order-card {
+      .order-card {
         width: 100%;
         display: flex;
         align-items: center;
-        gap: 12px;
-        background: white;
-        border: 1.5px solid #e5e7eb;
-        border-left: 4px solid var(--ion-color-primary);
-        border-radius: 12px;
-        padding: 12px 14px;
+        gap: var(--ls-space-3);
+        background: var(--ls-surface-primary);
+        border: 1.5px solid var(--ls-gray-200);
+        border-left: 4px solid var(--ls-primary-500);
+        border-radius: var(--ls-radius-md);
+        padding: var(--ls-space-3) var(--ls-space-3);
         cursor: pointer;
         text-align: left;
-        font-family: inherit;
-        transition: border-color 0.2s, box-shadow 0.2s;
-
-        &:active {
-          box-shadow: 0 2px 8px rgba(27, 122, 74, 0.12);
-        }
-
-        &.delivery {
-          border-left-color: var(--ion-color-secondary);
-          background: linear-gradient(135deg, #eff6ff 0%, #ffffff 50%);
-        }
+        font-family: var(--ls-font-family);
+        transition: box-shadow var(--ls-transition-fast);
+        -webkit-tap-highlight-color: transparent;
       }
 
-      .order-card-content {
+      .order-card:active {
+        box-shadow: var(--ls-shadow-md);
+      }
+
+      .order-card--delivery {
+        border-left-color: var(--ls-secondary-500);
+      }
+
+      .order-card__content {
         flex: 1;
         min-width: 0;
       }
 
-      .order-card-top {
+      .order-card__top {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 4px;
+        gap: var(--ls-space-2);
+        margin-bottom: var(--ls-space-1);
       }
 
-      .order-pharmacy {
+      .order-card__pharmacy {
         font-size: 14px;
-        font-weight: 600;
-        color: var(--ion-text-color);
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-gray-800);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      .order-card-top ion-badge {
-        font-size: 10px;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 6px;
-        flex-shrink: 0;
-      }
-
-      .order-card-details {
+      .order-card__details {
         display: flex;
         align-items: center;
         gap: 6px;
-        font-size: 12px;
-        color: var(--ion-color-medium);
+        font-size: var(--ls-text-xs);
+        color: var(--ls-gray-500);
         flex-wrap: wrap;
       }
 
-      .order-separator {
-        color: #d1d5db;
+      .order-card__dot {
+        color: var(--ls-gray-300);
       }
 
-      .order-total {
-        font-weight: 600;
-        color: var(--ion-text-color);
+      .order-card__total {
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-gray-800);
       }
 
-      .order-card-arrow {
+      .order-card__arrow {
         font-size: 18px;
-        color: #d1d5db;
+        color: var(--ls-gray-300);
         flex-shrink: 0;
       }
 
-      /* ─── Address Selector ─────────── */
-      .address-selector {
-        margin: 12px 0 4px;
-      }
-
-      .address-chips {
+      /* ─── Address Chips ─── */
+      .location__chips {
         display: flex;
-        gap: 8px;
+        gap: var(--ls-space-2);
         overflow-x: auto;
-        padding: 2px 0;
+        padding: var(--ls-space-1) 0;
+        margin-bottom: var(--ls-space-3);
         -webkit-overflow-scrolling: touch;
-
-        &::-webkit-scrollbar {
-          display: none;
-        }
+        scrollbar-width: none;
       }
 
-      .address-chip {
+      .location__chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .chip {
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 14px;
-        border-radius: 20px;
-        border: 1.5px solid #e5e7eb;
-        background: white;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--ion-color-medium);
+        padding: var(--ls-space-2) var(--ls-space-3);
+        border-radius: var(--ls-radius-full);
+        border: 1.5px solid var(--ls-gray-200);
+        background: var(--ls-surface-elevated);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-medium);
+        color: var(--ls-gray-500);
         white-space: nowrap;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: all 200ms ease-out;
         flex-shrink: 0;
-
-        ion-icon {
-          font-size: 16px;
-        }
-
-        &.active {
-          border-color: var(--ion-color-primary);
-          background: #f0faf4;
-          color: var(--ion-color-primary);
-          font-weight: 600;
-        }
+        -webkit-tap-highlight-color: transparent;
       }
 
-      /* ─── Location Bar ───────────────── */
-      .location-bar {
+      .chip ion-icon {
+        font-size: 16px;
+      }
+
+      .chip--active {
+        border-color: var(--ls-primary-500);
+        background: var(--ls-primary-50);
+        color: var(--ls-primary-500);
+        font-weight: var(--ls-font-semibold);
+      }
+
+      /* ─── Location Bar ─── */
+      .location__bar {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 12px 16px;
-        background: #f0faf4;
-        border-radius: 12px;
-        margin: 12px 0;
-
-        > ion-icon {
-          font-size: 20px;
-          flex-shrink: 0;
-        }
-
-        ion-spinner {
-          width: 16px;
-          height: 16px;
-        }
+        gap: var(--ls-space-2);
+        padding: var(--ls-space-3) var(--ls-space-4);
+        background: var(--ls-primary-50);
+        border-radius: var(--ls-radius-md);
+        color: var(--ls-primary-500);
       }
 
-      .location-text {
+      .location__bar ion-spinner {
+        width: 16px;
+        height: 16px;
+      }
+
+      .location__text {
         flex: 1;
         font-size: 14px;
-        color: var(--ion-text-color);
+        color: var(--ls-gray-700);
+        line-height: var(--ls-leading-sm);
       }
 
-      .retry-btn {
+      .location__retry {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: none;
         border: none;
-        padding: 4px;
+        padding: var(--ls-space-1);
         cursor: pointer;
-
-        ion-icon {
-          font-size: 20px;
-          color: var(--ion-color-primary);
-        }
+        color: var(--ls-primary-500);
+        font-size: 20px;
+        -webkit-tap-highlight-color: transparent;
       }
 
-      /* ─── Search ─────────────────────── */
-      .pharmacy-search {
-        --border-radius: 12px;
-        --background: #f9fafb;
-        --box-shadow: none;
-        padding: 0;
-        margin: 8px 0 16px;
-      }
-
-      /* ─── Info Banner ────────────────── */
-      .info-banner {
+      /* ─── Permission Banner ─── */
+      .permission-banner {
         display: flex;
         align-items: flex-start;
-        gap: 12px;
-        padding: 14px 16px;
-        background: #fff7ed;
-        border: 1px solid #fed7aa;
-        border-radius: 12px;
-        margin-bottom: 16px;
-
-        > ion-icon {
-          font-size: 22px;
-          color: #f59e0b;
-          flex-shrink: 0;
-          margin-top: 2px;
-        }
-
-        strong {
-          font-size: 14px;
-          color: var(--ion-text-color);
-        }
-
-        p {
-          font-size: 13px;
-          color: var(--ion-color-medium);
-          margin: 4px 0 0;
-        }
+        gap: var(--ls-space-3);
+        padding: var(--ls-space-3) var(--ls-space-4);
+        background: var(--ls-tertiary-50);
+        border: 1px solid var(--ls-tertiary-100);
+        border-radius: var(--ls-radius-md);
       }
 
-      /* ─── Loading ────────────────────── */
-      .loading-container {
+      .permission-banner > ion-icon {
+        font-size: 22px;
+        color: var(--ls-warning);
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+
+      .permission-banner__content strong {
+        font-size: 14px;
+        color: var(--ls-gray-800);
+      }
+
+      .permission-banner__content p {
+        font-size: var(--ls-text-sm);
+        color: var(--ls-gray-500);
+        margin: var(--ls-space-1) 0 0;
+      }
+
+      /* ─── Loading ─── */
+      .home__loading {
         display: flex;
         justify-content: center;
-        padding: 48px 0;
+        padding: var(--ls-space-12) 0;
       }
 
-      /* ─── Pharmacy List ──────────────── */
-      .pharmacy-list {
+      /* ─── Pharmacies Section ─── */
+      .pharmacies__header {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        margin-bottom: var(--ls-space-4);
+      }
+
+      .pharmacies__title {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-size: var(--ls-text-xl);
+        font-weight: var(--ls-font-bold);
+        color: var(--ls-gray-800);
+        margin: 0;
+        line-height: var(--ls-leading-xl);
+      }
+
+      .pharmacies__count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 var(--ls-space-2);
+        border-radius: var(--ls-radius-full);
+        background: var(--ls-primary-50);
+        color: var(--ls-primary-500);
+        font-size: var(--ls-text-xs);
+        font-weight: var(--ls-font-bold);
+      }
+
+      .pharmacies__list {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: var(--ls-space-4);
       }
 
-      .pharmacy-card {
-        width: 100%;
-        background: white;
-        border: 1.5px solid #e5e7eb;
-        border-radius: 16px;
-        padding: 16px;
-        cursor: pointer;
-        text-align: left;
-        font-family: inherit;
-        transition: border-color 0.2s, box-shadow 0.2s;
-
-        &:active {
-          border-color: var(--ion-color-primary);
-          box-shadow: 0 2px 8px rgba(27, 122, 74, 0.1);
-        }
-      }
-
-      .pharmacy-main {
-        display: flex;
-        gap: 14px;
-      }
-
-      .pharmacy-icon {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        background: #f0faf4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-
-        ion-icon {
-          font-size: 24px;
-          color: var(--ion-color-primary);
-        }
-      }
-
-      .pharmacy-info {
-        flex: 1;
-        min-width: 0;
-      }
-
-      .pharmacy-name-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-
-        h3 {
-          margin: 0;
-          font-size: 16px;
-          font-weight: 600;
-          color: var(--ion-text-color);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+      /* ═══ DARK MODE ═══ */
+      @media (prefers-color-scheme: dark) {
+        .home__header {
+          background: linear-gradient(
+            180deg,
+            var(--ls-primary-50) 0%,
+            var(--ls-surface-secondary) 100%
+          );
         }
 
-        ion-badge {
-          font-size: 11px;
-          font-weight: 600;
-          padding: 3px 8px;
-          border-radius: 6px;
-          flex-shrink: 0;
-        }
-      }
-
-      .pharmacy-address {
-        font-size: 13px;
-        color: var(--ion-color-medium);
-        margin: 0 0 8px;
-        line-height: 1.4;
-      }
-
-      .pharmacy-meta {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
-
-      .distance,
-      .phone {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 13px;
-        color: var(--ion-color-medium);
-
-        ion-icon {
-          font-size: 15px;
-        }
-      }
-
-      .distance {
-        color: var(--ion-color-primary);
-        font-weight: 600;
-      }
-
-      /* ─── Empty State ────────────────── */
-      .empty-state {
-        text-align: center;
-        padding: 48px 24px;
-
-        > ion-icon {
-          font-size: 56px;
-          color: #d1d5db;
-          margin-bottom: 16px;
+        .header__avatar {
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
         }
 
-        h3 {
-          font-size: 18px;
-          font-weight: 600;
-          margin: 0 0 8px;
-          color: var(--ion-text-color);
+        .header__search {
+          background: rgba(255, 255, 255, 0.05);
+          border-color: rgba(255, 255, 255, 0.12);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
         }
 
-        p {
-          font-size: 14px;
-          color: var(--ion-color-medium);
-          margin: 0;
+        .header__search:focus-within {
+          border-color: var(--ls-primary-500);
+          box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+        }
+
+        .order-card {
+          background: var(--ls-surface-elevated);
+          border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .order-card--delivery {
+          border-left-color: var(--ls-secondary-500);
+        }
+
+        .chip {
+          background: var(--ls-surface-elevated);
+          border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .chip--active {
+          border-color: var(--ls-primary-500);
+          background: var(--ls-primary-50);
+        }
+
+        .location__bar {
+          background: var(--ls-primary-50);
+        }
+
+        .permission-banner {
+          background: var(--ls-tertiary-50);
+          border-color: var(--ls-tertiary-100);
         }
       }
     `,
@@ -732,6 +722,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   private readonly wsService = inject(WebSocketService);
 
   private statusSub?: Subscription;
+  private timers: ReturnType<typeof setTimeout>[] = [];
+
+  // ─── Phase animation ───
+  readonly phase = signal(0);
 
   readonly activeOrders = signal<OrderSummary[]>([]);
   readonly activeOrdersCount = computed(() => this.activeOrders().length);
@@ -755,6 +749,11 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     return user.displayName.split(' ')[0];
   });
 
+  readonly userInitial = computed(() => {
+    const name = this.userName();
+    return name ? name.charAt(0).toUpperCase() : '?';
+  });
+
   readonly locationLabel = computed(() => {
     const source = this.selectedSource();
     if (source === 'gps') return 'GPS';
@@ -765,18 +764,14 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   constructor() {
     addIcons({
       locationOutline,
-      storefront,
-      callOutline,
-      navigateOutline,
-      timeOutline,
       searchOutline,
       refreshOutline,
       alertCircleOutline,
       homeOutline,
       locateOutline,
-      chevronDownOutline,
       bagHandleOutline,
       chevronForwardOutline,
+      closeCircleOutline,
     });
   }
 
@@ -790,11 +785,17 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.statusSub = this.wsService.orderStatus$.subscribe(() => {
       this.loadActiveOrders();
     });
+
+    // Start entrance animations
+    this.startPhaseAnimations();
   }
 
   ionViewWillEnter(): void {
     // Reload active orders every time the tab becomes active
     this.loadActiveOrders();
+
+    // Replay entrance animations
+    this.startPhaseAnimations();
   }
 
   async requestLocation(): Promise<void> {
@@ -806,12 +807,24 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     }
   }
 
-  onSearchChange(event: CustomEvent): void {
-    const value = (event.detail?.value as string) || '';
+  onSearchInput(value: string): void {
     this.searchTerm.set(value);
     const pos = this.position();
     if (pos) {
       this.loadPharmacies(pos, value);
+    }
+  }
+
+  onSearchChange(event: CustomEvent): void {
+    const value = (event.detail?.value as string) || '';
+    this.onSearchInput(value);
+  }
+
+  clearSearch(): void {
+    this.searchTerm.set('');
+    const pos = this.position();
+    if (pos) {
+      this.loadPharmacies(pos);
     }
   }
 
@@ -837,21 +850,12 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.router.navigate(['/client/pharmacy', pharmacy.id]);
   }
 
-
   goToOrders(): void {
     this.router.navigate(['/client/orders']);
   }
 
   openOrder(orderId: string): void {
     this.router.navigate(['/client/order', orderId]);
-  }
-
-  getStatusLabel(status: OrderStatus): string {
-    return ORDER_STATUS_LABELS[status] || status;
-  }
-
-  getStatusColor(status: OrderStatus): string {
-    return ORDER_STATUS_COLORS[status] || 'medium';
   }
 
   formatPrice(amount: number): string {
@@ -886,7 +890,11 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.selectedSource.set(addr.id);
     if (this.hasValidCoords(addr.lat, addr.lng)) {
       this.geoService.setManualPosition(addr.lat, addr.lng);
-      this.loadPharmacies({ lat: addr.lat, lng: addr.lng }, this.searchTerm() || undefined, false);
+      this.loadPharmacies(
+        { lat: addr.lat, lng: addr.lng },
+        this.searchTerm() || undefined,
+        false,
+      );
     }
   }
 
@@ -896,6 +904,19 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   ngOnDestroy(): void {
     this.statusSub?.unsubscribe();
+    this.timers.forEach((t) => clearTimeout(t));
+  }
+
+  // ─── Private ───
+
+  private startPhaseAnimations(): void {
+    this.timers.forEach((t) => clearTimeout(t));
+    this.timers = [];
+    this.phase.set(0);
+    this.timers.push(setTimeout(() => this.phase.set(1), 100));
+    this.timers.push(setTimeout(() => this.phase.set(2), 300));
+    this.timers.push(setTimeout(() => this.phase.set(3), 500));
+    this.timers.push(setTimeout(() => this.phase.set(4), 700));
   }
 
   private loadActiveOrders(): void {
@@ -911,7 +932,11 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     });
   }
 
-  private loadPharmacies(pos: GeoPosition, search?: string, tryFallback = true): void {
+  private loadPharmacies(
+    pos: GeoPosition,
+    search?: string,
+    tryFallback = true,
+  ): void {
     this.isLoading.set(true);
     this.pharmacyService
       .findNearby(pos.lat, pos.lng, {
@@ -932,12 +957,17 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   private fallbackToDefaultAddress(): void {
     this.clientService.getAddresses().subscribe({
       next: (addresses) => {
-        const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0];
-        if (defaultAddr && this.hasValidCoords(defaultAddr.lat, defaultAddr.lng)) {
+        const defaultAddr =
+          addresses.find((a) => a.isDefault) || addresses[0];
+        if (
+          defaultAddr &&
+          this.hasValidCoords(defaultAddr.lat, defaultAddr.lng)
+        ) {
           this.geoService.setManualPosition(defaultAddr.lat, defaultAddr.lng);
-          this.loadPharmaciesWithDevFallback(
-            { lat: defaultAddr.lat, lng: defaultAddr.lng },
-          );
+          this.loadPharmaciesWithDevFallback({
+            lat: defaultAddr.lat,
+            lng: defaultAddr.lng,
+          });
           return;
         }
         this.useDevFallback();
@@ -967,7 +997,9 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   }
 
   private hasValidCoords(lat: number, lng: number): boolean {
-    return lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    return (
+      lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+    );
   }
 
   private useDevFallback(): void {
