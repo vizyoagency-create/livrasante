@@ -187,12 +187,12 @@ export class AuthService {
       user.isDriverValidated === false &&
       !user.hasSubmittedKyc
     ) {
-      this.router.navigate(['/auth/driver/register']);
+      this.router.navigate(['/auth/driver/register'], { replaceUrl: true });
       return;
     }
 
     const route = ROLE_REDIRECT_ROUTES[user.role] ?? '/welcome';
-    this.router.navigate([route]);
+    this.router.navigate([route], { replaceUrl: true });
   }
 
   async getAccessTokenSync(): Promise<string | null> {

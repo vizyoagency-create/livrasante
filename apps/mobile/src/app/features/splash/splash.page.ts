@@ -4,6 +4,9 @@ import { CommonModule } from '@angular/common';
 import { IonContent } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
 import { LsLogoComponent } from '../../shared/components';
+import { AuthService } from '../../core/services/auth.service';
+import { StorageService } from '../../core/services/storage.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-splash',
@@ -383,6 +386,8 @@ import { LsLogoComponent } from '../../shared/components';
 })
 export class SplashPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly storage = inject(StorageService);
   readonly phase = signal(0);
   private timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -391,10 +396,29 @@ export class SplashPage implements OnInit, OnDestroy {
     this.timers.push(setTimeout(() => this.phase.set(2), 600));
     this.timers.push(setTimeout(() => this.phase.set(3), 1000));
     this.timers.push(setTimeout(() => this.phase.set(4), 2300));
-    this.timers.push(setTimeout(() => this.router.navigate(['/welcome'], { replaceUrl: true }), 2600));
+    this.timers.push(setTimeout(() => this.navigateAfterSplash(), 2600));
   }
 
   ngOnDestroy(): void {
     this.timers.forEach((t) => clearTimeout(t));
+  }
+
+  private async navigateAfterSplash(): Promise<void> {
+    // Check if user has a stored token and restore session
+    const token = await this.storage.getAccessToken();
+    if (token) {
+      try {
+        const user = await firstValueFrom(this.authService.initAuth());
+        if (user) {
+          // User is authenticated — redirect to their dashboard
+          this.authService.redirectByRole();
+          return;
+        }
+      } catch {
+        // Token invalid — continue to welcome
+      }
+    }
+    // Not authenticated — go to welcome page
+    this.router.navigate(['/welcome'], { replaceUrl: true });
   }
 }
