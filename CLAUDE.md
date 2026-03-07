@@ -247,3 +247,13 @@ Phases initiales : `docs/phase{1-6}-*.md` (lecture seule).
 | DocumentUpload          | `app-document-upload`  | Upload de documents (existant)           |
 | Icon                    | `ui-icon`              | Icônes SVG métier                        |
 | Illustration            | `ui-illustration`      | Illustrations SVG (welcome, empty, etc.) |
+
+## Style visuel validé (Splash + Welcome = référence)
+
+- **Police titres/taglines** : Montserrat (700-800), chargée dans `index.html`
+- **Police corps** : Inter (400-600), via tokens `--ls-font-family`
+- **Contraste** : fond sombre (vert foncé/noir) avec texte blanc sur le Splash, fond clair (blanc/primary-50) avec texte noir/vert sur les pages intérieures
+- **Taglines** : toujours 2 lignes — ligne 1 neutre (blanc ou gris-800), ligne 2 accent (primary-300 sur fond sombre, primary-500 sur fond clair)
+- **Animations** : entrée séquentielle par phases (signal), transitions CSS (pas de librairie externe)
+- **Illustrations** : SVG inline via `<ui-illustration>`, animées si pertinent (animateTransform)
+- **Boutons CTA** : gradient vert `--ls-gradient-cta`, toujours `app-ls-button variant="primary"`
