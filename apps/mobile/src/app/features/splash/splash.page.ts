@@ -60,14 +60,28 @@ import { LsLogoComponent } from '../../shared/components';
       padding: var(--ls-space-10) var(--ls-space-6) var(--ls-space-6);
       background: linear-gradient(
         160deg,
-        #0d3d23 0%,
-        #14532d 20%,
-        #1b7a4a 45%,
-        #0f5132 70%,
-        #0a2616 100%
+        #0a1a12 0%,
+        #0d2818 25%,
+        #14532d 50%,
+        #0d2818 75%,
+        #050d08 100%
       );
       overflow: hidden;
       transition: opacity 300ms ease-out;
+    }
+
+    /* ─── Vignette overlay for depth ─────────────────── */
+    .splash::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse at 50% 40%,
+        transparent 30%,
+        rgba(0, 0, 0, 0.35) 100%
+      );
+      pointer-events: none;
+      z-index: 0;
     }
 
     /* ─── Floating bokeh bubbles ────────────────────── */
@@ -82,8 +96,8 @@ import { LsLogoComponent } from '../../shared/components';
       position: absolute;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%,
-        rgba(16, 185, 129, 0.35),
-        rgba(27, 122, 74, 0.08) 70%,
+        rgba(16, 185, 129, 0.2),
+        rgba(27, 122, 74, 0.05) 70%,
         transparent 100%
       );
       filter: blur(1px);
@@ -96,8 +110,8 @@ import { LsLogoComponent } from '../../shared/components';
       top: -5%;
       left: -10%;
       background: radial-gradient(circle at 40% 40%,
-        rgba(16, 185, 129, 0.3),
-        rgba(27, 122, 74, 0.06) 70%,
+        rgba(16, 185, 129, 0.18),
+        rgba(27, 122, 74, 0.04) 70%,
         transparent 100%
       );
       animation-duration: 8s;
@@ -110,8 +124,8 @@ import { LsLogoComponent } from '../../shared/components';
       top: 15%;
       right: -8%;
       background: radial-gradient(circle at 50% 30%,
-        rgba(52, 211, 153, 0.25),
-        rgba(16, 185, 129, 0.05) 70%,
+        rgba(52, 211, 153, 0.15),
+        rgba(16, 185, 129, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 10s;
@@ -124,8 +138,8 @@ import { LsLogoComponent } from '../../shared/components';
       bottom: 20%;
       right: -15%;
       background: radial-gradient(circle at 30% 50%,
-        rgba(16, 185, 129, 0.28),
-        rgba(10, 38, 22, 0.05) 70%,
+        rgba(16, 185, 129, 0.16),
+        rgba(10, 38, 22, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 12s;
@@ -138,7 +152,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 40%;
       left: 5%;
       background: radial-gradient(circle at 50% 50%,
-        rgba(110, 231, 183, 0.2),
+        rgba(110, 231, 183, 0.12),
         transparent 70%
       );
       animation-duration: 7s;
@@ -151,8 +165,8 @@ import { LsLogoComponent } from '../../shared/components';
       bottom: 5%;
       left: -12%;
       background: radial-gradient(circle at 60% 40%,
-        rgba(16, 185, 129, 0.22),
-        rgba(27, 122, 74, 0.04) 70%,
+        rgba(16, 185, 129, 0.14),
+        rgba(27, 122, 74, 0.03) 70%,
         transparent 100%
       );
       animation-duration: 9s;
@@ -165,7 +179,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 60%;
       right: 20%;
       background: radial-gradient(circle at 40% 40%,
-        rgba(52, 211, 153, 0.2),
+        rgba(52, 211, 153, 0.12),
         transparent 70%
       );
       animation-duration: 6s;
@@ -178,7 +192,7 @@ import { LsLogoComponent } from '../../shared/components';
       top: 8%;
       left: 40%;
       background: radial-gradient(circle at 50% 50%,
-        rgba(110, 231, 183, 0.15),
+        rgba(110, 231, 183, 0.1),
         transparent 70%
       );
       animation-duration: 11s;
