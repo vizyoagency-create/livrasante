@@ -79,6 +79,67 @@ export class UsersService {
   }
 
   /**
+   * Find a local user by phone number
+   */
+  async findByPhone(phone: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { phone },
+    });
+  }
+
+  /**
+   * Create a local user from phone number (OTP auto-inscription).
+   * Uses placeholder values for vizgoAuthId and email until Vizyo Auth migration.
+   */
+  async createFromPhone(phone: string): Promise<User> {
+    const user = await this.prisma.user.create({
+      data: {
+        vizgoAuthId: `phone_${phone}`,
+        email: `${phone.replace('+', '')}@phone.livrasante.local`,
+        displayName: phone,
+        phone,
+        role: UserRole.CLIENT,
+        isVerified: true,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    this.logger.log(`Local user created from phone: ${phone}`);
+    return user;
+  }
+
+  /**
+   * Update user profile (used after onboarding)
+   */
+  async updateProfile(
+    userId: string,
+    data: {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      displayName?: string;
+    },
+  ): Promise<User> {
+    const updateData: Record<string, unknown> = {};
+    if (data.displayName) updateData['displayName'] = data.displayName;
+    if (data.email) updateData['email'] = data.email;
+
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+    });
+  }
+
+  /**
+   * Find a local user by ID
+   */
+  async findById(userId: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+  }
+
+  /**
    * Sync local user with Vizyo Auth data.
    * Creates the user if it doesn't exist (first login after external registration).
    * Updates displayName and email if changed.

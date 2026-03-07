@@ -16,8 +16,17 @@ import {
   ApiHeader,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { LoginDto, LogoutDto, RefreshDto, RegisterDto } from './dto';
-import { Public } from './decorators';
+import {
+  LoginDto,
+  LogoutDto,
+  RefreshDto,
+  RegisterDto,
+  SendOtpDto,
+  VerifyOtpDto,
+  CompleteProfileDto,
+} from './dto';
+import { Public, CurrentUser } from './decorators';
+import { JwtPayload } from './strategies';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -108,6 +117,83 @@ export class AuthController {
   refresh(@Body() refreshDto: RefreshDto) {
     return this.authService.refresh(refreshDto.refreshToken);
   }
+
+  // ─── Phone OTP Auth ──────────────────────────────────────────
+
+  @Public()
+  @Post('phone/send-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Envoyer un code OTP par SMS',
+    description:
+      'Envoie un code de vérification à 4 chiffres au numéro de téléphone fourni',
+  })
+  @ApiBody({ type: SendOtpDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Code envoyé',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string' },
+        devCode: { type: 'string', description: 'Mode dev uniquement' },
+      },
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Numéro invalide' })
+  @ApiResponse({ status: 429, description: 'Trop de tentatives' })
+  sendOtp(@Body() dto: SendOtpDto) {
+    return this.authService.sendOtp(dto.phone);
+  }
+
+  @Public()
+  @Post('phone/verify-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Vérifier le code OTP',
+    description:
+      "Vérifie le code OTP et retourne les tokens d'authentification. Crée le compte si nouveau numéro.",
+  })
+  @ApiBody({ type: VerifyOtpDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Vérification réussie, tokens retournés',
+    schema: {
+      type: 'object',
+      properties: {
+        accessToken: { type: 'string' },
+        refreshToken: { type: 'string' },
+        expiresIn: { type: 'number' },
+        isNewUser: { type: 'boolean' },
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: 'Code incorrect ou expiré' })
+  @ApiResponse({ status: 429, description: 'Trop de tentatives' })
+  verifyOtp(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyOtp(dto.phone, dto.code);
+  }
+
+  @Post('complete-profile')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary: "Compléter le profil après inscription par téléphone",
+    description:
+      "Permet de renseigner prénom, nom et email après l'inscription par OTP",
+  })
+  @ApiBody({ type: CompleteProfileDto })
+  @ApiResponse({ status: 200, description: 'Profil complété' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  async completeProfile(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CompleteProfileDto,
+  ) {
+    await this.authService.completeProfile(userId, dto);
+    return { success: true, message: 'Profil complété' };
+  }
+
+  // ─── Profile ──────────────────────────────────────────────
 
   @Get('me')
   @ApiBearerAuth('JWT')

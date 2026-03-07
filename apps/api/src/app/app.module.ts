@@ -22,6 +22,9 @@ import { AdminModule } from './admin/admin.module';
 import { ClientsModule } from './clients/clients.module';
 import { PaymentsModule } from './payments/payments.module';
 import { GeocodingModule } from './geocoding';
+import { RedisModule } from './redis';
+import { SmsModule } from './sms';
+import { OtpModule } from './otp';
 
 @Module({
   imports: [
@@ -54,10 +57,17 @@ import { GeocodingModule } from './geocoding';
     // Base de données
     PrismaModule,
 
+    // Redis (global)
+    RedisModule,
+
     // Géocodage (API adresse.data.gouv.fr)
     GeocodingModule,
 
-    // Authentification Vizyo Auth (Global)
+    // SMS & OTP
+    SmsModule,
+    OtpModule,
+
+    // Authentification Vizyo Auth (Global) + Phone OTP
     VizgoAuthModule,
     AuthModule,
 
