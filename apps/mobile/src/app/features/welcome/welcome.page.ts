@@ -37,7 +37,7 @@ import {
 
         <!-- Logo -->
         <div class="welcome__logo">
-          <app-ls-logo size="lg" variant="default" />
+          <app-ls-logo size="lg" variant="auto" />
         </div>
 
         <!-- Illustration -->
@@ -401,6 +401,43 @@ import {
         font-size: var(--ls-text-sm);
         color: var(--ls-gray-400);
         font-weight: var(--ls-font-medium);
+      }
+
+      /* ─── Dark Mode ────────────────────────────────── */
+      @media (prefers-color-scheme: dark) {
+        .welcome {
+          background: linear-gradient(
+            180deg,
+            var(--ls-primary-50) 0%,
+            var(--ls-surface-primary) 35%
+          );
+        }
+
+        .welcome__decor--1 {
+          opacity: 0.4;
+        }
+
+        .welcome__decor--2 {
+          opacity: 0.3;
+        }
+
+        .slide-btn__track {
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .slide-btn__thumb {
+          background: var(--ls-surface-elevated);
+          color: var(--ls-primary-500);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .slide-btn__thumb--completed {
+          background: var(--ls-primary-50);
+        }
+
+        .hint-arrow {
+          color: rgba(255, 255, 255, 0.3);
+        }
       }
     `,
   ],

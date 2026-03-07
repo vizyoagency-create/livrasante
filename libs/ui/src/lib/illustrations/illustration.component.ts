@@ -54,6 +54,13 @@ import { ILLUSTRATION_MAP } from './illustration-map';
         width: 100%;
         height: 100%;
       }
+
+      /* ─── Dark Mode — dim illustrations on dark background ─── */
+      @media (prefers-color-scheme: dark) {
+        :host {
+          filter: brightness(0.85) saturate(1.2);
+        }
+      }
     `,
   ],
 })

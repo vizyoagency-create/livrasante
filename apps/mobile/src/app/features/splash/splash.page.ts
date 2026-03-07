@@ -29,7 +29,7 @@ import { LsLogoComponent } from '../../shared/components';
 
         <!-- Logo (SVG vectoriel — toujours net) -->
         <div class="splash__logo">
-          <app-ls-logo size="xl" variant="default" />
+          <app-ls-logo size="xl" variant="auto" />
         </div>
 
         <!-- Tagline -->
@@ -291,6 +291,93 @@ import { LsLogoComponent } from '../../shared/components';
     /* ─── Fade out ──────────────────────────────────── */
     .phase-out {
       opacity: 0;
+    }
+
+    /* ─── Dark Mode ────────────────────────────────── */
+    @media (prefers-color-scheme: dark) {
+      .splash {
+        background: linear-gradient(
+          160deg,
+          #0a2616 0%,
+          #0f3d22 25%,
+          #14532d 50%,
+          #0a2616 75%,
+          #121212 100%
+        );
+      }
+
+      .splash::before {
+        background: radial-gradient(
+          ellipse at 50% 30%,
+          rgba(52, 211, 153, 0.1) 0%,
+          transparent 70%
+        );
+      }
+
+      .splash__logo {
+        filter: drop-shadow(0 4px 12px rgba(52, 211, 153, 0.2));
+      }
+
+      .bubble {
+        background: radial-gradient(circle at 30% 30%,
+          rgba(52, 211, 153, 0.15),
+          rgba(16, 185, 129, 0.05) 70%,
+          transparent 100%
+        );
+      }
+
+      .bubble--1 {
+        background: radial-gradient(circle at 40% 40%,
+          rgba(52, 211, 153, 0.12),
+          rgba(16, 185, 129, 0.04) 70%,
+          transparent 100%
+        );
+      }
+
+      .bubble--2 {
+        background: radial-gradient(circle at 50% 30%,
+          rgba(52, 211, 153, 0.13),
+          rgba(16, 185, 129, 0.04) 70%,
+          transparent 100%
+        );
+      }
+
+      .bubble--3 {
+        background: radial-gradient(circle at 30% 50%,
+          rgba(52, 211, 153, 0.14),
+          rgba(16, 185, 129, 0.04) 70%,
+          transparent 100%
+        );
+      }
+
+      .bubble--4 {
+        background: radial-gradient(circle at 50% 50%,
+          rgba(52, 211, 153, 0.1),
+          transparent 70%
+        );
+      }
+
+      .bubble--5 {
+        background: radial-gradient(circle at 60% 40%,
+          rgba(52, 211, 153, 0.12),
+          rgba(16, 185, 129, 0.04) 70%,
+          transparent 100%
+        );
+      }
+
+      .bubble--6 {
+        background: radial-gradient(circle at 40% 40%,
+          rgba(52, 211, 153, 0.1),
+          transparent 70%
+        );
+      }
+
+      .bubble--7 {
+        background: radial-gradient(circle at 50% 50%,
+          rgba(52, 211, 153, 0.09),
+          transparent 70%
+        );
+      }
     }
   `],
 })
