@@ -12,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { IonContent, IonIcon } from '@ionic/angular/standalone';
 import { ViewWillEnter } from '@ionic/angular';
 import { ToastController } from '@ionic/angular/standalone';
+import { IllustrationComponent } from '@livrasante/ui';
 import { LsButtonComponent } from '../../../shared/components';
 import { AuthService } from '../../../core/services/auth.service';
 import { maskPhone } from '../../../core/utils/phone.utils';
@@ -21,7 +22,13 @@ import { arrowBackOutline } from 'ionicons/icons';
 @Component({
   selector: 'app-verify-otp',
   standalone: true,
-  imports: [CommonModule, IonContent, IonIcon, LsButtonComponent],
+  imports: [
+    CommonModule,
+    IonContent,
+    IonIcon,
+    IllustrationComponent,
+    LsButtonComponent,
+  ],
   template: `
     <ion-content [fullscreen]="true" [scrollY]="false">
       <div
@@ -40,8 +47,12 @@ import { arrowBackOutline } from 'ionicons/icons';
           <ion-icon name="arrow-back-outline"></ion-icon>
         </button>
 
-        <!-- Header -->
-        <div class="verify__header">
+        <!-- Illustration + Header group -->
+        <div class="verify__top">
+          <div class="verify__illustration">
+            <ui-illustration name="verify-otp" size="sm" />
+          </div>
+
           <h1 class="header__title">Vérification</h1>
           <p class="header__subtitle">
             Entrez le code envoyé au<br />
@@ -119,12 +130,9 @@ import { arrowBackOutline } from 'ionicons/icons';
         min-height: 100%;
         padding: var(--ls-space-10) var(--ls-space-6) var(--ls-space-6);
         background: linear-gradient(
-          160deg,
+          180deg,
           var(--ls-primary-50) 0%,
-          #d1fae5 25%,
-          var(--ls-primary-100) 50%,
-          #ecfdf5 75%,
-          #ffffff 100%
+          #ffffff 35%
         );
         overflow: hidden;
       }
@@ -168,7 +176,7 @@ import { arrowBackOutline } from 'ionicons/icons';
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        border: 2px solid var(--ls-gray-200);
+        border: 1.5px solid var(--ls-gray-200);
         background: var(--ls-surface-primary);
         display: flex;
         align-items: center;
@@ -176,6 +184,7 @@ import { arrowBackOutline } from 'ionicons/icons';
         cursor: pointer;
         z-index: 2;
         transition: border-color 200ms;
+        box-shadow: var(--ls-shadow-sm);
       }
 
       .verify__back ion-icon {
@@ -187,19 +196,23 @@ import { arrowBackOutline } from 'ionicons/icons';
         border-color: var(--ls-primary-500);
       }
 
-      /* ─── Header ──────────────────────────────────── */
-      .verify__header {
-        margin-top: 12vh;
+      /* ─── Top section (illustration + header) ──────── */
+      .verify__top {
+        margin-top: 6vh;
         text-align: center;
         opacity: 0;
         transform: translateY(16px);
-        transition: opacity 500ms ease-out, transform 500ms ease-out;
+        transition: opacity 600ms ease-out, transform 600ms ease-out;
         z-index: 1;
       }
 
-      .phase-header .verify__header {
+      .phase-header .verify__top {
         opacity: 1;
         transform: translateY(0);
+      }
+
+      .verify__illustration {
+        margin-bottom: var(--ls-space-4);
       }
 
       .header__title {
@@ -213,7 +226,7 @@ import { arrowBackOutline } from 'ionicons/icons';
       .header__subtitle {
         font-family: 'Inter', sans-serif;
         font-size: 15px;
-        color: var(--ls-gray-600);
+        color: var(--ls-gray-500);
         margin: 0;
         line-height: 1.5;
       }
@@ -226,7 +239,7 @@ import { arrowBackOutline } from 'ionicons/icons';
       /* ─── OTP Boxes ───────────────────────────────── */
       .verify__boxes {
         display: flex;
-        gap: var(--ls-space-3);
+        gap: 12px;
         margin: var(--ls-space-8) 0 var(--ls-space-2);
         opacity: 0;
         transform: translateY(20px);
@@ -240,32 +253,36 @@ import { arrowBackOutline } from 'ionicons/icons';
       }
 
       .otp-box {
-        width: 64px;
-        height: 72px;
+        width: 56px;
+        height: 64px;
         border: 2px solid var(--ls-gray-200);
         border-radius: var(--ls-radius-lg);
-        background: var(--ls-surface-primary);
+        background: var(--ls-surface-elevated);
         color: var(--ls-gray-800);
-        font-size: 28px;
+        font-size: 26px;
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: 700;
         text-align: center;
         outline: none;
-        transition: border-color 200ms, transform 200ms;
+        transition: border-color 200ms, transform 200ms, box-shadow 200ms;
         caret-color: var(--ls-primary-500);
+        box-shadow: var(--ls-shadow-sm);
       }
 
       .otp-box:focus {
-        border-color: var(--ls-primary-500);
+        border-color: var(--ls-primary-400);
         transform: scale(1.05);
+        box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.1);
       }
 
       .otp-box--filled {
         border-color: var(--ls-primary-300);
+        background: var(--ls-primary-50);
       }
 
       .otp-box--error {
         border-color: var(--ls-danger) !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
       }
 
       /* ─── Shake animation ─────────────────────────── */
@@ -352,12 +369,9 @@ import { arrowBackOutline } from 'ionicons/icons';
       @media (prefers-color-scheme: dark) {
         .verify {
           background: linear-gradient(
-            160deg,
-            #0a2616 0%,
-            #0f3d22 25%,
-            #14532d 50%,
-            #0a2616 75%,
-            #121212 100%
+            180deg,
+            var(--ls-primary-50) 0%,
+            var(--ls-surface-primary) 35%
           );
         }
 
@@ -380,23 +394,27 @@ import { arrowBackOutline } from 'ionicons/icons';
         .verify__back {
           border-color: rgba(255, 255, 255, 0.12);
           background: rgba(255, 255, 255, 0.06);
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
         }
 
         .verify__back ion-icon {
-          color: var(--ls-gray-600);
+          color: var(--ls-gray-400);
         }
 
         .otp-box {
           background: rgba(255, 255, 255, 0.06);
           border-color: rgba(255, 255, 255, 0.12);
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
         }
 
         .otp-box:focus {
           border-color: var(--ls-primary-500);
+          box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.2);
         }
 
         .otp-box--filled {
           border-color: var(--ls-primary-400);
+          background: rgba(27, 122, 74, 0.15);
         }
       }
     `,

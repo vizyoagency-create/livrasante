@@ -10,10 +10,8 @@ import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular/standalone';
 import { ViewWillEnter } from '@ionic/angular';
 import { ToastController } from '@ionic/angular/standalone';
-import {
-  LsLogoComponent,
-  LsButtonComponent,
-} from '../../../shared/components';
+import { IllustrationComponent } from '@livrasante/ui';
+import { LsButtonComponent } from '../../../shared/components';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   normalizePhone,
@@ -27,14 +25,14 @@ import {
     CommonModule,
     FormsModule,
     IonContent,
-    LsLogoComponent,
+    IllustrationComponent,
     LsButtonComponent,
   ],
   template: `
     <ion-content [fullscreen]="true" [scrollY]="false">
       <div
         class="login"
-        [class.phase-logo]="phase() >= 1"
+        [class.phase-illustration]="phase() >= 1"
         [class.phase-tagline]="phase() >= 2"
         [class.phase-form]="phase() >= 3"
         [class.phase-footer]="phase() >= 4"
@@ -44,9 +42,9 @@ import {
         <div class="login__decor login__decor--2"></div>
         <div class="login__decor login__decor--3"></div>
 
-        <!-- Logo -->
-        <div class="login__logo">
-          <app-ls-logo size="lg" variant="auto" [showText]="true" />
+        <!-- Illustration -->
+        <div class="login__illustration">
+          <ui-illustration name="phone-login" size="md" />
         </div>
 
         <!-- Tagline -->
@@ -55,35 +53,42 @@ import {
           <p class="tagline__accent">en un instant</p>
         </div>
 
+        <!-- Subtitle -->
+        <p class="login__subtitle">
+          Entrez votre numéro de téléphone pour recevoir un code de vérification.
+        </p>
+
         <!-- Phone form -->
         <div class="login__form">
-          <label class="form__label" for="phoneInput">Numéro de téléphone</label>
+          <div class="form__card">
+            <label class="form__label" for="phoneInput">Numéro de téléphone</label>
 
-          <div class="form__phone-row">
-            <!-- Country code selector -->
-            <select
-              class="form__country-select"
-              [(ngModel)]="selectedCountryCode"
-            >
-              @for (country of countryCodes; track country.code) {
-                <option [value]="country.code">
-                  {{ country.flag }} {{ country.code }}
-                </option>
-              }
-            </select>
+            <div class="form__phone-row">
+              <!-- Country code selector -->
+              <select
+                class="form__country-select"
+                [(ngModel)]="selectedCountryCode"
+              >
+                @for (country of countryCodes; track country.code) {
+                  <option [value]="country.code">
+                    {{ country.flag }} {{ country.code }}
+                  </option>
+                }
+              </select>
 
-            <!-- Phone input -->
-            <input
-              id="phoneInput"
-              type="tel"
-              class="form__phone-input"
-              [placeholder]="'06 12 34 56 78'"
-              [(ngModel)]="phoneNumber"
-              (keyup.enter)="onSubmit()"
-              maxlength="14"
-              inputmode="tel"
-              autocomplete="tel"
-            />
+              <!-- Phone input -->
+              <input
+                id="phoneInput"
+                type="tel"
+                class="form__phone-input"
+                [placeholder]="'06 12 34 56 78'"
+                [(ngModel)]="phoneNumber"
+                (keyup.enter)="onSubmit()"
+                maxlength="14"
+                inputmode="tel"
+                autocomplete="tel"
+              />
+            </div>
           </div>
 
           @if (errorMessage()) {
@@ -129,14 +134,11 @@ import {
         align-items: center;
         justify-content: flex-start;
         min-height: 100%;
-        padding: var(--ls-space-10) var(--ls-space-6) var(--ls-space-6);
+        padding: var(--ls-space-8) var(--ls-space-6) var(--ls-space-6);
         background: linear-gradient(
-          160deg,
+          180deg,
           var(--ls-primary-50) 0%,
-          #d1fae5 25%,
-          var(--ls-primary-100) 50%,
-          #ecfdf5 75%,
-          #ffffff 100%
+          #ffffff 35%
         );
         overflow: hidden;
       }
@@ -184,28 +186,28 @@ import {
         );
       }
 
-      /* ─── Logo ────────────────────────────────────── */
-      .login__logo {
-        margin-top: 8vh;
+      /* ─── Illustration ──────────────────────────────── */
+      .login__illustration {
+        margin-top: 3vh;
         opacity: 0;
-        transform: scale(0.8);
-        transition: opacity 500ms ease-out,
-          transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform: translateY(24px);
+        transition: opacity 600ms ease-out,
+          transform 600ms ease-out;
         z-index: 1;
       }
 
-      .phase-logo .login__logo {
+      .phase-illustration .login__illustration {
         opacity: 1;
-        transform: scale(1);
+        transform: translateY(0);
       }
 
       /* ─── Tagline ─────────────────────────────────── */
       .login__tagline {
-        margin: var(--ls-space-6) 0 0;
+        margin: var(--ls-space-4) 0 0;
         text-align: center;
         opacity: 0;
         transform: translateY(16px);
-        transition: opacity 600ms ease-out, transform 600ms ease-out;
+        transition: opacity 500ms ease-out, transform 500ms ease-out;
         z-index: 1;
       }
 
@@ -232,11 +234,30 @@ import {
         line-height: 1.2;
       }
 
+      /* ─── Subtitle ──────────────────────────────────── */
+      .login__subtitle {
+        text-align: center;
+        font-size: var(--ls-text-base);
+        color: var(--ls-gray-500);
+        max-width: 280px;
+        margin: var(--ls-space-3) 0 0;
+        line-height: var(--ls-leading-base);
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 500ms ease-out, transform 500ms ease-out;
+        z-index: 1;
+      }
+
+      .phase-tagline .login__subtitle {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
       /* ─── Form ────────────────────────────────────── */
       .login__form {
         width: 100%;
         max-width: 360px;
-        margin: var(--ls-space-8) 0 0;
+        margin: var(--ls-space-6) 0 0;
         opacity: 0;
         transform: translateY(20px);
         transition: opacity 600ms ease-out, transform 600ms ease-out;
@@ -248,19 +269,29 @@ import {
         transform: translateY(0);
       }
 
+      .form__card {
+        background: var(--ls-surface-primary);
+        border: 1.5px solid var(--ls-gray-200);
+        border-radius: 16px;
+        padding: var(--ls-space-4);
+        margin-bottom: var(--ls-space-4);
+        box-shadow: var(--ls-shadow-sm);
+      }
+
       .form__label {
         display: block;
         font-family: 'Inter', sans-serif;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 600;
         color: var(--ls-gray-600);
         margin-bottom: var(--ls-space-2);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
       }
 
       .form__phone-row {
         display: flex;
         gap: var(--ls-space-2);
-        margin-bottom: var(--ls-space-2);
       }
 
       .form__country-select {
@@ -269,7 +300,7 @@ import {
         padding: 14px 8px;
         border: 2px solid var(--ls-gray-200);
         border-radius: var(--ls-radius-lg);
-        background: var(--ls-surface-primary);
+        background: var(--ls-surface-elevated);
         color: var(--ls-gray-800);
         font-size: 15px;
         font-family: 'Inter', sans-serif;
@@ -289,7 +320,7 @@ import {
         padding: 14px 16px;
         border: 2px solid var(--ls-gray-200);
         border-radius: var(--ls-radius-lg);
-        background: var(--ls-surface-primary);
+        background: var(--ls-surface-elevated);
         color: var(--ls-gray-800);
         font-size: 18px;
         font-family: 'Inter', sans-serif;
@@ -313,12 +344,13 @@ import {
         color: var(--ls-danger);
         font-size: 13px;
         margin: var(--ls-space-1) 0 var(--ls-space-2);
+        text-align: center;
       }
 
       /* ─── Footer ──────────────────────────────────── */
       .login__footer {
         margin-top: auto;
-        padding-top: var(--ls-space-8);
+        padding-top: var(--ls-space-6);
         width: 100%;
         max-width: 360px;
         opacity: 0;
@@ -342,13 +374,14 @@ import {
       .separator__line {
         flex: 1;
         height: 1px;
-        background: var(--ls-gray-300);
+        background: var(--ls-gray-200);
       }
 
       .separator__text {
-        font-size: 13px;
-        color: var(--ls-gray-500);
+        font-size: var(--ls-text-sm);
+        color: var(--ls-gray-400);
         font-family: 'Inter', sans-serif;
+        font-weight: var(--ls-font-medium);
       }
 
       .footer__link {
@@ -376,12 +409,9 @@ import {
       @media (prefers-color-scheme: dark) {
         .login {
           background: linear-gradient(
-            160deg,
-            #0a2616 0%,
-            #0f3d22 25%,
-            #14532d 50%,
-            #0a2616 75%,
-            #121212 100%
+            180deg,
+            var(--ls-primary-50) 0%,
+            var(--ls-surface-primary) 35%
           );
         }
 
@@ -407,6 +437,12 @@ import {
             rgba(52, 211, 153, 0.06) 0%,
             transparent 70%
           );
+        }
+
+        .form__card {
+          background: rgba(255, 255, 255, 0.04);
+          border-color: rgba(255, 255, 255, 0.1);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
         }
 
         .form__country-select,

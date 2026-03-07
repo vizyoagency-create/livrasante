@@ -310,6 +310,153 @@ export const ILLUSTRATION_MAP: Record<string, string> = {
     </g>
   </svg>`,
 
+  // ─── Phone Login — Smartphone avec bulle OTP ─────────────────
+  'phone-login': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background circles -->
+    <circle cx="140" cy="140" r="130" fill="${PRIMARY_LIGHTER}" opacity="0.5"/>
+    <circle cx="140" cy="140" r="90" fill="${PRIMARY_LIGHT}" opacity="0.35"/>
+
+    <!-- Smartphone body -->
+    <rect x="95" y="55" width="90" height="170" rx="14" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2.5"/>
+    <!-- Screen -->
+    <rect x="103" y="72" width="74" height="130" rx="4" fill="${PRIMARY_LIGHTER}" opacity="0.6"/>
+    <!-- Top notch -->
+    <rect x="127" y="60" width="26" height="5" rx="2.5" fill="${GRAY_200}"/>
+    <!-- Home indicator -->
+    <rect x="122" y="215" width="36" height="4" rx="2" fill="${GRAY_200}"/>
+
+    <!-- Message icon on screen -->
+    <rect x="117" y="105" width="46" height="34" rx="8" fill="${PRIMARY}" opacity="0.15"/>
+    <rect x="123" y="113" width="20" height="3" rx="1.5" fill="${PRIMARY}" opacity="0.4"/>
+    <rect x="123" y="120" width="30" height="3" rx="1.5" fill="${PRIMARY}" opacity="0.3"/>
+    <rect x="123" y="127" width="14" height="3" rx="1.5" fill="${PRIMARY}" opacity="0.2"/>
+
+    <!-- OTP dots on screen -->
+    <g>
+      <circle cx="119" cy="160" r="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="137" cy="160" r="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="155" cy="160" r="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="1.5"/>
+      <circle cx="119" cy="160" r="2.5" fill="${PRIMARY}"/>
+      <circle cx="137" cy="160" r="2.5" fill="${PRIMARY}"/>
+    </g>
+
+    <!-- Notification bubble (floating, top-right) -->
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="0,0; 0,-3; 0,0" dur="2s" repeatCount="indefinite"/>
+      <rect x="168" y="62" width="72" height="44" rx="12" fill="${EMERALD}" stroke="${WHITE}" stroke-width="2"/>
+      <!-- Bubble tail -->
+      <polygon points="175,106 168,106 178,116" fill="${EMERALD}"/>
+      <polygon points="176,104 170,104 178,113" fill="${EMERALD}"/>
+      <!-- OTP code text -->
+      <text x="204" y="80" text-anchor="middle" font-family="Montserrat, Inter, sans-serif" font-size="11" font-weight="700" fill="${WHITE}" letter-spacing="1">CODE</text>
+      <text x="204" y="97" text-anchor="middle" font-family="Montserrat, Inter, sans-serif" font-size="16" font-weight="800" fill="${WHITE}" letter-spacing="3">• • • •</text>
+    </g>
+
+    <!-- Shield with checkmark (bottom-left) -->
+    <g transform="translate(30, 170)">
+      <path d="M24 4 L44 14 L44 30 C44 42 34 50 24 54 C14 50 4 42 4 30 L4 14 Z"
+            fill="${WHITE}" stroke="${EMERALD}" stroke-width="2"/>
+      <path d="M24 12 L38 20 L38 30 C38 38 32 44 24 48 C16 44 10 38 10 30 L10 20 Z"
+            fill="${PRIMARY_LIGHT}" opacity="0.6"/>
+      <polyline points="16,30 22,36 34,24" fill="none" stroke="${EMERALD}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Decorative elements -->
+    <circle cx="55" cy="85" r="4" fill="${PRIMARY}" opacity="0.2"/>
+    <circle cx="240" cy="180" r="3" fill="${EMERALD}" opacity="0.3"/>
+    <circle cx="45" cy="140" r="3" fill="${EMERALD}" opacity="0.2"/>
+    <path d="M230 100 L235 90 L240 100 L235 110 Z" fill="${PRIMARY}" opacity="0.15"/>
+    <path d="M60 220 L64 212 L68 220 L64 228 Z" fill="${EMERALD}" opacity="0.2"/>
+
+    <!-- Small plus signs -->
+    <g transform="translate(220, 140)" opacity="0.15">
+      <rect x="4" width="4" height="12" rx="1" fill="${PRIMARY}"/>
+      <rect y="4" width="12" height="4" rx="1" fill="${PRIMARY}"/>
+    </g>
+    <g transform="translate(50, 60)" opacity="0.12">
+      <rect x="3" width="3" height="9" rx="1" fill="${EMERALD}"/>
+      <rect y="3" width="9" height="3" rx="1" fill="${EMERALD}"/>
+    </g>
+  </svg>`,
+
+  // ─── Verify OTP — Bouclier de vérification avec code ────────
+  'verify-otp': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background circle -->
+    <circle cx="140" cy="140" r="120" fill="${PRIMARY_LIGHTER}" opacity="0.4"/>
+
+    <!-- Main shield (with subtle pulse animation) -->
+    <g>
+      <animateTransform attributeName="transform" type="scale" values="1; 1.02; 1" dur="3s" repeatCount="indefinite" additive="sum" calcMode="spline" keySplines="0.4 0 0.2 1; 0.4 0 0.2 1"/>
+      <animateTransform attributeName="transform" type="translate" values="0,0; 0,0; 0,0" dur="3s" repeatCount="indefinite" additive="sum"/>
+
+      <!-- Shield outer -->
+      <path d="M140 38 L225 75 L225 155 C225 210 185 248 140 262 C95 248 55 210 55 155 L55 75 Z"
+            fill="${WHITE}" stroke="${PRIMARY}" stroke-width="3"/>
+      <!-- Shield inner fill -->
+      <path d="M140 58 L205 88 L205 155 C205 198 175 228 140 240 C105 228 75 198 75 155 L75 88 Z"
+            fill="${PRIMARY_LIGHT}" opacity="0.4"/>
+    </g>
+
+    <!-- 4 OTP code boxes inside shield -->
+    <g>
+      <rect x="84" y="135" width="30" height="38" rx="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2"/>
+      <rect x="120" y="135" width="30" height="38" rx="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2"/>
+      <rect x="156" y="135" width="30" height="38" rx="6" fill="${WHITE}" stroke="${PRIMARY}" stroke-width="2"/>
+
+      <!-- Last box filled (success state) -->
+      <rect x="84" y="135" width="30" height="38" rx="6" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
+      <text x="99" y="162" text-anchor="middle" font-family="Montserrat, Inter, sans-serif" font-size="20" font-weight="700" fill="${PRIMARY}">4</text>
+
+      <rect x="120" y="135" width="30" height="38" rx="6" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
+      <text x="135" y="162" text-anchor="middle" font-family="Montserrat, Inter, sans-serif" font-size="20" font-weight="700" fill="${PRIMARY}">8</text>
+
+      <rect x="156" y="135" width="30" height="38" rx="6" fill="${PRIMARY_LIGHT}" stroke="${PRIMARY}" stroke-width="2"/>
+      <text x="171" y="162" text-anchor="middle" font-family="Montserrat, Inter, sans-serif" font-size="20" font-weight="700" fill="${PRIMARY}">2</text>
+
+      <!-- Cursor blinking on last box -->
+      <rect x="192" y="135" width="30" height="38" rx="6" fill="${WHITE}" stroke="${EMERALD}" stroke-width="2.5"/>
+      <line x1="207" y1="143" x2="207" y2="165" stroke="${EMERALD}" stroke-width="2" stroke-linecap="round">
+        <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
+      </line>
+    </g>
+
+    <!-- Unlocked padlock (top, above shield) -->
+    <g transform="translate(124, 72)">
+      <rect x="4" y="18" width="24" height="20" rx="4" fill="${EMERALD}" stroke="${WHITE}" stroke-width="1.5"/>
+      <!-- Open shackle -->
+      <path d="M8 18 V12 C8 6 12 2 16 2 C20 2 24 6 24 12" fill="none" stroke="${EMERALD}" stroke-width="3" stroke-linecap="round"/>
+      <!-- Keyhole -->
+      <circle cx="16" cy="27" r="3" fill="${WHITE}"/>
+      <rect x="15" y="29" width="2" height="4" rx="0.5" fill="${WHITE}"/>
+    </g>
+
+    <!-- Confetti / sparkle elements -->
+    <rect x="48" y="80" width="8" height="8" rx="1.5" fill="${PRIMARY}" opacity="0.5" transform="rotate(20 52 84)"/>
+    <rect x="220" y="70" width="10" height="6" rx="1.5" fill="${EMERALD}" opacity="0.45" transform="rotate(-15 225 73)"/>
+    <rect x="40" y="180" width="6" height="8" rx="1.5" fill="#F59E0B" opacity="0.4" transform="rotate(30 43 184)"/>
+    <rect x="230" y="190" width="8" height="8" rx="1.5" fill="${PRIMARY}" opacity="0.35" transform="rotate(45 234 194)"/>
+
+    <!-- Stars -->
+    <circle cx="60" cy="110" r="4" fill="${PRIMARY}" opacity="0.25"/>
+    <circle cx="230" cy="120" r="3" fill="${EMERALD}" opacity="0.35"/>
+    <circle cx="50" cy="210" r="3" fill="${EMERALD}" opacity="0.3"/>
+    <circle cx="240" cy="230" r="4" fill="${PRIMARY}" opacity="0.2"/>
+
+    <!-- Sparkle diamond shapes -->
+    <path d="M235 155 L239 147 L243 155 L239 163 Z" fill="${EMERALD}" opacity="0.3"/>
+    <path d="M45" y="145" d="M45 145 L48 139 L51 145 L48 151 Z" fill="${PRIMARY}" opacity="0.2"/>
+
+    <!-- Small plus signs -->
+    <g transform="translate(65, 55)" opacity="0.15">
+      <rect x="4" width="4" height="12" rx="1" fill="${PRIMARY}"/>
+      <rect y="4" width="12" height="4" rx="1" fill="${PRIMARY}"/>
+    </g>
+    <g transform="translate(218, 240)" opacity="0.12">
+      <rect x="3" width="3" height="9" rx="1" fill="${EMERALD}"/>
+      <rect y="3" width="9" height="3" rx="1" fill="${EMERALD}"/>
+    </g>
+  </svg>`,
+
   // ─── Delivery tracking ────────────────────────────────────────
   'delivery-tracking': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="140" cy="140" r="110" fill="${SECONDARY_LIGHT}" opacity="0.3"/>
