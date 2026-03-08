@@ -6,12 +6,10 @@
 
 export const ICON_MAP: Record<string, string> = {
   // ─── Pharmacie ──────────────────────────────────────────────────
-  pharmacy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 21h18"/>
-    <path d="M5 21V7l7-4 7 4v14"/>
-    <rect x="9" y="9" width="6" height="6" rx="1"/>
-    <line x1="12" y1="10" x2="12" y2="14"/>
-    <line x1="10" y1="12" x2="14" y2="12"/>
+  pharmacy: `<svg viewBox="0 0 24 24" fill="none">
+    <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M10 8c0.5-2 1.5-4 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z" fill="currentColor"/>
   </svg>`,
 
   prescription: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
