@@ -19,15 +19,15 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  locationOutline,
   searchOutline,
   refreshOutline,
-  alertCircleOutline,
   homeOutline,
   locateOutline,
   bagHandleOutline,
   chevronForwardOutline,
   closeCircleOutline,
+  chevronDownOutline,
+  checkmarkOutline,
 } from 'ionicons/icons';
 import { IconComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
@@ -89,24 +89,122 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         class="home"
         [class.phase-header]="phase() >= 1"
         [class.phase-orders]="phase() >= 2"
-        [class.phase-location]="phase() >= 3"
-        [class.phase-pharmacies]="phase() >= 4"
+        [class.phase-pharmacies]="phase() >= 3"
       >
-        <!-- ═══ Custom Header ═══ -->
+        <!-- ═══ Rich Gradient Header ═══ -->
         <div class="home__header">
-          <div class="header__top">
-            <div class="header__greeting">
-              <h1 class="greeting__name">
-                Bonjour{{ userName() ? ', ' + userName() : '' }} 👋
-              </h1>
-              <p class="greeting__sub">Trouvez votre pharmacie</p>
+          <!-- Safe-area spacer -->
+          <div class="header__safe-area"></div>
+
+          <!-- Row 1: Delivery badge + Avatar -->
+          <div class="header__top-row">
+            <div class="header__delivery-badge">
+              <ui-icon name="scooter" size="sm" />
+              <span class="delivery-badge__label">Livraison</span>
+              <span class="delivery-badge__dot">·</span>
+              <span class="delivery-badge__now">Maintenant</span>
             </div>
             <div class="header__avatar">
               {{ userInitial() }}
             </div>
           </div>
 
-          <!-- Search bar -->
+          <!-- Row 2: Current address (tappable dropdown) -->
+          <button
+            class="header__address"
+            (click)="toggleAddressDropdown()"
+            type="button"
+          >
+            <ui-icon name="map-pin" size="sm" />
+            <span class="address__text">{{ currentAddressText() }}</span>
+            <ion-icon
+              name="chevron-down-outline"
+              class="address__chevron"
+              [class.address__chevron--open]="addressDropdownOpen()"
+            ></ion-icon>
+          </button>
+
+          <!-- Address dropdown -->
+          @if (addressDropdownOpen()) {
+            <div class="header__dropdown">
+              <!-- GPS option -->
+              <button
+                class="dropdown__item"
+                [class.dropdown__item--active]="selectedSource() === 'gps'"
+                (click)="selectGps(); addressDropdownOpen.set(false)"
+                type="button"
+              >
+                <ion-icon name="locate-outline"></ion-icon>
+                <div class="dropdown__item-content">
+                  <span class="dropdown__item-label">Ma position</span>
+                  @if (geoLoading()) {
+                    <span class="dropdown__item-sub">Localisation en cours...</span>
+                  } @else if (position()) {
+                    <span class="dropdown__item-sub">Position GPS actuelle</span>
+                  } @else {
+                    <span class="dropdown__item-sub">Position non disponible</span>
+                  }
+                </div>
+                @if (selectedSource() === 'gps') {
+                  <div class="dropdown__check">
+                    <ion-icon name="checkmark-outline"></ion-icon>
+                  </div>
+                }
+              </button>
+
+              <!-- Saved addresses -->
+              @for (addr of addresses(); track addr.id) {
+                <button
+                  class="dropdown__item"
+                  [class.dropdown__item--active]="selectedSource() === addr.id"
+                  (click)="selectAddress(addr); addressDropdownOpen.set(false)"
+                  type="button"
+                >
+                  <ion-icon name="home-outline"></ion-icon>
+                  <div class="dropdown__item-content">
+                    <span class="dropdown__item-label">{{ addr.label }}</span>
+                    <span class="dropdown__item-sub">
+                      {{ addr.street }}, {{ addr.postalCode }} {{ addr.city }}
+                    </span>
+                  </div>
+                  @if (selectedSource() === addr.id) {
+                    <div class="dropdown__check">
+                      <ion-icon name="checkmark-outline"></ion-icon>
+                    </div>
+                  }
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Tagline banner (pill) -->
+          <div class="header__tagline">
+            <span class="tagline__text">
+              Vos médicaments livrés en
+              <strong class="tagline__highlight">30 minutes</strong>
+              ↓
+            </span>
+          </div>
+
+          <!-- Location info -->
+          <div class="header__location-info">
+            @if (geoLoading()) {
+              <ion-spinner name="dots" class="location-info__spinner"></ion-spinner>
+              <span>Recherche des pharmacies...</span>
+            } @else if (position()) {
+              <span>
+                {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
+                dans un rayon de {{ radiusKm() }} km
+              </span>
+            } @else if (permissionDenied()) {
+              <span>Activez la localisation pour voir les pharmacies</span>
+              <button class="location-info__retry" (click)="requestLocation()" type="button">
+                <ion-icon name="refresh-outline"></ion-icon>
+              </button>
+            }
+          </div>
+
+          <!-- Search bar (white, at bottom of gradient) -->
           <div class="header__search">
             <ion-icon name="search-outline" class="search__icon"></ion-icon>
             <input
@@ -118,7 +216,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               inputmode="search"
             />
             @if (searchTerm()) {
-              <button class="search__clear" (click)="clearSearch()">
+              <button class="search__clear" (click)="clearSearch()" type="button">
                 <ion-icon name="close-circle-outline"></ion-icon>
               </button>
             }
@@ -165,66 +263,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                 }
               </div>
             </app-ls-section>
-          </div>
-        }
-
-        <!-- ═══ Address Selector + Location ═══ -->
-        <div class="home__section home__section--location">
-          <!-- Address chips -->
-          <div class="location__chips">
-            <button
-              class="chip"
-              [class.chip--active]="selectedSource() === 'gps'"
-              (click)="selectGps()"
-              type="button"
-            >
-              <ion-icon name="locate-outline"></ion-icon>
-              <span>Ma position</span>
-            </button>
-            @for (addr of addresses(); track addr.id) {
-              <button
-                class="chip"
-                [class.chip--active]="selectedSource() === addr.id"
-                (click)="selectAddress(addr)"
-                type="button"
-              >
-                <ion-icon name="home-outline"></ion-icon>
-                <span>{{ addr.label }}</span>
-              </button>
-            }
-          </div>
-
-          <!-- Location info bar -->
-          <div class="location__bar">
-            <ui-icon name="map-pin" size="sm" />
-            @if (geoLoading()) {
-              <span class="location__text">Localisation en cours...</span>
-              <ion-spinner name="dots" color="primary"></ion-spinner>
-            } @else if (position()) {
-              <span class="location__text">
-                {{ locationLabel() }} — {{ pharmacyCount() }}
-                pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
-                dans un rayon de {{ radiusKm() }} km
-              </span>
-            } @else {
-              <span class="location__text">Position non disponible</span>
-              <button class="location__retry" (click)="requestLocation()" type="button">
-                <ion-icon name="refresh-outline"></ion-icon>
-              </button>
-            }
-          </div>
-        </div>
-
-        <!-- ═══ Permission Denied Banner ═══ -->
-        @if (permissionDenied() && !position()) {
-          <div class="home__section">
-            <div class="permission-banner">
-              <ion-icon name="alert-circle-outline"></ion-icon>
-              <div class="permission-banner__content">
-                <strong>Géolocalisation désactivée</strong>
-                <p>Activez la localisation pour voir les pharmacies proches.</p>
-              </div>
-            </div>
           </div>
         }
 
@@ -289,7 +327,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       /* ─── Phase Animations ─── */
       .home__header,
       .home__section--orders,
-      .home__section--location,
       .home__section--pharmacies {
         opacity: 0;
         transform: translateY(16px);
@@ -306,81 +343,254 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         transform: translateY(0);
       }
 
-      .phase-location .home__section--location {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
       .phase-pharmacies .home__section--pharmacies {
         opacity: 1;
         transform: translateY(0);
       }
 
-      /* ═══ HEADER ═══ */
+      /* ═══ RICH GRADIENT HEADER ═══ */
       .home__header {
         background: linear-gradient(
           180deg,
-          var(--ls-primary-50) 0%,
-          var(--ls-surface-secondary) 100%
+          var(--ls-primary-700) 0%,
+          var(--ls-primary-500) 60%,
+          var(--ls-primary-400) 100%
         );
-        padding: var(--ls-space-6) var(--ls-space-4) var(--ls-space-4);
+        padding: 0 var(--ls-space-4) var(--ls-space-5);
+        border-radius: 0 0 var(--ls-radius-2xl) var(--ls-radius-2xl);
+        position: relative;
+        overflow: hidden;
       }
 
-      .header__top {
+      /* Safe-area spacer for notch/status bar */
+      .header__safe-area {
+        height: env(safe-area-inset-top, 0px);
+      }
+
+      /* ─── Row 1: Delivery badge + Avatar ─── */
+      .header__top-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: var(--ls-space-4);
+        padding: var(--ls-space-3) 0;
       }
 
-      .greeting__name {
-        font-family: 'Montserrat', 'Inter', sans-serif;
-        font-size: var(--ls-text-2xl);
-        font-weight: var(--ls-font-bold);
-        color: var(--ls-gray-800);
-        margin: 0;
-        line-height: var(--ls-leading-2xl);
+      .header__delivery-badge {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-1);
+        color: rgba(255, 255, 255, 0.9);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-medium);
       }
 
-      .greeting__sub {
-        font-size: var(--ls-text-base);
-        color: var(--ls-gray-500);
-        margin: var(--ls-space-1) 0 0;
-        line-height: var(--ls-leading-base);
+      .delivery-badge__dot {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      .delivery-badge__now {
+        color: var(--ls-primary-200);
+        font-weight: var(--ls-font-semibold);
       }
 
       .header__avatar {
-        width: 44px;
-        height: 44px;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
-        background: var(--ls-gradient-cta);
+        background: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.3);
         display: flex;
         align-items: center;
         justify-content: center;
         color: #ffffff;
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: var(--ls-font-bold);
-        font-size: var(--ls-text-lg);
+        font-size: var(--ls-text-sm);
         flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(27, 122, 74, 0.25);
       }
 
-      /* ─── Search Bar ─── */
+      /* ─── Row 2: Address selector ─── */
+      .header__address {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        width: 100%;
+        background: none;
+        border: none;
+        padding: var(--ls-space-2) 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        text-align: left;
+        font-family: var(--ls-font-family);
+        color: #ffffff;
+      }
+
+      .address__text {
+        flex: 1;
+        font-size: var(--ls-text-base);
+        font-weight: var(--ls-font-semibold);
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: var(--ls-leading-base);
+      }
+
+      .address__chevron {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 18px;
+        flex-shrink: 0;
+        transition: transform 200ms ease-out;
+      }
+
+      .address__chevron--open {
+        transform: rotate(180deg);
+      }
+
+      /* ─── Address Dropdown ─── */
+      .header__dropdown {
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: var(--ls-radius-md);
+        margin: var(--ls-space-1) 0 var(--ls-space-2);
+        overflow: hidden;
+      }
+
+      .dropdown__item {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-3);
+        width: 100%;
+        padding: var(--ls-space-3);
+        background: none;
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        cursor: pointer;
+        text-align: left;
+        font-family: var(--ls-font-family);
+        -webkit-tap-highlight-color: transparent;
+        color: rgba(255, 255, 255, 0.8);
+      }
+
+      .dropdown__item:last-child {
+        border-bottom: none;
+      }
+
+      .dropdown__item ion-icon {
+        font-size: 20px;
+        flex-shrink: 0;
+      }
+
+      .dropdown__item--active {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .dropdown__item--active > ion-icon {
+        color: var(--ls-primary-200);
+      }
+
+      .dropdown__item-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .dropdown__item-label {
+        display: block;
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: #ffffff;
+      }
+
+      .dropdown__item-sub {
+        display: block;
+        font-size: var(--ls-text-xs);
+        color: rgba(255, 255, 255, 0.55);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+      }
+
+      .dropdown__check {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--ls-primary-200);
+        color: var(--ls-primary-700);
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      /* ─── Tagline Banner (pill) ─── */
+      .header__tagline {
+        display: flex;
+        justify-content: center;
+        margin: var(--ls-space-3) 0;
+      }
+
+      .tagline__text {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ls-space-1);
+        padding: var(--ls-space-2) var(--ls-space-4);
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: var(--ls-radius-full);
+        color: #ffffff;
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-medium);
+      }
+
+      .tagline__highlight {
+        color: var(--ls-primary-200);
+        font-weight: var(--ls-font-bold);
+      }
+
+      /* ─── Location Info (inside header) ─── */
+      .header__location-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--ls-space-2);
+        padding: var(--ls-space-1) 0 var(--ls-space-3);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        color: rgba(255, 255, 255, 0.65);
+      }
+
+      .location-info__spinner {
+        width: 14px;
+        height: 14px;
+        --color: rgba(255, 255, 255, 0.65);
+      }
+
+      .location-info__retry {
+        display: flex;
+        align-items: center;
+        background: none;
+        border: none;
+        color: var(--ls-primary-200);
+        font-size: 16px;
+        cursor: pointer;
+        padding: var(--ls-space-1);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* ─── Search Bar (white, floating) ─── */
       .header__search {
         display: flex;
         align-items: center;
         gap: var(--ls-space-2);
-        background: var(--ls-surface-elevated);
-        border: 1.5px solid var(--ls-gray-200);
+        background: #ffffff;
         border-radius: var(--ls-radius-lg);
         padding: 0 var(--ls-space-3);
-        box-shadow: var(--ls-shadow-sm);
-        transition: border-color 200ms, box-shadow 200ms;
-      }
-
-      .header__search:focus-within {
-        border-color: var(--ls-primary-500);
-        box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.1);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
       }
 
       .search__icon {
@@ -424,6 +634,10 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         margin-bottom: var(--ls-space-3);
       }
 
+      .home__section:first-of-type {
+        margin-top: var(--ls-space-4);
+      }
+
       /* ─── Active Orders ─── */
       .orders__list {
         display: flex;
@@ -440,7 +654,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         border: 1.5px solid var(--ls-gray-200);
         border-left: 4px solid var(--ls-primary-500);
         border-radius: var(--ls-radius-md);
-        padding: var(--ls-space-3) var(--ls-space-3);
+        padding: var(--ls-space-3);
         cursor: pointer;
         text-align: left;
         font-family: var(--ls-font-family);
@@ -502,116 +716,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         flex-shrink: 0;
       }
 
-      /* ─── Address Chips ─── */
-      .location__chips {
-        display: flex;
-        gap: var(--ls-space-2);
-        overflow-x: auto;
-        padding: var(--ls-space-1) 0;
-        margin-bottom: var(--ls-space-3);
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-
-      .location__chips::-webkit-scrollbar {
-        display: none;
-      }
-
-      .chip {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: var(--ls-space-2) var(--ls-space-3);
-        border-radius: var(--ls-radius-full);
-        border: 1.5px solid var(--ls-gray-200);
-        background: var(--ls-surface-elevated);
-        font-family: var(--ls-font-family);
-        font-size: var(--ls-text-sm);
-        font-weight: var(--ls-font-medium);
-        color: var(--ls-gray-500);
-        white-space: nowrap;
-        cursor: pointer;
-        transition: all 200ms ease-out;
-        flex-shrink: 0;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      .chip ion-icon {
-        font-size: 16px;
-      }
-
-      .chip--active {
-        border-color: var(--ls-primary-500);
-        background: var(--ls-primary-50);
-        color: var(--ls-primary-500);
-        font-weight: var(--ls-font-semibold);
-      }
-
-      /* ─── Location Bar ─── */
-      .location__bar {
-        display: flex;
-        align-items: center;
-        gap: var(--ls-space-2);
-        padding: var(--ls-space-3) var(--ls-space-4);
-        background: var(--ls-primary-50);
-        border-radius: var(--ls-radius-md);
-        color: var(--ls-primary-500);
-      }
-
-      .location__bar ion-spinner {
-        width: 16px;
-        height: 16px;
-      }
-
-      .location__text {
-        flex: 1;
-        font-size: 14px;
-        color: var(--ls-gray-700);
-        line-height: var(--ls-leading-sm);
-      }
-
-      .location__retry {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: none;
-        border: none;
-        padding: var(--ls-space-1);
-        cursor: pointer;
-        color: var(--ls-primary-500);
-        font-size: 20px;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      /* ─── Permission Banner ─── */
-      .permission-banner {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--ls-space-3);
-        padding: var(--ls-space-3) var(--ls-space-4);
-        background: var(--ls-tertiary-50);
-        border: 1px solid var(--ls-tertiary-100);
-        border-radius: var(--ls-radius-md);
-      }
-
-      .permission-banner > ion-icon {
-        font-size: 22px;
-        color: var(--ls-warning);
-        flex-shrink: 0;
-        margin-top: 2px;
-      }
-
-      .permission-banner__content strong {
-        font-size: 14px;
-        color: var(--ls-gray-800);
-      }
-
-      .permission-banner__content p {
-        font-size: var(--ls-text-sm);
-        color: var(--ls-gray-500);
-        margin: var(--ls-space-1) 0 0;
-      }
-
       /* ─── Loading ─── */
       .home__loading {
         display: flex;
@@ -661,24 +765,30 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         .home__header {
           background: linear-gradient(
             180deg,
-            var(--ls-primary-50) 0%,
-            var(--ls-surface-secondary) 100%
+            #0a1f14 0%,
+            #0f3d22 60%,
+            #145a32 100%
           );
         }
 
         .header__avatar {
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+          background: rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .header__dropdown {
+          background: rgba(0, 0, 0, 0.4);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+        }
+
+        .dropdown__item {
+          border-bottom-color: rgba(255, 255, 255, 0.05);
         }
 
         .header__search {
-          background: rgba(255, 255, 255, 0.05);
-          border-color: rgba(255, 255, 255, 0.12);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-        }
-
-        .header__search:focus-within {
-          border-color: var(--ls-primary-500);
-          box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+          background: var(--ls-surface-elevated);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
         }
 
         .order-card {
@@ -688,25 +798,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
         .order-card--delivery {
           border-left-color: var(--ls-secondary-500);
-        }
-
-        .chip {
-          background: var(--ls-surface-elevated);
-          border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .chip--active {
-          border-color: var(--ls-primary-500);
-          background: var(--ls-primary-50);
-        }
-
-        .location__bar {
-          background: var(--ls-primary-50);
-        }
-
-        .permission-banner {
-          background: var(--ls-tertiary-50);
-          border-color: var(--ls-tertiary-100);
         }
       }
     `,
@@ -726,6 +817,9 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   // ─── Phase animation ───
   readonly phase = signal(0);
+
+  // ─── Address dropdown ───
+  readonly addressDropdownOpen = signal(false);
 
   readonly activeOrders = signal<OrderSummary[]>([]);
   readonly activeOrdersCount = computed(() => this.activeOrders().length);
@@ -754,6 +848,18 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     return name ? name.charAt(0).toUpperCase() : '?';
   });
 
+  readonly currentAddressText = computed(() => {
+    const source = this.selectedSource();
+    if (source === 'gps') {
+      return 'Utiliser ma position actuelle';
+    }
+    const addr = this.addresses().find((a) => a.id === source);
+    if (addr) {
+      return `${addr.street}, ${addr.postalCode} ${addr.city}`;
+    }
+    return 'Sélectionner une adresse';
+  });
+
   readonly locationLabel = computed(() => {
     const source = this.selectedSource();
     if (source === 'gps') return 'GPS';
@@ -763,15 +869,15 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   constructor() {
     addIcons({
-      locationOutline,
       searchOutline,
       refreshOutline,
-      alertCircleOutline,
       homeOutline,
       locateOutline,
       bagHandleOutline,
       chevronForwardOutline,
       closeCircleOutline,
+      chevronDownOutline,
+      checkmarkOutline,
     });
   }
 
@@ -796,6 +902,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
     // Replay entrance animations
     this.startPhaseAnimations();
+  }
+
+  toggleAddressDropdown(): void {
+    this.addressDropdownOpen.update((v) => !v);
   }
 
   async requestLocation(): Promise<void> {
@@ -916,7 +1026,6 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.timers.push(setTimeout(() => this.phase.set(1), 100));
     this.timers.push(setTimeout(() => this.phase.set(2), 300));
     this.timers.push(setTimeout(() => this.phase.set(3), 500));
-    this.timers.push(setTimeout(() => this.phase.set(4), 700));
   }
 
   private loadActiveOrders(): void {
