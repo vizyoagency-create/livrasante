@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, ViewChild, ElementRef } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -35,6 +35,8 @@ import {
   shieldCheckmarkOutline,
   cardOutline,
   cameraOutline,
+  moonOutline,
+  sunnyOutline,
 } from 'ionicons/icons';
 import { IllustrationComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
@@ -334,6 +336,43 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
                 uploadEndpoint="/upload/mutuelle"
                 (uploaded)="onDocumentUploaded('mutuelleUrl', $event)"
               ></app-document-upload>
+            </div>
+          </section>
+
+          <!-- Theme Toggle -->
+          <section class="profile-section">
+            <div class="section-header">
+              <ion-icon [name]="isDarkMode() ? 'moon-outline' : 'sunny-outline'"></ion-icon>
+              <h3>Apparence</h3>
+            </div>
+            <div class="theme-toggle-row">
+              <span class="theme-toggle-label">
+                {{ themeLabel() }}
+              </span>
+              <div class="theme-toggle-buttons">
+                <button
+                  class="theme-btn"
+                  [class.theme-btn--active]="themeMode() === 'system'"
+                  (click)="setTheme('system')"
+                  type="button"
+                >Auto</button>
+                <button
+                  class="theme-btn"
+                  [class.theme-btn--active]="themeMode() === 'light'"
+                  (click)="setTheme('light')"
+                  type="button"
+                >
+                  <ion-icon name="sunny-outline"></ion-icon>
+                </button>
+                <button
+                  class="theme-btn"
+                  [class.theme-btn--active]="themeMode() === 'dark'"
+                  (click)="setTheme('dark')"
+                  type="button"
+                >
+                  <ion-icon name="moon-outline"></ion-icon>
+                </button>
+              </div>
             </div>
           </section>
 
@@ -822,6 +861,54 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
         gap: 12px;
       }
 
+      /* ─── Theme Toggle ────────────────── */
+      .theme-toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .theme-toggle-label {
+        font-size: 14px;
+        color: var(--ion-color-medium);
+      }
+
+      .theme-toggle-buttons {
+        display: flex;
+        gap: 4px;
+        background: var(--ls-gray-100);
+        border-radius: 10px;
+        padding: 3px;
+      }
+
+      .theme-btn {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: inherit;
+        color: var(--ion-color-medium);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: all 150ms ease-out;
+
+        ion-icon {
+          font-size: 16px;
+        }
+      }
+
+      .theme-btn--active {
+        background: var(--ls-surface-primary);
+        color: var(--ion-color-primary);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
       /* ─── Logout ─────────────────────── */
       .logout-section {
         background: transparent;
@@ -869,6 +956,24 @@ export class ProfilePage implements OnInit {
   readonly isSaving = signal(false);
   readonly isUploadingAvatar = signal(false);
 
+  // ─── Theme toggle ───
+  readonly themeMode = signal<'system' | 'light' | 'dark'>(
+    (localStorage.getItem('ls-theme') as 'system' | 'light' | 'dark') || 'system'
+  );
+  readonly isDarkMode = computed(() => {
+    const mode = this.themeMode();
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  readonly themeLabel = computed(() => {
+    switch (this.themeMode()) {
+      case 'light': return 'Mode clair';
+      case 'dark': return 'Mode sombre';
+      default: return 'Système';
+    }
+  });
+
   profileForm: FormGroup = this.fb.group({
     firstName: ['', [Validators.required, Validators.minLength(2)]],
     lastName: ['', [Validators.required, Validators.minLength(2)]],
@@ -894,11 +999,14 @@ export class ProfilePage implements OnInit {
       shieldCheckmarkOutline,
       cardOutline,
       cameraOutline,
+      moonOutline,
+      sunnyOutline,
     });
   }
 
   ngOnInit(): void {
     this.loadProfile();
+    this.applyTheme(this.themeMode());
   }
 
   getInitials(): string {
@@ -952,6 +1060,24 @@ export class ProfilePage implements OnInit {
         return 'Autre';
       default:
         return 'Non renseigné';
+    }
+  }
+
+  // ─── Theme toggle ──────────────────────────────────────────
+
+  setTheme(mode: 'system' | 'light' | 'dark'): void {
+    this.themeMode.set(mode);
+    localStorage.setItem('ls-theme', mode);
+    this.applyTheme(mode);
+  }
+
+  private applyTheme(mode: 'system' | 'light' | 'dark'): void {
+    const root = document.documentElement;
+    root.classList.remove('force-dark', 'force-light');
+    if (mode === 'dark') {
+      root.classList.add('force-dark');
+    } else if (mode === 'light') {
+      root.classList.add('force-light');
     }
   }
 

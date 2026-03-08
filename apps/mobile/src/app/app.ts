@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 
 @Component({
@@ -11,4 +11,13 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
     </ion-app>
   `,
 })
-export class App {}
+export class App implements OnInit {
+  ngOnInit(): void {
+    const theme = localStorage.getItem('ls-theme');
+    if (theme === 'dark') {
+      document.documentElement.classList.add('force-dark');
+    } else if (theme === 'light') {
+      document.documentElement.classList.add('force-light');
+    }
+  }
+}
