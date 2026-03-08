@@ -208,12 +208,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               </div>
               <span class="quick-access__label">Téléconsulter</span>
             </button>
-            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+            <button class="quick-access__item" type="button" (click)="goToMap()">
               <div class="quick-access__circle quick-access__circle--tertiary">
                 <ui-icon name="map" size="md" />
               </div>
               <span class="quick-access__label">Carte</span>
-              <span class="quick-access__soon">Bientôt</span>
             </button>
             <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
               <div class="quick-access__circle quick-access__circle--violet">
@@ -1280,6 +1279,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   goToTeleconsultation(): void {
     this.router.navigate(['/client/teleconsultation']);
+  }
+
+  goToMap(): void {
+    this.router.navigate(['/client/pharmacies/map']);
   }
 
   goToOrders(): void {
