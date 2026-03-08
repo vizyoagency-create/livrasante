@@ -16,6 +16,7 @@ import {
 import { Roles } from '../auth/decorators';
 import { CurrentUser } from '../auth/decorators';
 import { AdminService } from './admin.service';
+import { SupportService } from '../support/support.service';
 import {
   AdminPharmaciesQueryDto,
   RejectPharmacyDto,
@@ -35,7 +36,10 @@ import {
 @Controller('admin')
 @Roles('ADMIN')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly supportService: SupportService,
+  ) {}
 
   // ─── Dashboard ────────────────────────────────────────
 
@@ -262,5 +266,43 @@ export class AdminController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.adminService.updateSettings(dto, adminId);
+  }
+
+  // ─── Support ─────────────────────────────────────────
+
+  @Get('support/threads')
+  @ApiOperation({ summary: 'List support threads (paginated, filterable)' })
+  getSupportThreads(
+    @Query('status') status?: string,
+    @Query('category') category?: string,
+    @Query('severity') severity?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.supportService.getAllThreads({
+      status: status as never,
+      category: category as never,
+      severity,
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    });
+  }
+
+  @Get('support/threads/:id')
+  @ApiOperation({ summary: 'Get support thread detail with messages' })
+  getSupportThread(@Param('id') threadId: string) {
+    return this.supportService.getThreadAdmin(threadId);
+  }
+
+  @Patch('support/threads/:id/escalate')
+  @ApiOperation({ summary: 'Mark support thread as escalated' })
+  escalateSupportThread(@Param('id') threadId: string) {
+    return this.supportService.escalateThreadAdmin(threadId);
+  }
+
+  @Patch('support/threads/:id/resolve')
+  @ApiOperation({ summary: 'Mark support thread as resolved (admin)' })
+  resolveSupportThread(@Param('id') threadId: string) {
+    return this.supportService.resolveThreadAdmin(threadId);
   }
 }

@@ -6,12 +6,14 @@ import { PaymentsModule } from '../payments/payments.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ChatModule } from '../chat/chat.module';
 import { OrdersModule } from '../orders/orders.module';
+import { SupportModule } from '../support/support.module';
 
 @Module({
   imports: [
     UploadModule,
     PaymentsModule,
     NotificationsModule,
+    SupportModule,
     forwardRef(() => ChatModule),
     forwardRef(() => OrdersModule),
   ],

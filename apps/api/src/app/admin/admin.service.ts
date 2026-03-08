@@ -33,6 +33,7 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   driverTimeout: 60,
   driverMaxRetries: 5,
   serviceZones: [],
+  supportPhoneNumber: '+33 1 23 45 67 89',
 };
 
 @Injectable()
