@@ -190,7 +190,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
         left: 0;
         right: 0;
         z-index: 1000;
-        background: linear-gradient(135deg, #145a36, #1b7a4a, #10b981);
+        background: linear-gradient(135deg, #92400e, #d97706, #f59e0b);
         padding: 0 var(--ls-space-4) var(--ls-space-5);
         border-bottom-left-radius: var(--ls-radius-xl);
         border-bottom-right-radius: var(--ls-radius-xl);
@@ -340,7 +340,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
         width: 48px;
         height: 48px;
         border-radius: var(--ls-radius-full);
-        background: var(--ls-gradient-cta);
+        background: linear-gradient(135deg, #d97706, #f59e0b);
         color: #ffffff;
         border: none;
         box-shadow: var(--ls-shadow-lg);
@@ -457,15 +457,15 @@ import { LsSpinnerComponent } from '../../../shared/components';
       }
 
       .sheet__item--active {
-        background: var(--ls-primary-50);
+        background: var(--ls-tertiary-50);
       }
 
       .item__icon {
         width: 40px;
         height: 40px;
         border-radius: var(--ls-radius-md);
-        background: var(--ls-primary-50);
-        color: var(--ls-primary-500);
+        background: var(--ls-tertiary-50);
+        color: var(--ls-tertiary-500);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -473,7 +473,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
       }
 
       .sheet__item--active .item__icon {
-        background: var(--ls-primary-500);
+        background: var(--ls-tertiary-500);
         color: #ffffff;
       }
 
@@ -507,7 +507,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
         align-items: center;
         gap: var(--ls-space-1);
         font-size: var(--ls-text-xs);
-        color: var(--ls-primary-500);
+        color: var(--ls-tertiary-500);
         font-weight: var(--ls-font-medium);
       }
 
@@ -526,7 +526,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
       /* ═══ Dark Mode ═══ */
       @media (prefers-color-scheme: dark) {
         .map__header {
-          background: linear-gradient(135deg, #0d3b22, #145a36, #1b7a4a);
+          background: linear-gradient(135deg, #78350f, #92400e, #d97706);
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
         }
 
@@ -564,15 +564,15 @@ import { LsSpinnerComponent } from '../../../shared/components';
         }
 
         .sheet__item--active {
-          background: rgba(27, 122, 74, 0.15);
+          background: rgba(217, 119, 6, 0.15);
         }
 
         .item__icon {
-          background: rgba(27, 122, 74, 0.15);
+          background: rgba(217, 119, 6, 0.15);
         }
 
         .sheet__item--active .item__icon {
-          background: var(--ls-primary-500);
+          background: var(--ls-tertiary-500);
         }
 
         .item__name {
@@ -629,6 +629,10 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
       .subscribe(() => {
         this.isLoading.set(false);
         this.updateMarkers(this.pharmacies());
+        // Auto-expand sheet when search results arrive
+        if (this.searchTerm()) {
+          this.sheetExpanded.set(true);
+        }
       });
   }
 
@@ -846,11 +850,11 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private createPharmacyIcon(isSelected: boolean): L.DivIcon {
-    const bg = isSelected ? '#1B7A4A' : '#ffffff';
-    const color = isSelected ? '#ffffff' : '#1B7A4A';
-    const border = '#1B7A4A';
+    const bg = isSelected ? '#d97706' : '#ffffff';
+    const color = isSelected ? '#ffffff' : '#d97706';
+    const border = '#d97706';
     const shadow = isSelected
-      ? '0 2px 12px rgba(27,122,74,0.5)'
+      ? '0 2px 12px rgba(217,119,6,0.5)'
       : '0 2px 8px rgba(0,0,0,0.15)';
     const size = isSelected ? 42 : 36;
 
