@@ -7,7 +7,7 @@ import {
   computed,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
   IonContent,
@@ -29,7 +29,7 @@ import {
   chevronDownOutline,
   checkmarkOutline,
 } from 'ionicons/icons';
-import { IconComponent } from '@livrasante/ui';
+import { IconComponent, IllustrationComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { ClientService } from '../../../core/services/client.service';
@@ -74,6 +74,8 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
     IonRefresher,
     IonRefresherContent,
     IconComponent,
+    IllustrationComponent,
+    RouterLink,
     LsSectionComponent,
     LsStatusBadgeComponent,
     LsEmptyStateComponent,
@@ -104,8 +106,23 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               <span class="delivery-badge__dot">·</span>
               <span class="delivery-badge__now">Maintenant</span>
             </div>
-            <div class="header__avatar">
-              {{ userInitial() }}
+            <div class="header__avatar" [routerLink]="['/client/profile']">
+              @if (clientProfile()?.profilePictureSignedUrl) {
+                <img
+                  class="header__avatar-img"
+                  [src]="clientProfile()!.profilePictureSignedUrl"
+                  alt="Profil"
+                />
+              } @else if (clientProfile()?.gender === 'MALE' || clientProfile()?.gender === 'FEMALE') {
+                <div class="header__avatar-illustration">
+                  <ui-illustration
+                    [name]="clientProfile()!.gender === 'MALE' ? 'avatar-male' : 'avatar-female'"
+                    size="sm"
+                  />
+                </div>
+              } @else {
+                {{ userInitial() }}
+              }
             </div>
           </div>
 
@@ -407,6 +424,31 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         font-weight: var(--ls-font-bold);
         font-size: var(--ls-text-sm);
         flex-shrink: 0;
+        overflow: hidden;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .header__avatar-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .header__avatar-illustration {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .header__avatar-illustration ui-illustration {
+        transform: scale(0.32);
+        transform-origin: center center;
       }
 
       /* ─── Row 2: Address selector ─── */
@@ -832,6 +874,9 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   // ─── Phase animation ───
   readonly phase = signal(0);
 
+  // ─── Client profile (for avatar) ───
+  readonly clientProfile = this.clientService.profile;
+
   // ─── Address dropdown ───
   readonly addressDropdownOpen = signal(false);
 
@@ -896,6 +941,7 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   }
 
   ngOnInit(): void {
+    this.clientService.getProfile().subscribe();
     this.clientService.getAddresses().subscribe();
     this.requestLocation();
     this.loadActiveOrders();

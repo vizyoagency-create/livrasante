@@ -60,11 +60,13 @@ model User {
 model Client {
   id              String   @id @default(cuid())
   userId          String   @unique
-  firstName       String
-  lastName        String
-  carteVitaleUrl  String?
-  mutuelleUrl     String?
-  createdAt       DateTime @default(now())
+  firstName          String
+  lastName           String
+  gender             String?
+  profilePictureUrl  String?
+  carteVitaleUrl     String?
+  mutuelleUrl        String?
+  createdAt          DateTime @default(now())
 
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   addresses       Address[]

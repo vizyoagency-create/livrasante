@@ -489,6 +489,120 @@ export const ILLUSTRATION_MAP: Record<string, string> = {
     <circle cx="140" cy="131" r="2" fill="${WHITE}"/>
     <circle cx="150" cy="131" r="2" fill="${WHITE}"/>
   </svg>`,
+
+  // ─── Avatar Homme — Silhouette stylisée moderne ─────────────────
+  'avatar-male': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background gradient circle -->
+    <circle cx="140" cy="140" r="130" fill="${PRIMARY_LIGHTER}"/>
+    <circle cx="140" cy="140" r="95" fill="${PRIMARY_LIGHT}" opacity="0.5"/>
+
+    <!-- Decorative sparkles -->
+    <path d="M200 55 L203 62 L210 65 L203 68 L200 75 L197 68 L190 65 L197 62Z" fill="${EMERALD}" opacity="0.6"/>
+    <circle cx="75" cy="85" r="3" fill="${PRIMARY}" opacity="0.3"/>
+    <circle cx="210" cy="105" r="2.5" fill="${EMERALD}" opacity="0.4"/>
+    <circle cx="62" cy="170" r="2" fill="${PRIMARY}" opacity="0.25"/>
+
+    <!-- Body / Shoulders (rounded shirt shape) -->
+    <path d="M80 240 C80 200 100 180 140 175 C180 180 200 200 200 240 L80 240Z"
+          fill="${WHITE}" stroke="${PRIMARY_LIGHT}" stroke-width="1.5"/>
+    <!-- Collar V -->
+    <path d="M125 178 L140 198 L155 178" fill="none" stroke="${PRIMARY_LIGHT}" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Neck -->
+    <rect x="128" y="155" width="24" height="24" rx="12" fill="#FDE8D0"/>
+
+    <!-- Head -->
+    <circle cx="140" cy="120" r="48" fill="#FDE8D0"/>
+
+    <!-- Hair (short, masculine) -->
+    <path d="M92 115 C92 80 112 58 140 58 C168 58 188 80 188 115 C188 105 185 85 175 75 C165 65 155 62 140 62 C125 62 115 65 105 75 C95 85 92 105 92 115Z"
+          fill="${PRIMARY}" opacity="0.85"/>
+    <!-- Side hair detail -->
+    <path d="M92 115 C90 108 92 95 98 85" fill="none" stroke="${PRIMARY}" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+    <path d="M188 115 C190 108 188 95 182 85" fill="none" stroke="${PRIMARY}" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+
+    <!-- Eyes -->
+    <ellipse cx="122" cy="122" rx="4" ry="4.5" fill="${GRAY_600}"/>
+    <ellipse cx="158" cy="122" rx="4" ry="4.5" fill="${GRAY_600}"/>
+    <!-- Eye highlights -->
+    <circle cx="123.5" cy="120.5" r="1.5" fill="${WHITE}"/>
+    <circle cx="159.5" cy="120.5" r="1.5" fill="${WHITE}"/>
+
+    <!-- Eyebrows -->
+    <path d="M113 112 C116 109 122 108 128 110" fill="none" stroke="${GRAY_600}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M152 110 C158 108 164 109 167 112" fill="none" stroke="${GRAY_600}" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Nose (subtle) -->
+    <path d="M137 128 C137 134 140 137 143 134" fill="none" stroke="#E8C9AD" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Mouth (friendly smile) -->
+    <path d="M128 143 C133 149 147 149 152 143" fill="none" stroke="#D4A68C" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Sparkle large -->
+    <path d="M215 145 L218 155 L228 158 L218 161 L215 171 L212 161 L202 158 L212 155Z" fill="${PRIMARY}" opacity="0.15"/>
+  </svg>`,
+
+  // ─── Avatar Femme — Silhouette stylisée moderne ─────────────────
+  'avatar-female': `<svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background gradient circle -->
+    <circle cx="140" cy="140" r="130" fill="${PRIMARY_LIGHTER}"/>
+    <circle cx="140" cy="140" r="95" fill="${PRIMARY_LIGHT}" opacity="0.5"/>
+
+    <!-- Decorative sparkles -->
+    <path d="M195 50 L198 57 L205 60 L198 63 L195 70 L192 63 L185 60 L192 57Z" fill="${EMERALD}" opacity="0.6"/>
+    <circle cx="70" cy="80" r="3" fill="${PRIMARY}" opacity="0.3"/>
+    <circle cx="215" cy="100" r="2.5" fill="${EMERALD}" opacity="0.4"/>
+    <circle cx="58" cy="165" r="2" fill="${PRIMARY}" opacity="0.25"/>
+
+    <!-- Body / Shoulders (slimmer, V-neck) -->
+    <path d="M85 240 C85 205 105 185 140 178 C175 185 195 205 195 240 L85 240Z"
+          fill="${WHITE}" stroke="${PRIMARY_LIGHT}" stroke-width="1.5"/>
+    <!-- V-neck -->
+    <path d="M120 180 L140 205 L160 180" fill="none" stroke="${PRIMARY_LIGHT}" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Neck -->
+    <rect x="130" y="155" width="20" height="24" rx="10" fill="#FDE8D0"/>
+
+    <!-- Head -->
+    <circle cx="140" cy="118" r="48" fill="#FDE8D0"/>
+
+    <!-- Hair (long, feminine — falls down past shoulders) -->
+    <path d="M88 112 C88 74 110 52 140 52 C170 52 192 74 192 112 C192 100 190 78 178 68 C166 58 153 55 140 55 C127 55 114 58 102 68 C90 78 88 100 88 112Z"
+          fill="${PRIMARY}" opacity="0.85"/>
+    <!-- Left hair strand (flowing down) -->
+    <path d="M88 112 C85 130 82 155 84 185 C86 200 90 210 92 215"
+          fill="none" stroke="${PRIMARY}" stroke-width="14" opacity="0.7" stroke-linecap="round"/>
+    <path d="M88 112 C86 125 84 145 85 170"
+          fill="none" stroke="${PRIMARY}" stroke-width="10" opacity="0.5" stroke-linecap="round"/>
+    <!-- Right hair strand (flowing down) -->
+    <path d="M192 112 C195 130 198 155 196 185 C194 200 190 210 188 215"
+          fill="none" stroke="${PRIMARY}" stroke-width="14" opacity="0.7" stroke-linecap="round"/>
+    <path d="M192 112 C194 125 196 145 195 170"
+          fill="none" stroke="${PRIMARY}" stroke-width="10" opacity="0.5" stroke-linecap="round"/>
+    <!-- Top hair volume -->
+    <ellipse cx="140" cy="68" rx="38" ry="12" fill="${PRIMARY}" opacity="0.3"/>
+
+    <!-- Eyes (slightly larger, with lashes) -->
+    <ellipse cx="122" cy="120" rx="4.5" ry="5" fill="${GRAY_600}"/>
+    <ellipse cx="158" cy="120" rx="4.5" ry="5" fill="${GRAY_600}"/>
+    <!-- Eye highlights -->
+    <circle cx="123.5" cy="118.5" r="1.8" fill="${WHITE}"/>
+    <circle cx="159.5" cy="118.5" r="1.8" fill="${WHITE}"/>
+    <!-- Eyelashes -->
+    <path d="M113 115 C115 112 118 111 121 112" fill="none" stroke="${GRAY_600}" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M159 112 C162 111 165 112 167 115" fill="none" stroke="${GRAY_600}" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Nose (subtle) -->
+    <path d="M137 126 C137 132 140 135 143 132" fill="none" stroke="#E8C9AD" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Mouth (warm smile) -->
+    <path d="M127 141 C132 148 148 148 153 141" fill="none" stroke="#D4A68C" stroke-width="2" stroke-linecap="round"/>
+    <!-- Lower lip highlight -->
+    <path d="M133 144 C137 146 143 146 147 144" fill="#E8B4A0" opacity="0.3"/>
+
+    <!-- Sparkle large -->
+    <path d="M220 140 L223 150 L233 153 L223 156 L220 166 L217 156 L207 153 L217 150Z" fill="${PRIMARY}" opacity="0.15"/>
+  </svg>`,
 };
 
 /** List of all available illustration names */

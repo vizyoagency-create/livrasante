@@ -5,6 +5,9 @@ export interface ClientProfile {
   userId: string;
   firstName: string;
   lastName: string;
+  gender: string | null;
+  profilePictureUrl: string | null;
+  profilePictureSignedUrl: string | null;
   carteVitaleUrl: string | null;
   mutuelleUrl: string | null;
   createdAt: string;
@@ -22,6 +25,8 @@ export interface UpdateClientProfileData {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  gender?: string;
+  profilePictureUrl?: string;
   carteVitaleUrl?: string;
   mutuelleUrl?: string;
 }

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { GeocodingService } from '../geocoding';
+import { UploadService } from '../upload/upload.service';
 import { UpdateClientProfileDto, CreateAddressDto, UpdateAddressDto } from './dto';
 
 @Injectable()
@@ -14,6 +15,7 @@ export class ClientsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly geocoding: GeocodingService,
+    private readonly uploadService: UploadService,
   ) {}
 
   // ─── Client Profile ────────────────────────────────────────
@@ -44,7 +46,7 @@ export class ClientsService {
       this.logger.log(`Auto-created Client record for user ${userId}`);
     }
 
-    return client;
+    return this.withSignedProfilePicture(client);
   }
 
   /**
@@ -59,6 +61,8 @@ export class ClientsService {
       data: {
         ...(dto.firstName !== undefined && { firstName: dto.firstName }),
         ...(dto.lastName !== undefined && { lastName: dto.lastName }),
+        ...(dto.gender !== undefined && { gender: dto.gender }),
+        ...(dto.profilePictureUrl !== undefined && { profilePictureUrl: dto.profilePictureUrl }),
         ...(dto.carteVitaleUrl !== undefined && { carteVitaleUrl: dto.carteVitaleUrl }),
         ...(dto.mutuelleUrl !== undefined && { mutuelleUrl: dto.mutuelleUrl }),
       },
@@ -73,7 +77,7 @@ export class ClientsService {
       });
     }
 
-    return updatedClient;
+    return this.withSignedProfilePicture(updatedClient);
   }
 
   // ─── Addresses ─────────────────────────────────────────────
@@ -186,6 +190,26 @@ export class ClientsService {
   }
 
   // ─── Helpers ───────────────────────────────────────────────
+
+  /**
+   * Resolve profilePictureUrl → signed URL for client response
+   */
+  private async withSignedProfilePicture<
+    T extends { profilePictureUrl: string | null },
+  >(client: T): Promise<T & { profilePictureSignedUrl: string | null }> {
+    if (client.profilePictureUrl) {
+      try {
+        const url = await this.uploadService.getSignedUrl(
+          client.profilePictureUrl,
+          'profile-picture',
+        );
+        return { ...client, profilePictureSignedUrl: url };
+      } catch {
+        return { ...client, profilePictureSignedUrl: null };
+      }
+    }
+    return { ...client, profilePictureSignedUrl: null };
+  }
 
   /**
    * Find an address and verify it belongs to the user

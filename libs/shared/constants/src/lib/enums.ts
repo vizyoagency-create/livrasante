@@ -23,3 +23,9 @@ export enum VehicleType {
   SCOOTER = 'SCOOTER',
   CAR = 'CAR',
 }
+
+export enum Gender {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+  OTHER = 'OTHER',
+}

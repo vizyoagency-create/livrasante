@@ -1,4 +1,4 @@
-import { IsString, IsOptional, Matches, MinLength } from 'class-validator';
+import { IsString, IsOptional, IsIn, Matches, MinLength } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateClientProfileDto {
@@ -44,4 +44,22 @@ export class UpdateClientProfileDto {
   @IsOptional()
   @IsString()
   mutuelleUrl?: string;
+
+  @ApiPropertyOptional({
+    description: 'Genre du client',
+    enum: ['MALE', 'FEMALE', 'OTHER'],
+    example: 'FEMALE',
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(['MALE', 'FEMALE', 'OTHER'], { message: 'Genre invalide' })
+  gender?: string;
+
+  @ApiPropertyOptional({
+    description: 'URL de la photo de profil (via endpoint upload)',
+    example: 'profile-picture/user123/1708531200-uuid.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  profilePictureUrl?: string;
 }

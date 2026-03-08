@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, ViewChild, ElementRef } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -34,9 +34,12 @@ import {
   chevronForwardOutline,
   shieldCheckmarkOutline,
   cardOutline,
+  cameraOutline,
 } from 'ionicons/icons';
+import { IllustrationComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
 import { ClientService } from '../../../core/services/client.service';
+import { ApiService } from '../../../core/services/api.service';
 import { Address } from '../../../core/models/client.models';
 import { AddressFormComponent } from './address-form.component';
 import { DocumentUploadComponent } from '../../../shared/components/document-upload.component';
@@ -55,6 +58,7 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
     IonIcon,
     IonSpinner,
     DocumentUploadComponent,
+    IllustrationComponent,
   ],
   template: `
     <ion-header>
@@ -75,8 +79,40 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
         <div class="profile-content">
           <!-- Avatar & Name -->
           <div class="profile-header">
-            <div class="avatar">
-              <span>{{ getInitials() }}</span>
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div class="avatar-container" (click)="triggerAvatarUpload()">
+              @if (isUploadingAvatar()) {
+                <div class="avatar avatar--loading">
+                  <ion-spinner name="crescent"></ion-spinner>
+                </div>
+              } @else if (profile()!.profilePictureSignedUrl) {
+                <img
+                  class="avatar-img"
+                  [src]="profile()!.profilePictureSignedUrl"
+                  alt="Photo de profil"
+                />
+              } @else if (profile()!.gender === 'MALE' || profile()!.gender === 'FEMALE') {
+                <div class="avatar-illustration">
+                  <ui-illustration
+                    [name]="profile()!.gender === 'MALE' ? 'avatar-male' : 'avatar-female'"
+                    size="sm"
+                  />
+                </div>
+              } @else {
+                <div class="avatar">
+                  <span>{{ getInitials() }}</span>
+                </div>
+              }
+              <div class="avatar-camera">
+                <ion-icon name="camera-outline"></ion-icon>
+              </div>
+              <input
+                #avatarInput
+                type="file"
+                accept="image/jpeg,image/png"
+                class="file-input"
+                (change)="onAvatarSelected($event)"
+              />
             </div>
             <h2>{{ profile()!.firstName }} {{ profile()!.lastName }}</h2>
             <p class="email">{{ profile()!.user.email }}</p>
@@ -130,6 +166,17 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
                     />
                   </div>
                 </div>
+                <div class="form-field">
+                  <label class="field-label" for="profile-gender">Genre</label>
+                  <div class="input-wrapper select-wrapper">
+                    <select id="profile-gender" formControlName="gender">
+                      <option value="">Non renseigné</option>
+                      <option value="MALE">Homme</option>
+                      <option value="FEMALE">Femme</option>
+                      <option value="OTHER">Autre</option>
+                    </select>
+                  </div>
+                </div>
                 <div class="form-actions">
                   <button type="button" class="btn-secondary" (click)="cancelEditing()">
                     Annuler
@@ -175,6 +222,13 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
                   <div>
                     <span class="info-label">Téléphone</span>
                     <span class="info-value">{{ profile()!.user.phone || 'Non renseigné' }}</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <ion-icon name="person-outline"></ion-icon>
+                  <div>
+                    <span class="info-label">Genre</span>
+                    <span class="info-value">{{ getGenderLabel(profile()!.gender) }}</span>
                   </div>
                 </div>
               </div>
@@ -313,6 +367,15 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
         padding: 24px 0;
       }
 
+      .avatar-container {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 12px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
       .avatar {
         width: 80px;
         height: 80px;
@@ -321,13 +384,71 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 0 auto 12px;
 
         span {
           color: white;
           font-size: 28px;
           font-weight: 700;
         }
+      }
+
+      .avatar--loading {
+        background: var(--ls-gray-100);
+
+        ion-spinner {
+          width: 24px;
+          height: 24px;
+          --color: var(--ion-color-primary);
+        }
+      }
+
+      .avatar-img {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid var(--ls-primary-200);
+      }
+
+      .avatar-illustration {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid var(--ls-primary-200);
+        background: var(--ls-primary-50);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .avatar-illustration ui-illustration {
+        transform: scale(0.68);
+        transform-origin: center center;
+      }
+
+      .avatar-camera {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--ion-color-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid white;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+
+        ion-icon {
+          font-size: 14px;
+          color: white;
+        }
+      }
+
+      .file-input {
+        display: none;
       }
 
       .profile-header h2 {
@@ -471,6 +592,21 @@ import { DocumentUploadComponent } from '../../../shared/components/document-upl
             color: #9ca3af;
           }
         }
+      }
+
+      .select-wrapper select {
+        flex: 1;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 15px;
+        font-family: inherit;
+        color: var(--ion-text-color);
+        height: 100%;
+        width: 100%;
+        -webkit-appearance: none;
+        appearance: none;
+        cursor: pointer;
       }
 
       .form-actions {
@@ -722,17 +858,22 @@ export class ProfilePage implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly clientService = inject(ClientService);
   private readonly modalCtrl = inject(ModalController);
+  private readonly api = inject(ApiService);
+
+  @ViewChild('avatarInput') avatarInput!: ElementRef<HTMLInputElement>;
 
   readonly profile = this.clientService.profile;
   readonly addresses = this.clientService.addresses;
   readonly isLoading = signal(true);
   readonly isEditing = signal(false);
   readonly isSaving = signal(false);
+  readonly isUploadingAvatar = signal(false);
 
   profileForm: FormGroup = this.fb.group({
     firstName: ['', [Validators.required, Validators.minLength(2)]],
     lastName: ['', [Validators.required, Validators.minLength(2)]],
     phone: [''],
+    gender: [''],
   });
 
   constructor() {
@@ -752,6 +893,7 @@ export class ProfilePage implements OnInit {
       chevronForwardOutline,
       shieldCheckmarkOutline,
       cardOutline,
+      cameraOutline,
     });
   }
 
@@ -767,6 +909,52 @@ export class ProfilePage implements OnInit {
     return first + last;
   }
 
+  // ─── Avatar upload ──────────────────────────────────────
+
+  triggerAvatarUpload(): void {
+    this.avatarInput.nativeElement.click();
+  }
+
+  onAvatarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+
+    // Validate size (3 MB max)
+    if (file.size > 3 * 1024 * 1024) {
+      return;
+    }
+
+    this.isUploadingAvatar.set(true);
+    this.api
+      .upload<{ key: string }>('/upload/profile-picture', file)
+      .subscribe({
+        next: (result) => {
+          this.isUploadingAvatar.set(false);
+          this.clientService
+            .updateProfile({ profilePictureUrl: result.key })
+            .subscribe();
+        },
+        error: () => {
+          this.isUploadingAvatar.set(false);
+        },
+      });
+  }
+
+  getGenderLabel(gender: string | null): string {
+    switch (gender) {
+      case 'MALE':
+        return 'Homme';
+      case 'FEMALE':
+        return 'Femme';
+      case 'OTHER':
+        return 'Autre';
+      default:
+        return 'Non renseigné';
+    }
+  }
+
   // ─── Profile editing ──────────────────────────────────────
 
   startEditing(): void {
@@ -776,6 +964,7 @@ export class ProfilePage implements OnInit {
         firstName: p.firstName,
         lastName: p.lastName,
         phone: p.user.phone || '',
+        gender: p.gender || '',
       });
     }
     this.isEditing.set(true);
@@ -789,13 +978,14 @@ export class ProfilePage implements OnInit {
     if (this.profileForm.invalid) return;
 
     this.isSaving.set(true);
-    const { firstName, lastName, phone } = this.profileForm.value;
+    const { firstName, lastName, phone, gender } = this.profileForm.value;
 
     this.clientService
       .updateProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         ...(phone ? { phone: phone.trim() } : {}),
+        ...(gender ? { gender } : {}),
       })
       .subscribe({
         next: () => {

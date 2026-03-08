@@ -232,4 +232,24 @@ export class UploadController {
   ) {
     return this.uploadService.upload(file, 'delivery-confirmation', userId);
   }
+
+  @Post('profile-picture')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload photo de profil',
+    description:
+      'Upload une photo de profil utilisateur (JPEG ou PNG, max 3 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Photo de profil uploadée', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadProfilePicture(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'profile-picture', userId);
+  }
 }

@@ -29,7 +29,8 @@ export type UploadCategory =
   | 'driver-kbis'
   | 'driver-vehicle'
   | 'product-image'
-  | 'delivery-confirmation';
+  | 'delivery-confirmation'
+  | 'profile-picture';
 
 /**
  * Types MIME autorisés
@@ -53,6 +54,7 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'driver-vehicle': 5 * 1024 * 1024, // 5 MB
   'product-image': 5 * 1024 * 1024,  // 5 MB
   'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
+  'profile-picture': 3 * 1024 * 1024,       // 3 MB
 };
 
 /**
@@ -68,6 +70,7 @@ const SIGNED_URL_EXPIRY: Record<UploadCategory, number> = {
   'driver-vehicle': 3600,  // 1h
   'product-image': 3600,   // 1h — images publiques du catalogue
   'delivery-confirmation': 600, // 10 min
+  'profile-picture': 3600,     // 1h — photo de profil utilisateur
 };
 
 export interface UploadResult {
