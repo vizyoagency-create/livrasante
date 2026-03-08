@@ -1261,11 +1261,7 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
 
   private createPharmacyIcon(isSelected: boolean): L.DivIcon {
     const size = isSelected ? 50 : 36;
-    const svgSize = isSelected ? 20 : 16;
-    const strokeWidth = isSelected ? 3 : 2.5;
-    const bg = isSelected ? '#d97706' : '#ffffff';
-    const color = isSelected ? '#ffffff' : '#d97706';
-    const border = '#d97706';
+    const svgSize = isSelected ? 24 : 18;
     const shadow = isSelected
       ? '0 4px 16px rgba(217,119,6,0.6)'
       : '0 2px 8px rgba(0,0,0,0.15)';
@@ -1283,13 +1279,19 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
         </style>`
       : '';
 
+    // Pharmacy double-cross logo colors
+    const outlineColor = isSelected ? 'rgba(255,255,255,0.5)' : '#334155';
+    const fillColor = isSelected ? '#ffffff' : '#8bc34a';
+    const arcColor = isSelected ? 'rgba(255,255,255,0.5)' : '#334155';
+    const sw = isSelected ? '2' : '1.8';
+
     return L.divIcon({
       html: `
         ${keyframes}
         <div style="
           width:${size}px; height:${size}px;
-          background:${bg};
-          border:2.5px solid ${border};
+          background:${isSelected ? '#d97706' : '#ffffff'};
+          border:2.5px solid #d97706;
           border-radius:50% 50% 50% 0;
           transform:rotate(-45deg);
           box-shadow:${shadow};
@@ -1297,10 +1299,10 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
           transition: all 0.2s ease;
           ${pulseStyle}
         ">
-          <svg style="transform:rotate(45deg);" width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none"
-               stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="8" x2="12" y2="16"/>
-            <line x1="8" y1="12" x2="16" y2="12"/>
+          <svg style="transform:rotate(45deg);" width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none">
+            <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z" stroke="${outlineColor}" stroke-width="${sw}" stroke-linejoin="round" fill="none"/>
+            <path d="M10 8c0.5-2 1.5-4 5-6" stroke="${arcColor}" stroke-width="${sw}" stroke-linecap="round"/>
+            <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z" fill="${fillColor}"/>
           </svg>
         </div>
       `,
