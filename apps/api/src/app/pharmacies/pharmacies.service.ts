@@ -12,6 +12,7 @@ import {
   UpdatePharmacyProfileDto,
   CreateProductDto,
   UpdateProductDto,
+  SearchProductsQueryDto,
 } from './dto';
 
 interface PharmacyWithDistance {
@@ -155,6 +156,66 @@ export class PharmaciesService {
 
     // Sort by distance
     results.sort((a, b) => a.distance - b.distance);
+
+    return results;
+  }
+
+  // ─── Search Products Nearby ──────────────────────────────
+
+  async searchProductsNearby(query: SearchProductsQueryDto) {
+    const radius = query.radius ?? 5000;
+
+    const pharmacies = await this.prisma.pharmacy.findMany({
+      where: { isValidated: true },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        city: true,
+        postalCode: true,
+        lat: true,
+        lng: true,
+        phone: true,
+        isOnline: true,
+        openingHours: true,
+      },
+    });
+
+    // Filter by distance
+    const nearbyPharmacies: PharmacyWithDistance[] = [];
+    for (const p of pharmacies) {
+      const distance = haversineDistance(query.lat, query.lng, p.lat, p.lng);
+      if (distance <= radius) {
+        nearbyPharmacies.push({ ...p, distance: Math.round(distance) });
+      }
+    }
+
+    // For each nearby pharmacy, find the cheapest matching product
+    const results: Array<
+      PharmacyWithDistance & {
+        matchedProduct: { id: string; name: string; price: number };
+      }
+    > = [];
+
+    for (const pharmacy of nearbyPharmacies) {
+      const products = await this.prisma.product.findMany({
+        where: {
+          pharmacyId: pharmacy.id,
+          inStock: true,
+          name: { contains: query.productName, mode: 'insensitive' },
+        },
+        select: { id: true, name: true, price: true },
+        orderBy: { price: 'asc' },
+        take: 1,
+      });
+
+      if (products.length > 0) {
+        results.push({ ...pharmacy, matchedProduct: products[0] });
+      }
+    }
+
+    // Sort by price (cheapest first)
+    results.sort((a, b) => a.matchedProduct.price - b.matchedProduct.price);
 
     return results;
   }

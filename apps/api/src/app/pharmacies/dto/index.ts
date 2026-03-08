@@ -7,3 +7,4 @@ export { SetPriceDto, SetPriceItemDto } from './set-price.dto';
 export { CreateProductDto, PRODUCT_CATEGORIES } from './create-product.dto';
 export { UpdateProductDto } from './update-product.dto';
 export { PharmacyStatsQueryDto } from './pharmacy-stats-query.dto';
+export { SearchProductsQueryDto } from './search-products-query.dto';

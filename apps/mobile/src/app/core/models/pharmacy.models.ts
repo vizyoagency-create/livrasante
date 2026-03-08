@@ -33,6 +33,18 @@ export interface OpeningHours {
   [day: string]: { open: string; close: string } | null;
 }
 
+// ─── Matched Product (search results) ───────────────────────
+
+export interface MatchedProduct {
+  id: string;
+  name: string;
+  price: number;
+}
+
+export interface PharmacyWithProduct extends PharmacyNearby {
+  matchedProduct: MatchedProduct;
+}
+
 // ─── Products ────────────────────────────────────────────────
 
 export interface Product {

@@ -27,6 +27,7 @@ import {
   CreateProductDto,
   UpdateProductDto,
   PharmacyStatsQueryDto,
+  SearchProductsQueryDto,
 } from './dto';
 import { CurrentUser } from '../auth/decorators';
 import { Roles } from '../auth/decorators';
@@ -329,6 +330,17 @@ export class PharmaciesController {
   @ApiResponse({ status: 200, description: 'Liste des pharmacies' })
   findNearby(@Query() query: NearbyPharmaciesQueryDto) {
     return this.pharmaciesService.findNearby(query);
+  }
+
+  @Get('search-products')
+  @ApiOperation({
+    summary: 'Rechercher un produit dans les pharmacies à proximité',
+    description:
+      'Retourne les pharmacies ayant le produit en stock, triées par prix',
+  })
+  @ApiResponse({ status: 200, description: 'Pharmacies avec produit trouvé' })
+  searchProducts(@Query() query: SearchProductsQueryDto) {
+    return this.pharmaciesService.searchProductsNearby(query);
   }
 
   @Get(':id')

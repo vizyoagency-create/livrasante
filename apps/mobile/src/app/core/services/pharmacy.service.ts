@@ -4,6 +4,7 @@ import { ApiService } from './api.service';
 import {
   PharmacyNearby,
   PharmacyDetail,
+  PharmacyWithProduct,
   PaginatedProducts,
 } from '../models/pharmacy.models';
 
@@ -60,6 +61,27 @@ export class PharmacyService {
 
   findCategories(pharmacyId: string): Observable<string[]> {
     return this.api.get<string[]>(`/pharmacies/${pharmacyId}/categories`);
+  }
+
+  // ─── Search Products Nearby ───────────────────────────────
+
+  searchProductsNearby(
+    lat: number,
+    lng: number,
+    productName: string,
+    options?: { radius?: number },
+  ): Observable<PharmacyWithProduct[]> {
+    const params: Record<string, string | number | boolean> = {
+      lat,
+      lng,
+      productName,
+    };
+    if (options?.radius) params['radius'] = options.radius;
+
+    return this.api.get<PharmacyWithProduct[]>(
+      '/pharmacies/search-products',
+      params,
+    );
   }
 
   // ─── Helpers ───────────────────────────────────────────────

@@ -32,6 +32,11 @@ export const CLIENT_ROUTES: Routes = [
 
   // ─── Full-screen routes (no tab bar) ───────────────────────
   {
+    path: 'pharmacies',
+    loadComponent: () =>
+      import('./pharmacies/pharmacies.page').then((m) => m.PharmaciesPage),
+  },
+  {
     path: 'pharmacy/:id',
     loadComponent: () =>
       import('./pharmacy/pharmacy-detail.page').then(

@@ -2,7 +2,7 @@ import { Component, input, output, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '@livrasante/ui';
 import { LsButtonComponent } from './ls-button.component';
-import { PharmacyNearby } from '../../core/models/pharmacy.models';
+import { PharmacyNearby, MatchedProduct } from '../../core/models/pharmacy.models';
 
 /**
  * 5 accent color themes for pharmacy card icon circles.
@@ -71,6 +71,15 @@ const ICON_THEMES = [
           </div>
         </div>
       </div>
+
+      <!-- Matched Product Badge -->
+      @if (matchedProduct()) {
+        <div class="card__product-badge">
+          <ui-icon name="pill" size="sm" />
+          <span class="product-badge__name">{{ matchedProduct()!.name }}</span>
+          <span class="product-badge__price">{{ matchedProduct()!.price.toFixed(2) }} €</span>
+        </div>
+      }
 
       <!-- CTA Button -->
       <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
@@ -229,6 +238,33 @@ const ICON_THEMES = [
         font-weight: var(--ls-font-normal);
       }
 
+      /* ─── Matched Product Badge ─── */
+      .card__product-badge {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        margin-top: var(--ls-space-3);
+        padding: var(--ls-space-2) var(--ls-space-3);
+        background: rgba(27, 122, 74, 0.08);
+        border-radius: var(--ls-radius-md);
+        color: var(--ls-primary-600);
+      }
+
+      .product-badge__name {
+        flex: 1;
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-medium);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .product-badge__price {
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-bold);
+        flex-shrink: 0;
+      }
+
       /* ─── CTA ─── */
       .card__cta {
         margin-top: var(--ls-space-3);
@@ -247,6 +283,11 @@ const ICON_THEMES = [
         .card__badge--closed {
           background: rgba(156, 163, 175, 0.15);
         }
+
+        .card__product-badge {
+          background: rgba(27, 122, 74, 0.12);
+          color: var(--ls-primary-400);
+        }
       }
     `,
   ],
@@ -254,6 +295,7 @@ const ICON_THEMES = [
 export class PharmacyCardComponent {
   pharmacy = input.required<PharmacyNearby>();
   index = input(0);
+  matchedProduct = input<MatchedProduct | null>(null);
 
   cardClicked = output<void>();
   orderClicked = output<void>();

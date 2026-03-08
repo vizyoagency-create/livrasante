@@ -5,10 +5,12 @@ import {
   OnInit,
   OnDestroy,
   computed,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
 import {
   IonContent,
   IonIcon,
@@ -39,7 +41,7 @@ import {
 } from '../../../core/services/geolocation.service';
 import { OrderService } from '../../../core/services/order.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { PharmacyNearby } from '../../../core/models/pharmacy.models';
+import { PharmacyNearby, PharmacyWithProduct } from '../../../core/models/pharmacy.models';
 import { Address } from '../../../core/models/client.models';
 import {
   OrderSummary,
@@ -211,13 +213,44 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
             </span>
           </div>
 
-          <!-- Search bar (semi-floating, overlaps below header) -->
+          <!-- Quick Access Bar -->
+          <div class="header__quick-access">
+            <button class="quick-access__item" (click)="goToPharmacies()" type="button">
+              <div class="quick-access__circle quick-access__circle--primary">
+                <ui-icon name="pharmacy" size="md" />
+              </div>
+              <span class="quick-access__label">Pharmacies</span>
+            </button>
+            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+              <div class="quick-access__circle quick-access__circle--secondary">
+                <ui-icon name="teleconsult" size="md" />
+              </div>
+              <span class="quick-access__label">Téléconsulter</span>
+              <span class="quick-access__soon">Bientôt</span>
+            </button>
+            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+              <div class="quick-access__circle quick-access__circle--tertiary">
+                <ui-icon name="map" size="md" />
+              </div>
+              <span class="quick-access__label">Carte</span>
+              <span class="quick-access__soon">Bientôt</span>
+            </button>
+            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+              <div class="quick-access__circle quick-access__circle--violet">
+                <ui-icon name="service" size="md" />
+              </div>
+              <span class="quick-access__label">Services</span>
+              <span class="quick-access__soon">Bientôt</span>
+            </button>
+          </div>
+
+          <!-- Search bar -->
           <div class="header__search">
             <ion-icon name="search-outline" class="search__icon"></ion-icon>
             <input
               type="text"
               class="search__input"
-              placeholder="Rechercher une pharmacie..."
+              placeholder="Rechercher pharmacie ou médicament..."
               [ngModel]="searchTerm()"
               (ngModelChange)="onSearchInput($event)"
               inputmode="search"
@@ -299,12 +332,38 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
           </div>
         }
 
+        <!-- ═══ Product Search Results ═══ -->
+        @if (!isLoading() && productResults().length > 0) {
+          <div class="home__section home__section--pharmacies">
+            <div class="pharmacies__header">
+              <h2 class="pharmacies__title">Médicaments trouvés</h2>
+              <span class="pharmacies__count">{{ productResults().length }}</span>
+            </div>
+
+            <div class="pharmacies__list">
+              @for (pharmacy of productResults(); track pharmacy.id; let i = $index) {
+                <app-pharmacy-card
+                  [pharmacy]="pharmacy"
+                  [index]="i"
+                  [matchedProduct]="pharmacy.matchedProduct"
+                  (cardClicked)="openPharmacy(pharmacy)"
+                  (orderClicked)="openPharmacy(pharmacy)"
+                />
+              }
+            </div>
+          </div>
+        }
+
         <!-- ═══ Pharmacy List ═══ -->
         @if (!isLoading() && pharmacies().length > 0) {
           <div class="home__section home__section--pharmacies">
             <div class="pharmacies__header">
               <h2 class="pharmacies__title">Pharmacies à proximité</h2>
               <span class="pharmacies__count">{{ pharmacyCount() }}</span>
+              <button class="pharmacies__see-more" (click)="goToPharmacies()" type="button">
+                Voir plus
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
             </div>
 
             <div class="pharmacies__list">
@@ -858,10 +917,113 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         font-weight: var(--ls-font-bold);
       }
 
+      .pharmacies__see-more {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        background: none;
+        border: none;
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-primary-500);
+        cursor: pointer;
+        padding: var(--ls-space-1) 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .pharmacies__see-more ion-icon {
+        font-size: 14px;
+      }
+
       .pharmacies__list {
         display: flex;
         flex-direction: column;
         gap: var(--ls-space-4);
+      }
+
+      /* ─── Quick Access Bar ─── */
+      .header__quick-access {
+        display: flex;
+        justify-content: space-between;
+        padding: var(--ls-space-2) 0 var(--ls-space-3);
+        gap: var(--ls-space-2);
+      }
+
+      .quick-access__item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--ls-space-1);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        font-family: var(--ls-font-family);
+        -webkit-tap-highlight-color: transparent;
+        flex: 1;
+        position: relative;
+      }
+
+      .quick-access__item--disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .quick-access__circle {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 150ms ease-out;
+      }
+
+      .quick-access__item:not(.quick-access__item--disabled):active .quick-access__circle {
+        transform: scale(0.92);
+      }
+
+      .quick-access__circle--primary {
+        background: var(--ls-primary-50);
+        color: var(--ls-primary-500);
+      }
+
+      .quick-access__circle--secondary {
+        background: var(--ls-secondary-50);
+        color: var(--ls-secondary-500);
+      }
+
+      .quick-access__circle--tertiary {
+        background: var(--ls-tertiary-50);
+        color: var(--ls-tertiary-500);
+      }
+
+      .quick-access__circle--violet {
+        background: #f3e8ff;
+        color: #7c3aed;
+      }
+
+      .quick-access__label {
+        font-size: 11px;
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-gray-700);
+        line-height: 1.2;
+      }
+
+      .quick-access__soon {
+        position: absolute;
+        top: -4px;
+        right: 2px;
+        font-size: 8px;
+        font-weight: var(--ls-font-bold);
+        color: #ffffff;
+        background: var(--ls-tertiary-500);
+        padding: 1px 5px;
+        border-radius: var(--ls-radius-full);
+        line-height: 1.3;
+        letter-spacing: 0.3px;
       }
 
       /* ═══ DARK MODE ═══ */
@@ -922,6 +1084,26 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         .order-card--delivery {
           border-left-color: var(--ls-secondary-500);
         }
+
+        .quick-access__circle--primary {
+          background: rgba(27, 122, 74, 0.15);
+        }
+
+        .quick-access__circle--secondary {
+          background: rgba(37, 99, 235, 0.15);
+        }
+
+        .quick-access__circle--tertiary {
+          background: rgba(245, 158, 11, 0.15);
+        }
+
+        .quick-access__circle--violet {
+          background: rgba(124, 58, 237, 0.15);
+        }
+
+        .quick-access__label {
+          color: var(--ls-gray-400);
+        }
       }
     `,
   ],
@@ -934,9 +1116,11 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   private readonly geoService = inject(GeolocationService);
   private readonly orderService = inject(OrderService);
   private readonly wsService = inject(WebSocketService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private statusSub?: Subscription;
   private timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly searchSubject = new Subject<string>();
 
   // ─── Phase animation ───
   readonly phase = signal(0);
@@ -956,6 +1140,7 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
   readonly permissionDenied = this.geoService.permissionDenied;
   readonly isLoading = signal(false);
   readonly searchTerm = signal('');
+  readonly productResults = signal<PharmacyWithProduct[]>([]);
   readonly addresses = this.clientService.addresses;
   readonly selectedSource = signal<'gps' | string>('gps');
 
@@ -1019,6 +1204,47 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
       this.loadActiveOrders();
     });
 
+    // Debounced search: pharmacy name + product search in parallel
+    this.searchSubject
+      .pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        switchMap((term) => {
+          const pos = this.position();
+          if (!pos || !term.trim()) {
+            this.productResults.set([]);
+            if (pos) {
+              return this.pharmacyService.findNearby(pos.lat, pos.lng, {
+                radius: this.radiusKm() * 1000,
+              });
+            }
+            return of([]);
+          }
+
+          return forkJoin({
+            pharmacies: this.pharmacyService.findNearby(pos.lat, pos.lng, {
+              radius: this.radiusKm() * 1000,
+              search: term,
+            }),
+            products: this.pharmacyService.searchProductsNearby(
+              pos.lat,
+              pos.lng,
+              term,
+              { radius: this.radiusKm() * 1000 },
+            ),
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.isLoading.set(false);
+        if (Array.isArray(result)) {
+          this.productResults.set([]);
+        } else {
+          this.productResults.set(result.products);
+        }
+      });
+
     // Start entrance animations
     this.startPhaseAnimations();
   }
@@ -1046,10 +1272,8 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   onSearchInput(value: string): void {
     this.searchTerm.set(value);
-    const pos = this.position();
-    if (pos) {
-      this.loadPharmacies(pos, value);
-    }
+    this.isLoading.set(true);
+    this.searchSubject.next(value);
   }
 
   onSearchChange(event: CustomEvent): void {
@@ -1059,10 +1283,8 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   clearSearch(): void {
     this.searchTerm.set('');
-    const pos = this.position();
-    if (pos) {
-      this.loadPharmacies(pos);
-    }
+    this.productResults.set([]);
+    this.searchSubject.next('');
   }
 
   onRefresh(event: CustomEvent): void {
@@ -1085,6 +1307,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   openPharmacy(pharmacy: PharmacyNearby): void {
     this.router.navigate(['/client/pharmacy', pharmacy.id]);
+  }
+
+  goToPharmacies(): void {
+    this.router.navigate(['/client/pharmacies']);
   }
 
   goToOrders(): void {
