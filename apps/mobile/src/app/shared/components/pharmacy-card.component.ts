@@ -5,23 +5,15 @@ import { LsButtonComponent } from './ls-button.component';
 import { PharmacyNearby } from '../../core/models/pharmacy.models';
 
 /**
- * 5 gradient themes for pharmacy card headers.
- * Each pharmacy gets a consistent theme based on index % 5.
+ * 5 accent color themes for pharmacy card icon circles.
+ * Rotating pastel backgrounds with matching icon colors.
  */
-const PHARMACY_GRADIENTS = [
-  'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 50%, #6ee7b7 100%)',
-  'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 50%, #93c5fd 100%)',
-  'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #a7f3d0 100%)',
-  'linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fcd34d 100%)',
-  'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 50%, #c4b5fd 100%)',
-];
-
-const PHARMACY_ICON_COLORS = [
-  '#1b7a4a',
-  '#2563eb',
-  '#059669',
-  '#d97706',
-  '#7c3aed',
+const ICON_THEMES = [
+  { bg: 'var(--ls-primary-50)', color: 'var(--ls-primary-500)' },
+  { bg: 'var(--ls-secondary-50)', color: 'var(--ls-secondary-500)' },
+  { bg: '#f0fdf4', color: '#059669' },
+  { bg: 'var(--ls-tertiary-50)', color: 'var(--ls-tertiary-500)' },
+  { bg: '#faf5ff', color: '#7c3aed' },
 ];
 
 @Component({
@@ -34,60 +26,63 @@ const PHARMACY_ICON_COLORS = [
       (click)="cardClicked.emit()"
       type="button"
     >
-      <!-- Image header with gradient placeholder -->
-      <div
-        class="card__image"
-        [style.background]="gradient()"
-      >
-        <!-- Pharmacy icon overlay -->
-        <div class="card__image-icon" [style.color]="iconColor()">
-          <ui-icon name="pharmacy" size="lg" />
+      <!-- Main content row: icon + info -->
+      <div class="card__row">
+        <!-- Icon circle -->
+        <div
+          class="card__icon"
+          [style.background]="iconTheme().bg"
+          [style.color]="iconTheme().color"
+        >
+          <ui-icon name="pharmacy" size="md" />
         </div>
 
-        <!-- Status badge -->
-        <div
-          class="card__badge"
-          [class.card__badge--open]="pharmacy().isOnline"
-          [class.card__badge--closed]="!pharmacy().isOnline"
-        >
-          <span class="card__badge-dot"></span>
-          {{ pharmacy().isOnline ? 'Ouvert' : 'Fermé' }}
+        <!-- Info -->
+        <div class="card__info">
+          <div class="card__name-row">
+            <h3 class="card__name">{{ pharmacy().name }}</h3>
+            <div
+              class="card__badge"
+              [class.card__badge--open]="pharmacy().isOnline"
+              [class.card__badge--closed]="!pharmacy().isOnline"
+            >
+              <span class="card__badge-dot"></span>
+              {{ pharmacy().isOnline ? 'Ouvert' : 'Fermé' }}
+            </div>
+          </div>
+
+          <p class="card__address">
+            {{ pharmacy().address }}, {{ pharmacy().postalCode }} {{ pharmacy().city }}
+          </p>
+
+          <!-- Meta row -->
+          <div class="card__meta">
+            <span class="card__distance">
+              <ui-icon name="map-pin" size="sm" />
+              {{ formattedDistance() }}
+            </span>
+            @if (todayHours()) {
+              <span class="card__separator">·</span>
+              <span class="card__hours">
+                <ui-icon name="clock" size="sm" />
+                {{ todayHours() }}
+              </span>
+            }
+          </div>
         </div>
       </div>
 
-      <!-- Card body -->
-      <div class="card__body">
-        <h3 class="card__name">{{ pharmacy().name }}</h3>
-        <p class="card__address">
-          {{ pharmacy().address }}, {{ pharmacy().postalCode }} {{ pharmacy().city }}
-        </p>
-
-        <!-- Meta row -->
-        <div class="card__meta">
-          <span class="card__distance">
-            <ui-icon name="map-pin" size="sm" />
-            {{ formattedDistance() }}
-          </span>
-          @if (todayHours()) {
-            <span class="card__hours">
-              <ui-icon name="clock" size="sm" />
-              {{ todayHours() }}
-            </span>
-          }
-        </div>
-
-        <!-- CTA Button -->
-        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-        <div class="card__cta" (click)="$event.stopPropagation()">
-          <app-ls-button
-            variant="primary"
-            size="md"
-            expand="block"
-            (clicked)="orderClicked.emit()"
-          >
-            Commander
-          </app-ls-button>
-        </div>
+      <!-- CTA Button -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <div class="card__cta" (click)="$event.stopPropagation()">
+        <app-ls-button
+          variant="primary"
+          size="md"
+          expand="block"
+          (clicked)="orderClicked.emit()"
+        >
+          Commander
+        </app-ls-button>
       </div>
     </button>
   `,
@@ -103,9 +98,8 @@ const PHARMACY_ICON_COLORS = [
         background: var(--ls-surface-elevated);
         border-radius: var(--ls-radius-lg);
         box-shadow: var(--ls-shadow-card);
-        overflow: hidden;
-        border: none;
-        padding: 0;
+        border: 1px solid var(--ls-gray-200);
+        padding: var(--ls-space-4);
         text-align: left;
         font-family: var(--ls-font-family);
         cursor: pointer;
@@ -119,49 +113,70 @@ const PHARMACY_ICON_COLORS = [
         box-shadow: var(--ls-shadow-md);
       }
 
-      /* ─── Image Header ─── */
-      .card__image {
-        position: relative;
-        width: 100%;
-        height: 140px;
+      /* ─── Main Row ─── */
+      .card__row {
+        display: flex;
+        gap: var(--ls-space-3);
+        align-items: flex-start;
+      }
+
+      /* ─── Icon Circle ─── */
+      .card__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--ls-radius-md);
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
+        flex-shrink: 0;
       }
 
-      .card__image-icon {
-        opacity: 0.25;
-        transform: scale(1.8);
+      /* ─── Info ─── */
+      .card__info {
+        flex: 1;
+        min-width: 0;
       }
 
-      /* ─── Status Badge ─── */
-      .card__badge {
-        position: absolute;
-        top: var(--ls-space-3);
-        right: var(--ls-space-3);
+      .card__name-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: var(--ls-radius-full);
-        font-size: var(--ls-text-xs);
+        gap: var(--ls-space-2);
+        margin-bottom: 2px;
+      }
+
+      .card__name {
+        font-size: var(--ls-text-base);
         font-weight: var(--ls-font-semibold);
-        font-family: var(--ls-font-family);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        color: var(--ls-gray-800);
+        margin: 0;
+        line-height: var(--ls-leading-base);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* ─── Badge ─── */
+      .card__badge {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: var(--ls-radius-full);
+        font-size: 11px;
+        font-weight: var(--ls-font-semibold);
+        flex-shrink: 0;
       }
 
       .card__badge--open {
-        background: rgba(22, 163, 74, 0.15);
+        background: rgba(22, 163, 74, 0.1);
         color: var(--ls-success);
-        border: 1px solid rgba(22, 163, 74, 0.25);
       }
 
       .card__badge--closed {
-        background: rgba(107, 114, 128, 0.15);
+        background: var(--ls-gray-100);
         color: var(--ls-gray-500);
-        border: 1px solid rgba(107, 114, 128, 0.25);
       }
 
       .card__badge-dot {
@@ -171,29 +186,14 @@ const PHARMACY_ICON_COLORS = [
         background: currentColor;
       }
 
-      /* ─── Card Body ─── */
-      .card__body {
-        padding: var(--ls-space-4);
-      }
-
-      .card__name {
-        font-size: var(--ls-text-lg);
-        font-weight: var(--ls-font-semibold);
-        color: var(--ls-gray-800);
-        margin: 0 0 var(--ls-space-1);
-        line-height: var(--ls-leading-lg);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
+      /* ─── Address ─── */
       .card__address {
         font-size: var(--ls-text-sm);
         color: var(--ls-gray-500);
-        margin: 0 0 var(--ls-space-3);
+        margin: 0 0 var(--ls-space-2);
         line-height: var(--ls-leading-sm);
         display: -webkit-box;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 1;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
@@ -202,8 +202,7 @@ const PHARMACY_ICON_COLORS = [
       .card__meta {
         display: flex;
         align-items: center;
-        gap: var(--ls-space-4);
-        margin-bottom: var(--ls-space-3);
+        gap: var(--ls-space-2);
       }
 
       .card__distance,
@@ -220,6 +219,11 @@ const PHARMACY_ICON_COLORS = [
         font-weight: var(--ls-font-semibold);
       }
 
+      .card__separator {
+        color: var(--ls-gray-300);
+        font-size: var(--ls-text-sm);
+      }
+
       .card__hours {
         color: var(--ls-gray-500);
         font-weight: var(--ls-font-normal);
@@ -227,23 +231,21 @@ const PHARMACY_ICON_COLORS = [
 
       /* ─── CTA ─── */
       .card__cta {
-        margin-top: var(--ls-space-1);
+        margin-top: var(--ls-space-3);
       }
 
       /* ─── Dark Mode ─── */
       @media (prefers-color-scheme: dark) {
-        .card__image {
-          filter: brightness(0.7) saturate(1.2);
+        .pharmacy-card {
+          border-color: rgba(255, 255, 255, 0.08);
         }
 
         .card__badge--open {
-          background: rgba(34, 197, 94, 0.2);
-          border-color: rgba(34, 197, 94, 0.3);
+          background: rgba(34, 197, 94, 0.15);
         }
 
         .card__badge--closed {
-          background: rgba(156, 163, 175, 0.2);
-          border-color: rgba(156, 163, 175, 0.3);
+          background: rgba(156, 163, 175, 0.15);
         }
       }
     `,
@@ -256,12 +258,8 @@ export class PharmacyCardComponent {
   cardClicked = output<void>();
   orderClicked = output<void>();
 
-  readonly gradient = computed(
-    () => PHARMACY_GRADIENTS[this.index() % PHARMACY_GRADIENTS.length]
-  );
-
-  readonly iconColor = computed(
-    () => PHARMACY_ICON_COLORS[this.index() % PHARMACY_ICON_COLORS.length]
+  readonly iconTheme = computed(
+    () => ICON_THEMES[this.index() % ICON_THEMES.length]
   );
 
   readonly formattedDistance = computed(() => {

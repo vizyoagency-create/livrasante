@@ -186,25 +186,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
             </span>
           </div>
 
-          <!-- Location info -->
-          <div class="header__location-info">
-            @if (geoLoading()) {
-              <ion-spinner name="dots" class="location-info__spinner"></ion-spinner>
-              <span>Recherche des pharmacies...</span>
-            } @else if (position()) {
-              <span>
-                {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
-                dans un rayon de {{ radiusKm() }} km
-              </span>
-            } @else if (permissionDenied()) {
-              <span>Activez la localisation pour voir les pharmacies</span>
-              <button class="location-info__retry" (click)="requestLocation()" type="button">
-                <ion-icon name="refresh-outline"></ion-icon>
-              </button>
-            }
-          </div>
-
-          <!-- Search bar (white, at bottom of gradient) -->
+          <!-- Search bar (semi-floating, overlaps below header) -->
           <div class="header__search">
             <ion-icon name="search-outline" class="search__icon"></ion-icon>
             <input
@@ -221,6 +203,25 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               </button>
             }
           </div>
+        </div>
+
+        <!-- ═══ Location Info (below header, on white) ═══ -->
+        <div class="home__location-info">
+          @if (geoLoading()) {
+            <ion-spinner name="dots" class="location-info__spinner"></ion-spinner>
+            <span>Recherche des pharmacies...</span>
+          } @else if (position()) {
+            <ui-icon name="map-pin" size="sm" />
+            <span>
+              {{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }}
+              dans un rayon de {{ radiusKm() }} km
+            </span>
+          } @else if (permissionDenied()) {
+            <span>Activez la localisation pour voir les pharmacies</span>
+            <button class="location-info__retry" (click)="requestLocation()" type="button">
+              <ion-icon name="refresh-outline"></ion-icon>
+            </button>
+          }
         </div>
 
         <!-- ═══ Active Orders Section ═══ -->
@@ -348,18 +349,16 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         transform: translateY(0);
       }
 
-      /* ═══ RICH GRADIENT HEADER ═══ */
+      /* ═══ COMPACT GRADIENT HEADER ═══ */
       .home__header {
         background: linear-gradient(
           180deg,
           var(--ls-primary-700) 0%,
-          var(--ls-primary-500) 60%,
-          var(--ls-primary-400) 100%
+          var(--ls-primary-500) 100%
         );
-        padding: 0 var(--ls-space-4) var(--ls-space-5);
+        padding: 0 var(--ls-space-4) var(--ls-space-8);
         border-radius: 0 0 var(--ls-radius-2xl) var(--ls-radius-2xl);
         position: relative;
-        overflow: hidden;
       }
 
       /* Safe-area spacer for notch/status bar */
@@ -530,20 +529,20 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       .header__tagline {
         display: flex;
         justify-content: center;
-        margin: var(--ls-space-3) 0;
+        margin: var(--ls-space-2) 0 var(--ls-space-3);
       }
 
       .tagline__text {
         display: inline-flex;
         align-items: center;
         gap: var(--ls-space-1);
-        padding: var(--ls-space-2) var(--ls-space-4);
+        padding: 6px var(--ls-space-4);
         background: rgba(255, 255, 255, 0.15);
         border: 1px solid rgba(255, 255, 255, 0.2);
         border-radius: var(--ls-radius-full);
         color: #ffffff;
         font-family: var(--ls-font-family);
-        font-size: var(--ls-text-sm);
+        font-size: var(--ls-text-xs);
         font-weight: var(--ls-font-medium);
       }
 
@@ -552,22 +551,26 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         font-weight: var(--ls-font-bold);
       }
 
-      /* ─── Location Info (inside header) ─── */
-      .header__location-info {
+      /* ─── Location Info (BELOW header, on white background) ─── */
+      .home__location-info {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: var(--ls-space-2);
-        padding: var(--ls-space-1) 0 var(--ls-space-3);
+        padding: var(--ls-space-5) var(--ls-space-4) var(--ls-space-2);
         font-family: var(--ls-font-family);
-        font-size: var(--ls-text-xs);
-        color: rgba(255, 255, 255, 0.65);
+        font-size: var(--ls-text-sm);
+        color: var(--ls-gray-500);
+      }
+
+      .home__location-info ui-icon {
+        color: var(--ls-primary-500);
       }
 
       .location-info__spinner {
         width: 14px;
         height: 14px;
-        --color: rgba(255, 255, 255, 0.65);
+        --color: var(--ls-primary-500);
       }
 
       .location-info__retry {
@@ -575,14 +578,14 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         align-items: center;
         background: none;
         border: none;
-        color: var(--ls-primary-200);
+        color: var(--ls-primary-500);
         font-size: 16px;
         cursor: pointer;
         padding: var(--ls-space-1);
         -webkit-tap-highlight-color: transparent;
       }
 
-      /* ─── Search Bar (white, floating) ─── */
+      /* ─── Search Bar (semi-floating, overlaps below header) ─── */
       .header__search {
         display: flex;
         align-items: center;
@@ -590,7 +593,10 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         background: #ffffff;
         border-radius: var(--ls-radius-lg);
         padding: 0 var(--ls-space-3);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        position: relative;
+        top: var(--ls-space-4);
+        z-index: 1;
       }
 
       .search__icon {
@@ -766,8 +772,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
           background: linear-gradient(
             180deg,
             #0a1f14 0%,
-            #0f3d22 60%,
-            #145a32 100%
+            #0f3d22 100%
           );
         }
 
@@ -788,7 +793,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
         .header__search {
           background: var(--ls-surface-elevated);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
         }
 
         .order-card {
