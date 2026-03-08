@@ -1,0 +1,52 @@
+export type SupportCategory =
+  | 'ORDER'
+  | 'DELIVERY'
+  | 'PAYMENT'
+  | 'ACCOUNT'
+  | 'OTHER';
+
+export type SupportThreadStatus = 'OPEN' | 'RESOLVED' | 'ESCALATED';
+
+export type SupportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface SupportThread {
+  id: string;
+  category: SupportCategory;
+  status: SupportThreadStatus;
+  severity: SupportSeverity | null;
+  summary: string | null;
+  orderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  _count?: { messages: number };
+}
+
+export interface SupportMessage {
+  id: string;
+  threadId: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  createdAt: string;
+}
+
+export interface SupportThreadDetail extends SupportThread {
+  messages: SupportMessage[];
+}
+
+export interface SupportSettings {
+  supportPhoneNumber: string;
+}
+
+export interface FaqCategory {
+  id: SupportCategory;
+  label: string;
+  icon: string;
+  color: string;
+  questions: FaqItem[];
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
