@@ -47,26 +47,41 @@ import { LsSpinnerComponent } from '../../../shared/components';
         <!-- ═══ Gradient Header ═══ -->
         <div class="map__header">
           <div class="header__safe-area"></div>
-          <div class="header__row">
+
+          <!-- Back + Title row -->
+          <div class="header__top-row">
             <button class="header__back" (click)="goBack()" type="button">
               <ui-icon name="arrow-back" size="sm" />
             </button>
-            <div class="header__search-bar">
-              <ui-icon name="search" size="sm" class="search__icon" />
-              <input
-                type="text"
-                class="search__input"
-                placeholder="Rechercher une pharmacie..."
-                [ngModel]="searchTerm()"
-                (ngModelChange)="onSearchInput($event)"
-                inputmode="search"
-              />
-              @if (searchTerm()) {
-                <button class="search__clear" (click)="clearSearch()" type="button">
-                  <ui-icon name="close-circle" size="sm" />
-                </button>
-              }
+            <div class="header__title-group">
+              <div class="header__icon-circle">
+                <ui-icon name="map" size="md" />
+              </div>
+              <div class="header__titles">
+                <h1 class="header__title">Carte des pharmacies</h1>
+                <p class="header__subtitle">{{ pharmacyCount() }} pharmacie{{ pharmacyCount() !== 1 ? 's' : '' }} à proximité</p>
+              </div>
             </div>
+          </div>
+        </div>
+
+        <!-- ═══ Floating Search Card ═══ -->
+        <div class="map__search-card">
+          <div class="search-card__bar">
+            <ui-icon name="search" size="sm" class="search__icon" />
+            <input
+              type="text"
+              class="search__input"
+              placeholder="Rechercher par nom ou ville..."
+              [ngModel]="searchTerm()"
+              (ngModelChange)="onSearchInput($event)"
+              inputmode="search"
+            />
+            @if (searchTerm()) {
+              <button class="search__clear" (click)="clearSearch()" type="button">
+                <ui-icon name="close-circle" size="sm" />
+              </button>
+            }
           </div>
         </div>
 
@@ -176,7 +191,9 @@ import { LsSpinnerComponent } from '../../../shared/components';
         right: 0;
         z-index: 1000;
         background: linear-gradient(135deg, #145a36, #1b7a4a, #10b981);
-        padding: 0 var(--ls-space-3) var(--ls-space-3);
+        padding: 0 var(--ls-space-4) var(--ls-space-5);
+        border-bottom-left-radius: var(--ls-radius-xl);
+        border-bottom-right-radius: var(--ls-radius-xl);
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
       }
 
@@ -184,11 +201,11 @@ import { LsSpinnerComponent } from '../../../shared/components';
         height: env(safe-area-inset-top, 0px);
       }
 
-      .header__row {
+      .header__top-row {
         display: flex;
         align-items: center;
-        gap: var(--ls-space-2);
-        padding: var(--ls-space-2) 0;
+        gap: var(--ls-space-3);
+        padding: var(--ls-space-3) 0 var(--ls-space-1);
       }
 
       .header__back {
@@ -214,20 +231,75 @@ import { LsSpinnerComponent } from '../../../shared/components';
         transform: scale(0.9);
       }
 
-      .header__search-bar {
-        flex: 1;
+      .header__title-group {
         display: flex;
         align-items: center;
-        gap: var(--ls-space-2);
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(8px);
-        border-radius: var(--ls-radius-lg);
-        padding: 0 var(--ls-space-3);
+        gap: var(--ls-space-3);
+        flex: 1;
         min-width: 0;
       }
 
-      .search__icon {
+      .header__icon-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--ls-radius-md);
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      .header__titles {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .header__title {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-weight: var(--ls-font-bold);
+        font-size: var(--ls-text-lg);
+        color: #ffffff;
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .header__subtitle {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        font-weight: var(--ls-font-medium);
         color: rgba(255, 255, 255, 0.7);
+        margin: 2px 0 0;
+        line-height: 1;
+      }
+
+      /* ═══ Floating Search Card ═══ */
+      .map__search-card {
+        position: absolute;
+        top: calc(env(safe-area-inset-top, 0px) + 76px);
+        left: var(--ls-space-4);
+        right: var(--ls-space-4);
+        z-index: 1001;
+        padding: var(--ls-space-3) var(--ls-space-4);
+        background: var(--ls-surface-elevated);
+        border-radius: var(--ls-radius-lg);
+        box-shadow: var(--ls-shadow-lg);
+      }
+
+      .search-card__bar {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        background: var(--ls-gray-50);
+        border: 1px solid var(--ls-gray-200);
+        border-radius: var(--ls-radius-lg);
+        padding: 0 var(--ls-space-3);
+      }
+
+      .search__icon {
+        color: var(--ls-gray-400);
         flex-shrink: 0;
       }
 
@@ -235,16 +307,16 @@ import { LsSpinnerComponent } from '../../../shared/components';
         flex: 1;
         border: none;
         background: transparent;
-        padding: 10px 0;
+        padding: 12px 0;
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-base);
-        color: #ffffff;
+        color: var(--ls-gray-800);
         outline: none;
         min-width: 0;
       }
 
       .search__input::placeholder {
-        color: rgba(255, 255, 255, 0.6);
+        color: var(--ls-gray-400);
       }
 
       .search__clear {
@@ -255,7 +327,7 @@ import { LsSpinnerComponent } from '../../../shared/components';
         border: none;
         padding: var(--ls-space-1);
         cursor: pointer;
-        color: rgba(255, 255, 255, 0.7);
+        color: var(--ls-gray-400);
         -webkit-tap-highlight-color: transparent;
       }
 
@@ -456,6 +528,19 @@ import { LsSpinnerComponent } from '../../../shared/components';
         .map__header {
           background: linear-gradient(135deg, #0d3b22, #145a36, #1b7a4a);
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .map__search-card {
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .search-card__bar {
+          background: var(--ls-surface-elevated);
+          border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .search__input {
+          color: var(--ls-gray-100);
         }
 
         .map__bottom-sheet {
