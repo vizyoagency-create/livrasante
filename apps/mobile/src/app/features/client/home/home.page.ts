@@ -349,15 +349,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         transform: translateY(0);
       }
 
-      /* ═══ COMPACT GRADIENT HEADER ═══ */
+      /* ═══ LIGHT HEADER — green as accent only ═══ */
       .home__header {
-        background: linear-gradient(
-          180deg,
-          var(--ls-primary-700) 0%,
-          var(--ls-primary-500) 100%
-        );
-        padding: 0 var(--ls-space-4) var(--ls-space-8);
-        border-radius: 0 0 var(--ls-radius-2xl) var(--ls-radius-2xl);
+        background: var(--ls-surface-primary);
+        padding: 0 var(--ls-space-4) var(--ls-space-4);
+        border-bottom: 1px solid var(--ls-gray-100);
         position: relative;
       }
 
@@ -378,18 +374,22 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         display: flex;
         align-items: center;
         gap: var(--ls-space-1);
-        color: rgba(255, 255, 255, 0.9);
+        color: var(--ls-gray-600);
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-sm);
         font-weight: var(--ls-font-medium);
       }
 
+      .header__delivery-badge ui-icon {
+        color: var(--ls-primary-500);
+      }
+
       .delivery-badge__dot {
-        color: rgba(255, 255, 255, 0.4);
+        color: var(--ls-gray-300);
       }
 
       .delivery-badge__now {
-        color: var(--ls-primary-200);
+        color: var(--ls-primary-600);
         font-weight: var(--ls-font-semibold);
       }
 
@@ -397,12 +397,12 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         width: 38px;
         height: 38px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.2);
-        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: var(--ls-primary-50);
+        border: 2px solid var(--ls-primary-200);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #ffffff;
+        color: var(--ls-primary-600);
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: var(--ls-font-bold);
         font-size: var(--ls-text-sm);
@@ -422,14 +422,18 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         -webkit-tap-highlight-color: transparent;
         text-align: left;
         font-family: var(--ls-font-family);
-        color: #ffffff;
+        color: var(--ls-gray-800);
+      }
+
+      .header__address ui-icon {
+        color: var(--ls-primary-500);
       }
 
       .address__text {
         flex: 1;
         font-size: var(--ls-text-base);
         font-weight: var(--ls-font-semibold);
-        color: #ffffff;
+        color: var(--ls-gray-800);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -437,7 +441,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       }
 
       .address__chevron {
-        color: rgba(255, 255, 255, 0.7);
+        color: var(--ls-gray-400);
         font-size: 18px;
         flex-shrink: 0;
         transition: transform 200ms ease-out;
@@ -449,12 +453,12 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
       /* ─── Address Dropdown ─── */
       .header__dropdown {
-        background: rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: var(--ls-surface-elevated);
+        border: 1px solid var(--ls-gray-100);
         border-radius: var(--ls-radius-md);
         margin: var(--ls-space-1) 0 var(--ls-space-2);
         overflow: hidden;
+        box-shadow: var(--ls-shadow-lg);
       }
 
       .dropdown__item {
@@ -465,12 +469,12 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         padding: var(--ls-space-3);
         background: none;
         border: none;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--ls-gray-100);
         cursor: pointer;
         text-align: left;
         font-family: var(--ls-font-family);
         -webkit-tap-highlight-color: transparent;
-        color: rgba(255, 255, 255, 0.8);
+        color: var(--ls-gray-500);
       }
 
       .dropdown__item:last-child {
@@ -483,11 +487,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       }
 
       .dropdown__item--active {
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--ls-primary-50);
       }
 
       .dropdown__item--active > ion-icon {
-        color: var(--ls-primary-200);
+        color: var(--ls-primary-500);
       }
 
       .dropdown__item-content {
@@ -499,13 +503,13 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         display: block;
         font-size: var(--ls-text-sm);
         font-weight: var(--ls-font-semibold);
-        color: #ffffff;
+        color: var(--ls-gray-800);
       }
 
       .dropdown__item-sub {
         display: block;
         font-size: var(--ls-text-xs);
-        color: rgba(255, 255, 255, 0.55);
+        color: var(--ls-gray-500);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -519,8 +523,8 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: var(--ls-primary-200);
-        color: var(--ls-primary-700);
+        background: var(--ls-primary-500);
+        color: #ffffff;
         font-size: 14px;
         flex-shrink: 0;
       }
@@ -537,27 +541,27 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         align-items: center;
         gap: var(--ls-space-1);
         padding: 6px var(--ls-space-4);
-        background: rgba(255, 255, 255, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: var(--ls-primary-50);
+        border: 1px solid var(--ls-primary-100);
         border-radius: var(--ls-radius-full);
-        color: #ffffff;
+        color: var(--ls-gray-600);
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-xs);
         font-weight: var(--ls-font-medium);
       }
 
       .tagline__highlight {
-        color: var(--ls-primary-200);
+        color: var(--ls-primary-600);
         font-weight: var(--ls-font-bold);
       }
 
-      /* ─── Location Info (BELOW header, on white background) ─── */
+      /* ─── Location Info (BELOW header) ─── */
       .home__location-info {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: var(--ls-space-2);
-        padding: var(--ls-space-5) var(--ls-space-4) var(--ls-space-2);
+        padding: var(--ls-space-4) var(--ls-space-4) var(--ls-space-2);
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-sm);
         color: var(--ls-gray-500);
@@ -585,18 +589,16 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         -webkit-tap-highlight-color: transparent;
       }
 
-      /* ─── Search Bar (semi-floating, overlaps below header) ─── */
+      /* ─── Search Bar ─── */
       .header__search {
         display: flex;
         align-items: center;
         gap: var(--ls-space-2);
-        background: #ffffff;
+        background: var(--ls-gray-50);
+        border: 1px solid var(--ls-gray-200);
         border-radius: var(--ls-radius-lg);
         padding: 0 var(--ls-space-3);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        position: relative;
-        top: var(--ls-space-4);
-        z-index: 1;
+        margin-top: var(--ls-space-1);
       }
 
       .search__icon {
@@ -769,31 +771,38 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       /* ═══ DARK MODE ═══ */
       @media (prefers-color-scheme: dark) {
         .home__header {
-          background: linear-gradient(
-            180deg,
-            #0a1f14 0%,
-            #0f3d22 100%
-          );
+          background: var(--ls-surface-primary);
+          border-bottom-color: rgba(255, 255, 255, 0.06);
         }
 
         .header__avatar {
-          background: rgba(255, 255, 255, 0.1);
-          border-color: rgba(255, 255, 255, 0.15);
+          background: rgba(27, 122, 74, 0.2);
+          border-color: rgba(27, 122, 74, 0.3);
+          color: var(--ls-primary-400);
         }
 
         .header__dropdown {
-          background: rgba(0, 0, 0, 0.4);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
+          background: var(--ls-surface-elevated);
+          border-color: rgba(255, 255, 255, 0.08);
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
 
         .dropdown__item {
           border-bottom-color: rgba(255, 255, 255, 0.05);
         }
 
+        .dropdown__item--active {
+          background: rgba(27, 122, 74, 0.12);
+        }
+
+        .tagline__text {
+          background: rgba(27, 122, 74, 0.1);
+          border-color: rgba(27, 122, 74, 0.2);
+        }
+
         .header__search {
           background: var(--ls-surface-elevated);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+          border-color: rgba(255, 255, 255, 0.08);
         }
 
         .order-card {
