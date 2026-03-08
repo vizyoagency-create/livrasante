@@ -142,6 +142,17 @@ import { AdminSettings } from '../../../core/models/admin.models';
             </div>
             <button (click)="addZone()" class="text-sm text-primary-600 hover:text-primary-700 font-medium">+ Ajouter une zone</button>
           </div>
+
+          <!-- Support client -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Support client</h2>
+            <div class="max-w-sm">
+              <label for="set-support-phone" class="block text-sm font-medium text-gray-700 mb-1">Numéro de téléphone support</label>
+              <input id="set-support-phone" type="tel" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
+                [(ngModel)]="form.supportPhoneNumber" placeholder="+33 1 23 45 67 89" />
+              <p class="text-xs text-gray-400 mt-1">Numéro affiché aux clients dans la section Services de l'application mobile</p>
+            </div>
+          </div>
         </div>
       }
 
@@ -175,6 +186,7 @@ export class AdminSettingsPage implements OnInit {
     driverTimeout: 60,
     driverMaxRetries: 5,
     serviceZones: [],
+    supportPhoneNumber: '',
   };
 
   ngOnInit(): void { this.loadSettings(); }

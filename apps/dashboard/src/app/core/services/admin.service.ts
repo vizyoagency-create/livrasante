@@ -8,6 +8,8 @@ import {
   AdminClient,
   AdminPayment,
   AdminSettings,
+  AdminSupportThread,
+  AdminSupportThreadDetail,
   PaymentsSummary,
   PaginatedResponse,
 } from '../models/admin.models';
@@ -127,6 +129,24 @@ export class AdminService {
 
   getPaymentsSummary(period?: string): Observable<PaymentsSummary> {
     return this.api.get<PaymentsSummary>('/admin/payments/summary', period ? { period } : undefined);
+  }
+
+  // ─── Support ──────────────────────────────────────────
+
+  getSupportThreads(params?: Record<string, unknown>): Observable<PaginatedResponse<AdminSupportThread>> {
+    return this.api.get<PaginatedResponse<AdminSupportThread>>('/admin/support/threads', params);
+  }
+
+  getSupportThread(id: string): Observable<AdminSupportThreadDetail> {
+    return this.api.get<AdminSupportThreadDetail>(`/admin/support/threads/${id}`);
+  }
+
+  escalateSupportThread(id: string): Observable<unknown> {
+    return this.api.patch(`/admin/support/threads/${id}/escalate`);
+  }
+
+  resolveSupportThread(id: string): Observable<unknown> {
+    return this.api.patch(`/admin/support/threads/${id}/resolve`);
   }
 
   // ─── Settings ─────────────────────────────────────────

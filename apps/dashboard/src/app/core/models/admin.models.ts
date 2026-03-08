@@ -160,6 +160,7 @@ export interface AdminSettings {
   driverTimeout: number;
   driverMaxRetries: number;
   serviceZones: Array<{ city: string; radius: number }>;
+  supportPhoneNumber: string;
 }
 
 // ─── Audit Log ────────────────────────────────────────
@@ -171,6 +172,51 @@ export interface AuditLogEntry {
   target: string;
   details: Record<string, unknown> | null;
   createdAt: string;
+}
+
+// ─── Support ─────────────────────────────────────────
+
+export type SupportThreadStatus = 'OPEN' | 'RESOLVED' | 'ESCALATED';
+export type SupportCategory = 'ORDER' | 'DELIVERY' | 'PAYMENT' | 'ACCOUNT' | 'OTHER';
+export type SupportSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface AdminSupportThread {
+  id: string;
+  userId: string;
+  orderId: string | null;
+  category: SupportCategory;
+  status: SupportThreadStatus;
+  severity: SupportSeverity | null;
+  summary: string | null;
+  report: SupportReport | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  user: { id: string; displayName: string; email: string | null; phone: string | null };
+  _count?: { messages: number };
+}
+
+export interface AdminSupportThreadDetail extends AdminSupportThread {
+  messages: SupportMessage[];
+  order?: { id: string; status: string; totalAmount: number; createdAt: string; pharmacy: { name: string } } | null;
+  user: { id: string; displayName: string; email: string | null; phone: string | null; role: string };
+}
+
+export interface SupportMessage {
+  id: string;
+  threadId: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  createdAt: string;
+}
+
+export interface SupportReport {
+  summary: string;
+  severity: SupportSeverity;
+  problemDescription: string;
+  resolution: string;
+  requiresHumanAction: boolean;
+  recommendedActions: string[];
 }
 
 // ─── Generic ──────────────────────────────────────────

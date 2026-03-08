@@ -62,6 +62,20 @@ export const adminRoutes: Routes = [
       import('./payments/payments.page').then((m) => m.PaymentsPage),
   },
   {
+    path: 'support',
+    loadComponent: () =>
+      import('./support/support-list.page').then(
+        (m) => m.SupportListPage
+      ),
+  },
+  {
+    path: 'support/:id',
+    loadComponent: () =>
+      import('./support/support-detail.page').then(
+        (m) => m.SupportDetailPage
+      ),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./settings/admin-settings.page').then(

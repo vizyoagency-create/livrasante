@@ -176,6 +176,7 @@ export class SidebarComponent {
     { label: 'Clients', icon: '👥', route: '/admin/clients' },
     { label: 'Commandes', icon: '📦', route: '/admin/orders' },
     { label: 'Paiements', icon: '💳', route: '/admin/payments' },
+    { label: 'Support', icon: '🎧', route: '/admin/support' },
     { label: 'Paramètres', icon: '⚙️', route: '/admin/settings' },
   ];
 
