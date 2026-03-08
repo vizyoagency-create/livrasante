@@ -161,6 +161,8 @@ export interface AdminSettings {
   driverMaxRetries: number;
   serviceZones: Array<{ city: string; radius: number }>;
   supportPhoneNumber: string;
+  supportAiEnabled: boolean;
+  supportMaxAiMessages: number;
 }
 
 // ─── Audit Log ────────────────────────────────────────

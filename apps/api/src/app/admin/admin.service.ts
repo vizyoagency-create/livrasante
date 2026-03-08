@@ -34,6 +34,8 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   driverMaxRetries: 5,
   serviceZones: [],
   supportPhoneNumber: '+33 1 23 45 67 89',
+  supportAiEnabled: true,
+  supportMaxAiMessages: 10,
 };
 
 @Injectable()

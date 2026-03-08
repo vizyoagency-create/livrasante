@@ -91,8 +91,16 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
               </div>
             }
 
-            <!-- Resolution banner -->
-            @if (messages().length >= 4 && !isAiTyping() && !showResolution()) {
+            <!-- Auto-closure banner -->
+            @if (threadClosed()) {
+              <div class="resolution-done">
+                <ui-icon name="service" size="md" />
+                <p>Cette conversation a été clôturée automatiquement. Un rapport a été généré pour notre équipe.</p>
+              </div>
+            }
+
+            <!-- Resolution banner (manual) -->
+            @if (!threadClosed() && !showResolution() && !isAiTyping() && messages().length >= 4) {
               <div class="resolution-banner">
                 <p class="resolution__text">Problème résolu ?</p>
                 <div class="resolution__actions">
@@ -116,7 +124,7 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         </div>
 
         <!-- ═══ Input Bar ═══ -->
-        @if (!showResolution()) {
+        @if (!showResolution() && !threadClosed()) {
           <div class="chat__input-bar">
             <input
               class="input__field"
@@ -548,6 +556,7 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
   readonly isAiTyping = signal(false);
   readonly aiStreamingText = signal('');
   readonly showResolution = signal(false);
+  readonly threadClosed = signal(false);
   readonly threadId = signal('');
   readonly category = signal<SupportCategory>('OTHER');
 
@@ -606,7 +615,7 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
     this.aiStreamingText.set('');
 
     try {
-      await this.supportService.sendMessageStreaming(
+      const result = await this.supportService.sendMessageStreaming(
         this.threadId(),
         content,
         (chunk) => {
@@ -625,6 +634,24 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
             threadId: this.threadId(),
             role: 'assistant' as const,
             content: fullResponse,
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+      }
+
+      // Handle auto-closure or thread closed
+      if (result.autoClosed) {
+        this.threadClosed.set(true);
+      } else if (result.threadClosed) {
+        this.threadClosed.set(true);
+        this.messages.update((msgs) => [
+          ...msgs,
+          {
+            id: 'system-closed-' + Date.now(),
+            threadId: this.threadId(),
+            role: 'assistant' as const,
+            content:
+              'Le nombre maximum de messages a été atteint. Cette conversation est maintenant clôturée.',
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -694,7 +721,7 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
           thread.messages[0].role === 'user' &&
           thread.status === 'OPEN'
         ) {
-          this.triggerInitialAiResponse(thread.messages[0].content);
+          this.triggerInitialAiResponse();
         }
       },
       error: () => {
@@ -703,14 +730,13 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
     });
   }
 
-  private async triggerInitialAiResponse(initialMessage: string): Promise<void> {
+  private async triggerInitialAiResponse(): Promise<void> {
     this.isAiTyping.set(true);
     this.aiStreamingText.set('');
 
     try {
-      await this.supportService.sendMessageStreaming(
+      const result = await this.supportService.getInitialAiResponse(
         this.threadId(),
-        initialMessage,
         (chunk) => {
           this.aiStreamingText.update((text) => text + chunk);
           this.shouldScrollToBottom = true;
@@ -729,6 +755,10 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
             createdAt: new Date().toISOString(),
           },
         ]);
+      }
+
+      if (result.autoClosed || result.threadClosed) {
+        this.threadClosed.set(true);
       }
     } catch {
       // Silently handle initial response failure

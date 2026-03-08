@@ -15,6 +15,7 @@ import { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import { SupportService } from './support.service';
 import { CreateThreadDto, SendMessageDto } from './dto';
+import { buildWrapUpInstruction } from './prompts/system-prompt';
 
 @ApiTags('Support')
 @ApiBearerAuth('JWT')
@@ -25,7 +26,7 @@ export class SupportController {
   constructor(private readonly supportService: SupportService) {}
 
   @Get('settings')
-  @ApiOperation({ summary: 'Récupérer les paramètres support (numéro téléphone)' })
+  @ApiOperation({ summary: 'Récupérer les paramètres support' })
   getSupportSettings() {
     return this.supportService.getSupportSettings();
   }
@@ -38,8 +39,6 @@ export class SupportController {
     @Body() dto: CreateThreadDto,
   ) {
     const thread = await this.supportService.createThread(userId, dto);
-
-    // Return thread with initial AI response
     return { threadId: thread.id };
   }
 
@@ -50,7 +49,7 @@ export class SupportController {
   }
 
   @Get('threads/:id')
-  @ApiOperation({ summary: 'Détail d\'une conversation de support' })
+  @ApiOperation({ summary: "Détail d'une conversation de support" })
   getThread(
     @CurrentUser('id') userId: string,
     @Param('id') threadId: string,
@@ -66,41 +65,125 @@ export class SupportController {
     @Body() dto: SendMessageDto,
     @Res() res: Response,
   ) {
-    // Set SSE headers
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    this.setSseHeaders(res);
 
     try {
-      // 1. Store user message
-      await this.supportService.addUserMessage(threadId, userId, dto.content);
-
-      // 2. Build context for AI
-      const { systemPrompt, messages } =
-        await this.supportService.buildContext(userId, threadId);
-
-      // 3. Stream AI response
-      const chunks: string[] = [];
-      const aiService = this.supportService.getAiService();
-
-      for await (const chunk of aiService.streamResponse(
-        systemPrompt,
-        messages,
-      )) {
-        chunks.push(chunk);
-        res.write(`data: ${JSON.stringify({ type: 'chunk', text: chunk })}\n\n`);
+      // 1. Check if AI is enabled
+      const aiEnabled = await this.supportService.isAiEnabled();
+      if (!aiEnabled) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'error', message: "Le chatbot IA est temporairement désactivé. Veuillez contacter le support par téléphone." })}\n\n`,
+        );
+        return;
       }
 
-      // 4. Store full AI response in DB
-      const fullResponse = chunks.join('');
-      await this.supportService.addAiMessage(threadId, fullResponse);
+      // 2. Store user message
+      await this.supportService.addUserMessage(threadId, userId, dto.content);
 
-      // 5. Signal completion
+      // 3. Check AI message count vs limit
+      const aiCount = await this.supportService.getAiMessageCount(threadId);
+      const maxMessages = await this.supportService.getMaxAiMessages();
+
+      if (aiCount >= maxMessages) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'thread_closed', message: 'Le nombre maximum de messages IA a été atteint.' })}\n\n`,
+        );
+        return;
+      }
+
+      // 4. Build context with wrap-up instruction if near limit
+      const { systemPrompt, messages } =
+        await this.supportService.buildContext(userId, threadId);
+      const messagesRemaining = maxMessages - aiCount - 1;
+      const finalSystemPrompt =
+        systemPrompt + buildWrapUpInstruction(messagesRemaining);
+
+      // 5. Stream AI response
+      const fullResponse = await this.streamAiResponse(
+        res,
+        finalSystemPrompt,
+        messages,
+        threadId,
+      );
+
+      // 6. Check if we've reached the limit after storing
+      const newAiCount = aiCount + 1;
+      if (newAiCount >= maxMessages && fullResponse) {
+        const report =
+          await this.supportService.autoCloseThread(threadId);
+        res.write(
+          `data: ${JSON.stringify({ type: 'auto_closed', report })}\n\n`,
+        );
+      }
+
+      // 7. Signal completion
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
     } catch (error) {
       this.logger.error(
         `Error streaming AI response for thread ${threadId}`,
+        error,
+      );
+      res.write(
+        `data: ${JSON.stringify({ type: 'error', message: 'Une erreur est survenue' })}\n\n`,
+      );
+    } finally {
+      res.end();
+    }
+  }
+
+  @Post('threads/:id/initial-response')
+  @ApiOperation({ summary: 'Obtenir la première réponse IA (sans re-stocker le message user)' })
+  async getInitialAiResponse(
+    @CurrentUser('id') userId: string,
+    @Param('id') threadId: string,
+    @Res() res: Response,
+  ) {
+    this.setSseHeaders(res);
+
+    try {
+      // 1. Check if AI is enabled
+      const aiEnabled = await this.supportService.isAiEnabled();
+      if (!aiEnabled) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'error', message: "Le chatbot IA est temporairement désactivé. Veuillez contacter le support par téléphone." })}\n\n`,
+        );
+        return;
+      }
+
+      // 2. Build context (message already exists in DB from createThread)
+      const { systemPrompt, messages } =
+        await this.supportService.buildContext(userId, threadId);
+
+      // 3. Check AI count + wrap-up
+      const aiCount = await this.supportService.getAiMessageCount(threadId);
+      const maxMessages = await this.supportService.getMaxAiMessages();
+      const messagesRemaining = maxMessages - aiCount - 1;
+      const finalSystemPrompt =
+        systemPrompt + buildWrapUpInstruction(messagesRemaining);
+
+      // 4. Stream AI response
+      const fullResponse = await this.streamAiResponse(
+        res,
+        finalSystemPrompt,
+        messages,
+        threadId,
+      );
+
+      // 5. Check auto-close
+      const newAiCount = aiCount + 1;
+      if (newAiCount >= maxMessages && fullResponse) {
+        const report =
+          await this.supportService.autoCloseThread(threadId);
+        res.write(
+          `data: ${JSON.stringify({ type: 'auto_closed', report })}\n\n`,
+        );
+      }
+
+      // 6. Signal completion
+      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+    } catch (error) {
+      this.logger.error(
+        `Error streaming initial AI response for thread ${threadId}`,
         error,
       );
       res.write(
@@ -127,5 +210,45 @@ export class SupportController {
     @Param('id') threadId: string,
   ) {
     return this.supportService.escalateThread(userId, threadId);
+  }
+
+  // ─── Private helpers ───────────────────────────────
+
+  private setSseHeaders(res: Response): void {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+  }
+
+  /**
+   * Streams the AI response via SSE and stores the full message in DB.
+   * Returns the full response text (empty string if nothing was generated).
+   */
+  private async streamAiResponse(
+    res: Response,
+    systemPrompt: string,
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+    threadId: string,
+  ): Promise<string> {
+    const chunks: string[] = [];
+    const aiService = this.supportService.getAiService();
+
+    for await (const chunk of aiService.streamResponse(
+      systemPrompt,
+      messages,
+    )) {
+      chunks.push(chunk);
+      res.write(
+        `data: ${JSON.stringify({ type: 'chunk', text: chunk })}\n\n`,
+      );
+    }
+
+    const fullResponse = chunks.join('');
+    if (fullResponse) {
+      await this.supportService.addAiMessage(threadId, fullResponse);
+    }
+
+    return fullResponse;
   }
 }

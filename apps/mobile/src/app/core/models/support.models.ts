@@ -36,6 +36,13 @@ export interface SupportThreadDetail extends SupportThread {
 
 export interface SupportSettings {
   supportPhoneNumber: string;
+  aiEnabled: boolean;
+}
+
+export interface StreamResult {
+  autoClosed?: boolean;
+  threadClosed?: boolean;
+  report?: unknown;
 }
 
 export interface FaqCategory {

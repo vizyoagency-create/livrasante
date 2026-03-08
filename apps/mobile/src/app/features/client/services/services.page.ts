@@ -93,14 +93,21 @@ import { FAQ_CATEGORIES } from './faq-data';
                   }
 
                   <!-- Talk to assistant button -->
-                  <button
-                    class="faq-category__chat-btn"
-                    type="button"
-                    (click)="startChat(cat.id)"
-                  >
-                    <ui-icon name="chat" size="sm" />
-                    <span>Parler à l'assistant</span>
-                  </button>
+                  @if (aiEnabled()) {
+                    <button
+                      class="faq-category__chat-btn"
+                      type="button"
+                      (click)="startChat(cat.id)"
+                    >
+                      <ui-icon name="chat" size="sm" />
+                      <span>Parler à l'assistant</span>
+                    </button>
+                  } @else {
+                    <div class="faq-category__ai-disabled">
+                      <ui-icon name="service" size="sm" />
+                      <span>Assistant IA temporairement indisponible</span>
+                    </div>
+                  }
                 </div>
               }
             </div>
@@ -109,19 +116,27 @@ import { FAQ_CATEGORIES } from './faq-data';
 
         <!-- ═══ CTA: Start AI Chat ═══ -->
         <div class="page__cta">
-          <button
-            class="cta-button"
-            type="button"
-            (click)="startChat('OTHER')"
-            [disabled]="isCreatingThread()"
-          >
-            @if (isCreatingThread()) {
-              <app-ls-spinner size="sm" />
-            } @else {
-              <ui-icon name="chat" size="sm" />
-            }
-            <span>Discuter avec l'assistant IA</span>
-          </button>
+          @if (aiEnabled()) {
+            <button
+              class="cta-button"
+              type="button"
+              (click)="startChat('OTHER')"
+              [disabled]="isCreatingThread()"
+            >
+              @if (isCreatingThread()) {
+                <app-ls-spinner size="sm" />
+              } @else {
+                <ui-icon name="chat" size="sm" />
+              }
+              <span>Discuter avec l'assistant IA</span>
+            </button>
+          } @else {
+            <div class="cta-disabled">
+              <ui-icon name="service" size="sm" />
+              <p class="cta-disabled__text">L'assistant IA est temporairement indisponible.</p>
+              <p class="cta-disabled__sub">Contactez-nous par téléphone en cas de besoin.</p>
+            </div>
+          }
         </div>
       </div>
     </app-ls-page>
@@ -481,6 +496,51 @@ import { FAQ_CATEGORIES } from './faq-data';
         cursor: not-allowed;
       }
 
+      .cta-disabled {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--ls-space-2);
+        padding: var(--ls-space-5) var(--ls-space-4);
+        background: var(--ls-surface-elevated);
+        border-radius: var(--ls-radius-lg);
+        border: 1px dashed var(--ls-gray-200);
+        color: var(--ls-gray-400);
+        text-align: center;
+      }
+
+      .cta-disabled__text {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-gray-600);
+        margin: 0;
+      }
+
+      .cta-disabled__sub {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        color: var(--ls-gray-400);
+        margin: 0;
+      }
+
+      .faq-category__ai-disabled {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--ls-space-2);
+        width: 100%;
+        padding: var(--ls-space-3);
+        margin-top: var(--ls-space-3);
+        background: var(--ls-gray-50);
+        color: var(--ls-gray-400);
+        border: 1px dashed var(--ls-gray-200);
+        border-radius: var(--ls-radius-md);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        font-weight: var(--ls-font-medium);
+      }
+
       /* ═══ Dark Mode ═══ */
       @media (prefers-color-scheme: dark) {
         .page__header {
@@ -548,6 +608,24 @@ import { FAQ_CATEGORIES } from './faq-data';
         .phone-card__icon {
           background: linear-gradient(135deg, #3b1470, #5b21b6);
         }
+
+        .cta-disabled {
+          border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .cta-disabled__text {
+          color: var(--ls-gray-300);
+        }
+
+        .cta-disabled__sub {
+          color: var(--ls-gray-500);
+        }
+
+        .faq-category__ai-disabled {
+          background: rgba(255, 255, 255, 0.04);
+          border-color: rgba(255, 255, 255, 0.1);
+          color: var(--ls-gray-500);
+        }
       }
     `,
   ],
@@ -561,11 +639,15 @@ export class ServicesPage implements OnInit {
   readonly expandedCategory = signal<string | null>(null);
   readonly expandedQuestion = signal<string | null>(null);
   readonly phoneNumber = signal('+33 1 23 45 67 89');
+  readonly aiEnabled = signal(true);
   readonly isCreatingThread = signal(false);
 
   ngOnInit(): void {
     this.supportService.getSettings().subscribe({
-      next: (settings) => this.phoneNumber.set(settings.supportPhoneNumber),
+      next: (settings) => {
+        this.phoneNumber.set(settings.supportPhoneNumber);
+        this.aiEnabled.set(settings.aiEnabled);
+      },
     });
   }
 

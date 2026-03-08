@@ -146,11 +146,33 @@ import { AdminSettings } from '../../../core/models/admin.models';
           <!-- Support client -->
           <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Support client</h2>
-            <div class="max-w-sm">
-              <label for="set-support-phone" class="block text-sm font-medium text-gray-700 mb-1">Numéro de téléphone support</label>
-              <input id="set-support-phone" type="tel" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
-                [(ngModel)]="form.supportPhoneNumber" placeholder="+33 1 23 45 67 89" />
-              <p class="text-xs text-gray-400 mt-1">Numéro affiché aux clients dans la section Services de l'application mobile</p>
+            <div class="space-y-5 max-w-lg">
+              <div>
+                <label for="set-support-phone" class="block text-sm font-medium text-gray-700 mb-1">Numéro de téléphone support</label>
+                <input id="set-support-phone" type="tel" class="w-full max-w-sm border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
+                  [(ngModel)]="form.supportPhoneNumber" placeholder="+33 1 23 45 67 89" />
+                <p class="text-xs text-gray-400 mt-1">Numéro affiché aux clients dans la section Services de l'application mobile</p>
+              </div>
+
+              <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <label for="set-ai-enabled" class="text-sm font-medium text-gray-700">Chatbot IA</label>
+                  <p class="text-xs text-gray-400">Activer ou désactiver l'assistant IA pour les clients</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="set-ai-enabled" type="checkbox" class="sr-only peer"
+                    [(ngModel)]="form.supportAiEnabled" />
+                  <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-primary-600 after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full"></div>
+                </label>
+              </div>
+
+              <div>
+                <label for="set-max-ai-msgs" class="block text-sm font-medium text-gray-700 mb-1">Messages IA max par conversation</label>
+                <input id="set-max-ai-msgs" type="number" min="3" max="50"
+                  class="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
+                  [(ngModel)]="form.supportMaxAiMessages" />
+                <p class="text-xs text-gray-400 mt-1">La conversation sera clôturée automatiquement après ce nombre de réponses IA (rapport généré)</p>
+              </div>
             </div>
           </div>
         </div>
@@ -187,6 +209,8 @@ export class AdminSettingsPage implements OnInit {
     driverMaxRetries: 5,
     serviceZones: [],
     supportPhoneNumber: '',
+    supportAiEnabled: true,
+    supportMaxAiMessages: 10,
   };
 
   ngOnInit(): void { this.loadSettings(); }

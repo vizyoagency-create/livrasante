@@ -134,6 +134,12 @@ export class SupportService {
 
     if (!thread) throw new NotFoundException('Conversation introuvable');
 
+    // Count AI messages and get max for context
+    const aiMessageCount = thread.messages.filter(
+      (m) => m.role === 'assistant',
+    ).length;
+    const maxAiMessages = await this.getMaxAiMessages();
+
     const ctx: SupportContext = {
       userName: thread.user.displayName,
       userPhone: thread.user.phone ?? undefined,
@@ -143,6 +149,8 @@ export class SupportService {
       orderStatus: thread.order?.status,
       orderPharmacy: thread.order?.pharmacy?.name,
       orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
+      aiMessageCount,
+      maxAiMessages,
     };
 
     const systemPrompt = buildSystemPrompt(ctx);
@@ -349,14 +357,108 @@ export class SupportService {
   // ─── Support settings ──────────────────────────────
 
   async getSupportSettings() {
-    const phoneSetting = await this.prisma.setting.findUnique({
-      where: { key: 'supportPhoneNumber' },
-    });
+    const [phoneSetting, aiEnabledSetting] = await Promise.all([
+      this.prisma.setting.findUnique({ where: { key: 'supportPhoneNumber' } }),
+      this.prisma.setting.findUnique({ where: { key: 'supportAiEnabled' } }),
+    ]);
 
     return {
       supportPhoneNumber:
         (phoneSetting?.value as string) ?? '+33 1 23 45 67 89',
+      aiEnabled: aiEnabledSetting
+        ? (aiEnabledSetting.value as boolean)
+        : true,
     };
+  }
+
+  async isAiEnabled(): Promise<boolean> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key: 'supportAiEnabled' },
+    });
+    return setting ? (setting.value as boolean) : true;
+  }
+
+  async getMaxAiMessages(): Promise<number> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key: 'supportMaxAiMessages' },
+    });
+    return setting ? (setting.value as number) : 10;
+  }
+
+  async getAiMessageCount(threadId: string): Promise<number> {
+    return this.prisma.supportMessage.count({
+      where: { threadId, role: 'assistant' },
+    });
+  }
+
+  async autoCloseThread(threadId: string): Promise<IncidentReport | null> {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+        user: { select: { displayName: true, email: true, phone: true } },
+        order: {
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            pharmacy: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    if (!thread) return null;
+
+    const ctx: SupportContext = {
+      userName: thread.user.displayName,
+      userPhone: thread.user.phone ?? undefined,
+      userEmail: thread.user.email ?? undefined,
+      category: thread.category,
+      orderId: thread.order?.id,
+      orderStatus: thread.order?.status,
+      orderPharmacy: thread.order?.pharmacy?.name,
+      orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
+    };
+
+    const aiMessages = thread.messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: (m.role === 'user' ? 'user' : 'assistant') as
+          | 'user'
+          | 'assistant',
+        content: m.content,
+      }));
+
+    const report = await this.aiService.generateIncidentReport(
+      aiMessages,
+      ctx,
+    );
+
+    await this.prisma.supportThread.update({
+      where: { id: threadId },
+      data: {
+        status: SupportThreadStatus.RESOLVED,
+        resolvedAt: new Date(),
+        severity: report?.severity ?? null,
+        summary: report?.summary ?? null,
+        report:
+          (report as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+      },
+    });
+
+    this.logger.log(
+      `Support thread ${threadId} auto-closed (severity: ${report?.severity ?? 'unknown'})`,
+    );
+
+    if (
+      report?.severity === 'HIGH' ||
+      report?.severity === 'CRITICAL'
+    ) {
+      await this.notifyAdmins(threadId, report);
+    }
+
+    return report;
   }
 
   // ─── Internal ──────────────────────────────────────

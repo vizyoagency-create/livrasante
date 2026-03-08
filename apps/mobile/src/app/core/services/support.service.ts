@@ -8,6 +8,7 @@ import {
   SupportThreadDetail,
   SupportSettings,
   SupportCategory,
+  StreamResult,
 } from '../models/support.models';
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +41,34 @@ export class SupportService {
   }
 
   /**
+   * Obtient la première réponse IA sans re-stocker le message user.
+   * Utilisé après createThread pour éviter la duplication du message initial.
+   */
+  async getInitialAiResponse(
+    threadId: string,
+    onChunk: (text: string) => void,
+  ): Promise<StreamResult> {
+    const token = await this.storage.getAccessToken();
+    const response = await fetch(
+      `${environment.apiUrl}/support/threads/${threadId}/initial-response`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      },
+    );
+
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP error ${response.status}`);
+    }
+
+    return this.readSseStream(response.body, onChunk);
+  }
+
+  /**
    * Envoie un message et stream la réponse IA via SSE.
    * Utilise fetch() natif car HttpClient ne supporte pas le streaming SSE.
    */
@@ -47,7 +76,7 @@ export class SupportService {
     threadId: string,
     content: string,
     onChunk: (text: string) => void,
-  ): Promise<void> {
+  ): Promise<StreamResult> {
     const token = await this.storage.getAccessToken();
     const response = await fetch(
       `${environment.apiUrl}/support/threads/${threadId}/messages`,
@@ -65,9 +94,31 @@ export class SupportService {
       throw new Error(`HTTP error ${response.status}`);
     }
 
-    const reader = response.body.getReader();
+    return this.readSseStream(response.body, onChunk);
+  }
+
+  resolveThread(threadId: string): Observable<SupportThread> {
+    return this.api.patch<SupportThread>(
+      `/support/threads/${threadId}/resolve`,
+    );
+  }
+
+  escalateThread(threadId: string): Observable<SupportThread> {
+    return this.api.patch<SupportThread>(
+      `/support/threads/${threadId}/escalate`,
+    );
+  }
+
+  // ─── Private helpers ────────────────────────────────
+
+  private async readSseStream(
+    body: ReadableStream<Uint8Array>,
+    onChunk: (text: string) => void,
+  ): Promise<StreamResult> {
+    const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    const result: StreamResult = {};
 
     while (true) {
       const { done, value } = await reader.read();
@@ -83,25 +134,19 @@ export class SupportService {
             const data = JSON.parse(line.slice(6));
             if (data.type === 'chunk') {
               onChunk(data.text);
+            } else if (data.type === 'auto_closed') {
+              result.autoClosed = true;
+              result.report = data.report;
+            } else if (data.type === 'thread_closed') {
+              result.threadClosed = true;
             }
-            // 'done' and 'error' types handled by loop exit
           } catch {
             // Ignore parse errors for incomplete chunks
           }
         }
       }
     }
-  }
 
-  resolveThread(threadId: string): Observable<SupportThread> {
-    return this.api.patch<SupportThread>(
-      `/support/threads/${threadId}/resolve`,
-    );
-  }
-
-  escalateThread(threadId: string): Observable<SupportThread> {
-    return this.api.patch<SupportThread>(
-      `/support/threads/${threadId}/escalate`,
-    );
+    return result;
   }
 }
