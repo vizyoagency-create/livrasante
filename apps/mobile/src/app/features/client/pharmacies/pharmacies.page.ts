@@ -58,6 +58,10 @@ import {
                 <p class="header__subtitle">Pharmacies près de chez vous</p>
               </div>
             </div>
+            <button class="header__map-btn" (click)="openMap()" type="button">
+              <ui-icon name="map" size="sm" />
+              <span>Carte</span>
+            </button>
           </div>
         </div>
 
@@ -210,6 +214,31 @@ import {
         justify-content: center;
         color: #ffffff;
         flex-shrink: 0;
+      }
+
+      .header__map-btn {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-1);
+        padding: var(--ls-space-2) var(--ls-space-3);
+        border-radius: var(--ls-radius-full);
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(4px);
+        border: none;
+        color: #ffffff;
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        cursor: pointer;
+        flex-shrink: 0;
+        -webkit-tap-highlight-color: transparent;
+        transition: background var(--ls-transition-fast),
+          transform var(--ls-transition-fast);
+      }
+
+      .header__map-btn:active {
+        background: rgba(255, 255, 255, 0.35);
+        transform: scale(0.95);
       }
 
       .header__titles {
@@ -399,6 +428,10 @@ export class PharmaciesPage implements OnInit {
 
   goBack(): void {
     this.location.back();
+  }
+
+  openMap(): void {
+    this.router.navigate(['/client/pharmacies/map']);
   }
 
   openPharmacy(pharmacy: PharmacyNearby): void {

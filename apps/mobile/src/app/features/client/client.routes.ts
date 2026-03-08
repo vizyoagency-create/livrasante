@@ -37,6 +37,13 @@ export const CLIENT_ROUTES: Routes = [
       import('./pharmacies/pharmacies.page').then((m) => m.PharmaciesPage),
   },
   {
+    path: 'pharmacies/map',
+    loadComponent: () =>
+      import('./pharmacies/pharmacy-map.page').then(
+        (m) => m.PharmacyMapPage,
+      ),
+  },
+  {
     path: 'teleconsultation',
     loadComponent: () =>
       import('./teleconsultation/teleconsultation.page').then(

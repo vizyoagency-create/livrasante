@@ -14,6 +14,7 @@
         "browser": "apps/mobile/src/main.ts",
         "tsConfig": "apps/mobile/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
+        "allowedCommonJsDependencies": ["leaflet"],
         "assets": [
           {
             "glob": "**/*",
@@ -27,7 +28,8 @@
         ],
         "styles": [
           "apps/mobile/src/styles.scss",
-          "apps/mobile/src/theme/variables.scss"
+          "apps/mobile/src/theme/variables.scss",
+          "node_modules/leaflet/dist/leaflet.css"
         ],
         "polyfills": ["zone.js"]
       },
