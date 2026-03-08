@@ -1186,8 +1186,8 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    // Load pharmacies
-    this.loadPharmacies(pos);
+    // Load pharmacies & auto-select closest one
+    this.loadPharmacies(pos, true);
   }
 
   private addUserMarker(pos: GeoPosition): void {
@@ -1204,7 +1204,7 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
     }).addTo(map);
   }
 
-  private loadPharmacies(pos: GeoPosition): void {
+  private loadPharmacies(pos: GeoPosition, autoSelect = false): void {
     this.isLoading.set(true);
     this.pharmacyService
       .findNearby(pos.lat, pos.lng, {
@@ -1215,6 +1215,12 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
         next: (pharmacies) => {
           this.isLoading.set(false);
           this.updateMarkers(pharmacies);
+
+          // Auto-select closest pharmacy on initial load
+          if (autoSelect && pharmacies.length > 0) {
+            this.selectPharmacy(pharmacies[0]);
+            this.sheetExpanded.set(true);
+          }
         },
         error: () => this.isLoading.set(false),
       });
