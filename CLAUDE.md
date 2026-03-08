@@ -84,6 +84,16 @@ Toute modification ou création de composant frontend (mobile ou dashboard) DOIT
 - Tout nouveau composant : utiliser tokens CSS + ajouter `@media (prefers-color-scheme: dark)` pour les valeurs hardcodées (rgba, gradients)
 - Logo : utiliser `variant="auto"` sur les pages qui doivent supporter le dark mode
 
+## IMPORTANT : Pattern Header Gradient (obligatoire pour les full-screen pages)
+
+Toute page full-screen (sans tab bar) DOIT utiliser le **pattern header gradient** :
+- **Header** : `linear-gradient(135deg, ...)` avec `border-bottom-left/right-radius: var(--ls-radius-xl)`, texte blanc, back button et icon-circle en `rgba(255,255,255,0.2)` + `backdrop-filter: blur(4px)`
+- **Couleurs par module** : Pharmacie = vert (`#145a36 → #1b7a4a → #10b981`), Téléconsultation = bleu (`#1e40af → #3b82f6 → #60a5fa`), Livraison = ambre, etc.
+- **Carte flottante** sous le header : `margin-top: calc(-1 * var(--ls-space-3))` pour chevaucher le header, `box-shadow: var(--ls-shadow-lg)`, `border-radius: var(--ls-radius-lg)`, `z-index: 1`
+- **Dark mode** : gradient plus sombre, ombres renforcées
+- **PAS de page plate** : chaque page doit avoir du relief visuel (gradients, ombres, cartes flottantes, animations d'entrée)
+- **Références** : `pharmacies.page.ts` (gradient vert + carte recherche flottante), `teleconsultation.page.ts` (gradient bleu + bannière tagline + cartes animées)
+
 ---
 
 # Conventions techniques

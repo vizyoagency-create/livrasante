@@ -40,7 +40,7 @@ import {
   template: `
     <app-ls-page>
       <div class="pharmacies-page">
-        <!-- ═══ Custom Header ═══ -->
+        <!-- ═══ Gradient Header ═══ -->
         <div class="page__header">
           <div class="header__safe-area"></div>
 
@@ -59,9 +59,11 @@ import {
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Search bar -->
-          <div class="header__search">
+        <!-- ═══ Floating Search Card ═══ -->
+        <div class="page__search-card">
+          <div class="search-card__bar">
             <ui-icon name="search" size="sm" class="search__icon" />
             <input
               type="text"
@@ -79,7 +81,7 @@ import {
           </div>
 
           <!-- Location pill -->
-          <div class="header__location">
+          <div class="search-card__location">
             @if (geoLoading()) {
               <app-ls-spinner size="sm" class="location__spinner" />
               <span>Recherche des pharmacies...</span>
@@ -144,12 +146,13 @@ import {
         padding-bottom: var(--ls-space-10);
       }
 
-      /* ═══ Custom Header ═══ */
+      /* ═══ Gradient Header ═══ */
       .page__header {
-        background: var(--ls-surface-primary);
-        padding: 0 var(--ls-space-4) var(--ls-space-4);
-        border-bottom: 1px solid var(--ls-gray-100);
+        background: linear-gradient(135deg, #145a36, #1b7a4a, #10b981);
+        padding: 0 var(--ls-space-4) var(--ls-space-5);
         position: relative;
+        border-bottom-left-radius: var(--ls-radius-xl);
+        border-bottom-right-radius: var(--ls-radius-xl);
       }
 
       .header__safe-area {
@@ -161,7 +164,7 @@ import {
         display: flex;
         align-items: center;
         gap: var(--ls-space-3);
-        padding: var(--ls-space-3) 0 var(--ls-space-2);
+        padding: var(--ls-space-3) 0 var(--ls-space-1);
       }
 
       .header__back {
@@ -171,19 +174,20 @@ import {
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: var(--ls-primary-50);
+        background: rgba(255, 255, 255, 0.2);
         border: none;
-        color: var(--ls-primary-600);
+        color: #ffffff;
         font-size: 22px;
         cursor: pointer;
         flex-shrink: 0;
         -webkit-tap-highlight-color: transparent;
+        backdrop-filter: blur(4px);
         transition: background var(--ls-transition-fast),
           transform var(--ls-transition-fast);
       }
 
       .header__back:active {
-        background: var(--ls-primary-100);
+        background: rgba(255, 255, 255, 0.35);
         transform: scale(0.9);
       }
 
@@ -199,11 +203,12 @@ import {
         width: 44px;
         height: 44px;
         border-radius: var(--ls-radius-md);
-        background: var(--ls-primary-50);
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(4px);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--ls-primary-500);
+        color: #ffffff;
         flex-shrink: 0;
       }
 
@@ -216,7 +221,7 @@ import {
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: var(--ls-font-bold);
         font-size: var(--ls-text-lg);
-        color: var(--ls-gray-800);
+        color: #ffffff;
         margin: 0;
         line-height: 1.2;
       }
@@ -225,13 +230,23 @@ import {
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-xs);
         font-weight: var(--ls-font-medium);
-        color: var(--ls-gray-400);
+        color: rgba(255, 255, 255, 0.7);
         margin: 2px 0 0;
         line-height: 1;
       }
 
-      /* ─── Search Bar ─── */
-      .header__search {
+      /* ═══ Floating Search Card ═══ */
+      .page__search-card {
+        margin: calc(-1 * var(--ls-space-3)) var(--ls-space-4) 0;
+        padding: var(--ls-space-3) var(--ls-space-4);
+        background: var(--ls-surface-elevated);
+        border-radius: var(--ls-radius-lg);
+        box-shadow: var(--ls-shadow-lg);
+        position: relative;
+        z-index: 1;
+      }
+
+      .search-card__bar {
         display: flex;
         align-items: center;
         gap: var(--ls-space-2);
@@ -239,11 +254,9 @@ import {
         border: 1px solid var(--ls-gray-200);
         border-radius: var(--ls-radius-lg);
         padding: 0 var(--ls-space-3);
-        margin-top: var(--ls-space-2);
       }
 
       .search__icon {
-        font-size: 20px;
         color: var(--ls-gray-400);
         flex-shrink: 0;
       }
@@ -273,12 +286,11 @@ import {
         padding: var(--ls-space-1);
         cursor: pointer;
         color: var(--ls-gray-400);
-        font-size: 20px;
         -webkit-tap-highlight-color: transparent;
       }
 
       /* ─── Location Pill ─── */
-      .header__location {
+      .search-card__location {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -289,7 +301,7 @@ import {
         color: var(--ls-gray-500);
       }
 
-      .header__location ui-icon {
+      .search-card__location ui-icon {
         color: var(--ls-primary-500);
       }
 
@@ -315,32 +327,14 @@ import {
       /* ─── Dark Mode ─── */
       @media (prefers-color-scheme: dark) {
         .page__header {
-          border-bottom-color: rgba(255, 255, 255, 0.06);
+          background: linear-gradient(135deg, #0d3b22, #145a36, #1b7a4a);
         }
 
-        .header__back {
-          background: rgba(27, 122, 74, 0.12);
-          color: var(--ls-primary-400);
+        .page__search-card {
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
 
-        .header__back:active {
-          background: rgba(27, 122, 74, 0.2);
-        }
-
-        .header__icon-circle {
-          background: rgba(27, 122, 74, 0.15);
-          color: var(--ls-primary-400);
-        }
-
-        .header__title {
-          color: var(--ls-gray-100);
-        }
-
-        .header__subtitle {
-          color: var(--ls-gray-500);
-        }
-
-        .header__search {
+        .search-card__bar {
           background: var(--ls-surface-elevated);
           border-color: rgba(255, 255, 255, 0.08);
         }
