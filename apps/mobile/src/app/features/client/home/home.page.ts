@@ -214,12 +214,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               </div>
               <span class="quick-access__label">Carte</span>
             </button>
-            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+            <button class="quick-access__item" type="button" (click)="goToServices()">
               <div class="quick-access__circle quick-access__circle--violet">
                 <ui-icon name="service" size="md" />
               </div>
               <span class="quick-access__label">Services</span>
-              <span class="quick-access__soon">Bientôt</span>
             </button>
           </div>
 
@@ -1283,6 +1282,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   goToMap(): void {
     this.router.navigate(['/client/pharmacies/map']);
+  }
+
+  goToServices(): void {
+    this.router.navigate(['/client/services']);
   }
 
   goToOrders(): void {
