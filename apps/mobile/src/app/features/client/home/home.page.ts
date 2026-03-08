@@ -50,6 +50,7 @@ import {
   LsSectionComponent,
   LsStatusBadgeComponent,
   LsEmptyStateComponent,
+  LsLogoComponent,
   PharmacyCardComponent,
 } from '../../../shared/components';
 
@@ -79,6 +80,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
     LsSectionComponent,
     LsStatusBadgeComponent,
     LsEmptyStateComponent,
+    LsLogoComponent,
     PharmacyCardComponent,
   ],
   template: `
@@ -100,29 +102,35 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
           <!-- Row 1: Delivery badge + Avatar -->
           <div class="header__top-row">
-            <div class="header__delivery-badge">
-              <ui-icon name="scooter" size="sm" />
-              <span class="delivery-badge__label">Livraison</span>
-              <span class="delivery-badge__dot">·</span>
-              <span class="delivery-badge__now">Maintenant</span>
+            <div class="header__brand">
+              <app-ls-logo size="sm" [showText]="false" variant="auto" />
+              <div class="brand__text">
+                <span class="brand__name">
+                  <span class="brand__livra">Livra</span><span class="brand__sante">Santé</span>
+                </span>
+                <span class="brand__delivery">Livraison · Maintenant</span>
+              </div>
             </div>
-            <div class="header__avatar" [routerLink]="['/client/profile']">
-              @if (clientProfile()?.profilePictureSignedUrl) {
-                <img
-                  class="header__avatar-img"
-                  [src]="clientProfile()!.profilePictureSignedUrl"
-                  alt="Profil"
-                />
-              } @else if (clientProfile()?.gender === 'MALE' || clientProfile()?.gender === 'FEMALE') {
-                <div class="header__avatar-illustration">
-                  <ui-illustration
-                    [name]="clientProfile()!.gender === 'MALE' ? 'avatar-male' : 'avatar-female'"
-                    size="sm"
+            <div class="header__avatar-wrapper" [routerLink]="['/client/profile']">
+              <div class="header__avatar">
+                @if (clientProfile()?.profilePictureSignedUrl) {
+                  <img
+                    class="header__avatar-img"
+                    [src]="clientProfile()!.profilePictureSignedUrl"
+                    alt="Profil"
                   />
-                </div>
-              } @else {
-                {{ userInitial() }}
-              }
+                } @else if (clientProfile()?.gender === 'MALE' || clientProfile()?.gender === 'FEMALE') {
+                  <div class="header__avatar-illustration">
+                    <ui-illustration
+                      [name]="clientProfile()!.gender === 'MALE' ? 'avatar-male' : 'avatar-female'"
+                      size="sm"
+                    />
+                  </div>
+                } @else {
+                  {{ userInitial() }}
+                }
+              </div>
+              <span class="header__avatar-status"></span>
             </div>
           </div>
 
@@ -387,46 +395,92 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         padding: var(--ls-space-3) 0;
       }
 
-      .header__delivery-badge {
+      .header__brand {
         display: flex;
         align-items: center;
-        gap: var(--ls-space-1);
-        color: var(--ls-gray-600);
-        font-family: var(--ls-font-family);
-        font-size: var(--ls-text-sm);
-        font-weight: var(--ls-font-medium);
+        gap: var(--ls-space-2);
       }
 
-      .header__delivery-badge ui-icon {
+      .header__brand app-ls-logo {
+        flex-shrink: 0;
+      }
+
+      /* Scale 40px sm logo → 32px */
+      .header__brand app-ls-logo ::ng-deep .ls-logo__icon {
+        width: 32px !important;
+        height: 32px !important;
+      }
+
+      .brand__text {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .brand__name {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        letter-spacing: -0.5px;
+        line-height: 1.1;
+      }
+
+      .brand__livra {
+        color: var(--ls-gray-800);
+      }
+
+      .brand__sante {
         color: var(--ls-primary-500);
       }
 
-      .delivery-badge__dot {
-        color: var(--ls-gray-300);
+      .brand__delivery {
+        font-family: var(--ls-font-family);
+        font-size: 11px;
+        font-weight: var(--ls-font-medium);
+        color: var(--ls-gray-400);
+        line-height: 1;
       }
 
-      .delivery-badge__now {
-        color: var(--ls-primary-600);
-        font-weight: var(--ls-font-semibold);
+      .header__avatar-wrapper {
+        position: relative;
+        flex-shrink: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
       }
 
       .header__avatar {
-        width: 38px;
-        height: 38px;
+        width: 46px;
+        height: 46px;
         border-radius: 50%;
         background: var(--ls-primary-50);
-        border: 2px solid var(--ls-primary-200);
+        border: 2.5px solid var(--ls-primary-500);
         display: flex;
         align-items: center;
         justify-content: center;
         color: var(--ls-primary-600);
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: var(--ls-font-bold);
-        font-size: var(--ls-text-sm);
-        flex-shrink: 0;
+        font-size: var(--ls-text-base);
         overflow: hidden;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 0 0 3px var(--ls-primary-50), 0 2px 8px rgba(27, 122, 74, 0.18);
+        transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+      }
+
+      .header__avatar-wrapper:active .header__avatar {
+        transform: scale(0.93);
+        box-shadow: 0 0 0 3px var(--ls-primary-50), 0 1px 4px rgba(27, 122, 74, 0.12);
+      }
+
+      .header__avatar-status {
+        position: absolute;
+        bottom: 1px;
+        right: 1px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #22c55e;
+        border: 2.5px solid var(--ls-surface-primary);
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
       }
 
       .header__avatar-img {
@@ -447,7 +501,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       }
 
       .header__avatar-illustration ui-illustration {
-        transform: scale(0.32);
+        transform: scale(0.383);
         transform-origin: center center;
       }
 
@@ -819,8 +873,21 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
         .header__avatar {
           background: rgba(27, 122, 74, 0.2);
-          border-color: rgba(27, 122, 74, 0.3);
+          border-color: var(--ls-primary-400);
           color: var(--ls-primary-400);
+          box-shadow: 0 0 0 3px rgba(27, 122, 74, 0.15), 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .header__avatar-status {
+          border-color: var(--ls-surface-primary);
+        }
+
+        .brand__livra {
+          color: var(--ls-gray-200);
+        }
+
+        .brand__delivery {
+          color: var(--ls-gray-500);
         }
 
         .header__dropdown {
