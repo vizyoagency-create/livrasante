@@ -23,6 +23,7 @@ import { ClientsModule } from './clients/clients.module';
 import { PaymentsModule } from './payments/payments.module';
 import { GeocodingModule } from './geocoding';
 import { RedisModule } from './redis';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { RedisModule } from './redis';
     UploadModule,
     PaymentsModule,
     AdminModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [

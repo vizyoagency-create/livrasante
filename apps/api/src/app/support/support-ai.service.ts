@@ -1,0 +1,98 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Anthropic from '@anthropic-ai/sdk';
+import { SupportContext, buildReportPrompt } from './prompts/system-prompt';
+
+export interface IncidentReport {
+  summary: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  problemDescription: string;
+  resolution: string;
+  requiresHumanAction: boolean;
+  recommendedActions: string[];
+}
+
+@Injectable()
+export class SupportAiService {
+  private readonly logger = new Logger(SupportAiService.name);
+  private client: Anthropic | null = null;
+
+  constructor(private readonly config: ConfigService) {
+    const apiKey = this.config.get<string>('ANTHROPIC_API_KEY');
+    if (apiKey) {
+      this.client = new Anthropic({ apiKey });
+      this.logger.log('Anthropic SDK initialized');
+    } else {
+      this.logger.warn('ANTHROPIC_API_KEY not set — AI support disabled');
+    }
+  }
+
+  isEnabled(): boolean {
+    return this.client !== null;
+  }
+
+  async *streamResponse(
+    systemPrompt: string,
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+  ): AsyncGenerator<string> {
+    if (!this.client) {
+      yield 'Le service d\'assistance IA est temporairement indisponible. Veuillez réessayer plus tard ou appeler le service client.';
+      return;
+    }
+
+    const stream = this.client.messages.stream({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1024,
+      system: systemPrompt,
+      messages,
+    });
+
+    for await (const event of stream) {
+      if (
+        event.type === 'content_block_delta' &&
+        event.delta.type === 'text_delta'
+      ) {
+        yield event.delta.text;
+      }
+    }
+  }
+
+  async generateIncidentReport(
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+    context: SupportContext,
+  ): Promise<IncidentReport | null> {
+    if (!this.client) {
+      return null;
+    }
+
+    try {
+      const response = await this.client.messages.create({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1024,
+        system: buildReportPrompt(context),
+        messages: [
+          ...messages,
+          {
+            role: 'user' as const,
+            content: 'Génère le rapport d\'incident en JSON.',
+          },
+        ],
+      });
+
+      const text =
+        response.content[0].type === 'text' ? response.content[0].text : '';
+
+      // Extract JSON from response (handle potential markdown code blocks)
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        this.logger.warn('Failed to extract JSON from AI report response');
+        return null;
+      }
+
+      return JSON.parse(jsonMatch[0]) as IncidentReport;
+    } catch (error) {
+      this.logger.error('Failed to generate incident report', error);
+      return null;
+    }
+  }
+}
