@@ -11,26 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
-import {
-  IonContent,
-  IonIcon,
-  IonSpinner,
-  IonRefresher,
-  IonRefresherContent,
-  ViewWillEnter,
-} from '@ionic/angular/standalone';
-import { addIcons } from 'ionicons';
-import {
-  searchOutline,
-  refreshOutline,
-  homeOutline,
-  locateOutline,
-  bagHandleOutline,
-  chevronForwardOutline,
-  closeCircleOutline,
-  chevronDownOutline,
-  checkmarkOutline,
-} from 'ionicons/icons';
+import { ViewWillEnter } from '@ionic/angular';
 import { IconComponent, IllustrationComponent } from '@livrasante/ui';
 import { AuthService } from '../../../core/services/auth.service';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
@@ -53,6 +34,9 @@ import {
   LsStatusBadgeComponent,
   LsEmptyStateComponent,
   LsLogoComponent,
+  LsPageComponent,
+  LsSpinnerComponent,
+  LsRefresherComponent,
   PharmacyCardComponent,
 } from '../../../shared/components';
 
@@ -71,11 +55,6 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
   standalone: true,
   imports: [
     FormsModule,
-    IonContent,
-    IonIcon,
-    IonSpinner,
-    IonRefresher,
-    IonRefresherContent,
     IconComponent,
     IllustrationComponent,
     RouterLink,
@@ -83,13 +62,14 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
     LsStatusBadgeComponent,
     LsEmptyStateComponent,
     LsLogoComponent,
+    LsPageComponent,
+    LsSpinnerComponent,
+    LsRefresherComponent,
     PharmacyCardComponent,
   ],
   template: `
-    <ion-content [fullscreen]="true">
-      <ion-refresher slot="fixed" (ionRefresh)="onRefresh($event)">
-        <ion-refresher-content></ion-refresher-content>
-      </ion-refresher>
+    <app-ls-page>
+      <app-ls-refresher (refresh)="onRefresh($event)" />
 
       <div
         class="home"
@@ -144,11 +124,12 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
           >
             <ui-icon name="map-pin" size="sm" />
             <span class="address__text">{{ currentAddressText() }}</span>
-            <ion-icon
-              name="chevron-down-outline"
+            <ui-icon
+              name="chevron-down"
+              size="sm"
               class="address__chevron"
               [class.address__chevron--open]="addressDropdownOpen()"
-            ></ion-icon>
+            />
           </button>
 
           <!-- Address dropdown -->
@@ -161,7 +142,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                 (click)="selectGps(); addressDropdownOpen.set(false)"
                 type="button"
               >
-                <ion-icon name="locate-outline"></ion-icon>
+                <ui-icon name="locate" size="sm" />
                 <div class="dropdown__item-content">
                   <span class="dropdown__item-label">Ma position</span>
                   @if (geoLoading()) {
@@ -174,7 +155,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                 </div>
                 @if (selectedSource() === 'gps') {
                   <div class="dropdown__check">
-                    <ion-icon name="checkmark-outline"></ion-icon>
+                    <ui-icon name="checkmark" size="sm" />
                   </div>
                 }
               </button>
@@ -187,7 +168,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                   (click)="selectAddress(addr); addressDropdownOpen.set(false)"
                   type="button"
                 >
-                  <ion-icon name="home-outline"></ion-icon>
+                  <ui-icon name="home-pin" size="sm" />
                   <div class="dropdown__item-content">
                     <span class="dropdown__item-label">{{ addr.label }}</span>
                     <span class="dropdown__item-sub">
@@ -196,7 +177,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                   </div>
                   @if (selectedSource() === addr.id) {
                     <div class="dropdown__check">
-                      <ion-icon name="checkmark-outline"></ion-icon>
+                      <ui-icon name="checkmark" size="sm" />
                     </div>
                   }
                 </button>
@@ -221,12 +202,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               </div>
               <span class="quick-access__label">Pharmacies</span>
             </button>
-            <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
+            <button class="quick-access__item" type="button" (click)="goToTeleconsultation()">
               <div class="quick-access__circle quick-access__circle--secondary">
                 <ui-icon name="teleconsult" size="md" />
               </div>
               <span class="quick-access__label">Téléconsulter</span>
-              <span class="quick-access__soon">Bientôt</span>
             </button>
             <button class="quick-access__item quick-access__item--disabled" type="button" disabled>
               <div class="quick-access__circle quick-access__circle--tertiary">
@@ -246,7 +226,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
 
           <!-- Search bar -->
           <div class="header__search">
-            <ion-icon name="search-outline" class="search__icon"></ion-icon>
+            <ui-icon name="search" size="sm" class="search__icon" />
             <input
               type="text"
               class="search__input"
@@ -257,7 +237,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
             />
             @if (searchTerm()) {
               <button class="search__clear" (click)="clearSearch()" type="button">
-                <ion-icon name="close-circle-outline"></ion-icon>
+                <ui-icon name="close-circle" size="sm" />
               </button>
             }
           </div>
@@ -266,7 +246,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         <!-- ═══ Location Info (below header, on white) ═══ -->
         <div class="home__location-info">
           @if (geoLoading()) {
-            <ion-spinner name="dots" class="location-info__spinner"></ion-spinner>
+            <app-ls-spinner size="sm" />
             <span>Recherche des pharmacies...</span>
           } @else if (position()) {
             <ui-icon name="map-pin" size="sm" />
@@ -277,7 +257,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
           } @else if (permissionDenied()) {
             <span>Activez la localisation pour voir les pharmacies</span>
             <button class="location-info__retry" (click)="requestLocation()" type="button">
-              <ion-icon name="refresh-outline"></ion-icon>
+              <ui-icon name="refresh" size="sm" />
             </button>
           }
         </div>
@@ -317,7 +297,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
                         <span>{{ formatOrderDate(order.createdAt) }}</span>
                       </div>
                     </div>
-                    <ion-icon name="chevron-forward-outline" class="order-card__arrow"></ion-icon>
+                    <span class="order-card__arrow"><ui-icon name="chevron-forward" size="sm" /></span>
                   </button>
                 }
               </div>
@@ -328,7 +308,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         <!-- ═══ Loading ═══ -->
         @if (isLoading()) {
           <div class="home__loading">
-            <ion-spinner name="crescent" color="primary"></ion-spinner>
+            <app-ls-spinner />
           </div>
         }
 
@@ -362,7 +342,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
               <span class="pharmacies__count">{{ pharmacyCount() }}</span>
               <button class="pharmacies__see-more" (click)="goToPharmacies()" type="button">
                 Voir plus
-                <ion-icon name="chevron-forward-outline"></ion-icon>
+                <ui-icon name="chevron-forward" size="sm" />
               </button>
             </div>
 
@@ -396,11 +376,11 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
           </div>
         }
       </div>
-    </ion-content>
+    </app-ls-page>
   `,
   styles: [
     `
-      ion-content {
+      :host ::ng-deep ion-content {
         --background: var(--ls-surface-secondary);
       }
 
@@ -636,8 +616,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         border-bottom: none;
       }
 
-      .dropdown__item ion-icon {
-        font-size: 20px;
+      .dropdown__item ui-icon {
         flex-shrink: 0;
       }
 
@@ -645,7 +624,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         background: var(--ls-primary-50);
       }
 
-      .dropdown__item--active > ion-icon {
+      .dropdown__item--active > ui-icon {
         color: var(--ls-primary-500);
       }
 
@@ -726,9 +705,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         color: var(--ls-primary-500);
       }
 
-      .location-info__spinner {
-        width: 14px;
-        height: 14px;
+      .home__location-info app-ls-spinner {
         --color: var(--ls-primary-500);
       }
 
@@ -874,7 +851,8 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
       }
 
       .order-card__arrow {
-        font-size: 18px;
+        display: flex;
+        align-items: center;
         color: var(--ls-gray-300);
         flex-shrink: 0;
       }
@@ -933,7 +911,7 @@ const ACTIVE_STATUSES = new Set<OrderStatus>([
         -webkit-tap-highlight-color: transparent;
       }
 
-      .pharmacies__see-more ion-icon {
+      .pharmacies__see-more ui-icon {
         font-size: 14px;
       }
 
@@ -1178,20 +1156,6 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     return addr ? addr.label : '';
   });
 
-  constructor() {
-    addIcons({
-      searchOutline,
-      refreshOutline,
-      homeOutline,
-      locateOutline,
-      bagHandleOutline,
-      chevronForwardOutline,
-      closeCircleOutline,
-      chevronDownOutline,
-      checkmarkOutline,
-    });
-  }
-
   ngOnInit(): void {
     this.clientService.getProfile().subscribe();
     this.clientService.getAddresses().subscribe();
@@ -1287,7 +1251,8 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
     this.searchSubject.next('');
   }
 
-  onRefresh(event: CustomEvent): void {
+  onRefresh(event: unknown): void {
+    const ev = event as CustomEvent;
     this.loadActiveOrders();
     const pos = this.position();
     if (pos) {
@@ -1297,11 +1262,11 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
           search: this.searchTerm() || undefined,
         })
         .subscribe({
-          next: () => (event.target as HTMLIonRefresherElement).complete(),
-          error: () => (event.target as HTMLIonRefresherElement).complete(),
+          next: () => (ev.target as HTMLIonRefresherElement).complete(),
+          error: () => (ev.target as HTMLIonRefresherElement).complete(),
         });
     } else {
-      (event.target as HTMLIonRefresherElement).complete();
+      (ev.target as HTMLIonRefresherElement).complete();
     }
   }
 
@@ -1311,6 +1276,10 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 
   goToPharmacies(): void {
     this.router.navigate(['/client/pharmacies']);
+  }
+
+  goToTeleconsultation(): void {
+    this.router.navigate(['/client/teleconsultation']);
   }
 
   goToOrders(): void {

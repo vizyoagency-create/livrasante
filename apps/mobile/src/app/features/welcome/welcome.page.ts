@@ -1,29 +1,23 @@
 import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { IonContent, IonIcon } from '@ionic/angular/standalone';
 import { ViewWillEnter } from '@ionic/angular';
-import { IllustrationComponent } from '@livrasante/ui';
-import { LsLogoComponent, LsButtonComponent } from '../../shared/components';
-import { addIcons } from 'ionicons';
-import {
-  arrowForwardOutline,
-  chevronForwardOutline,
-} from 'ionicons/icons';
+import { IconComponent, IllustrationComponent } from '@livrasante/ui';
+import { LsLogoComponent, LsButtonComponent, LsPageComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-welcome',
   standalone: true,
   imports: [
     CommonModule,
-    IonContent,
-    IonIcon,
+    IconComponent,
     IllustrationComponent,
     LsLogoComponent,
     LsButtonComponent,
+    LsPageComponent,
   ],
   template: `
-    <ion-content [fullscreen]="true" [scrollY]="false">
+    <app-ls-page [scrollY]="false">
       <div
         class="welcome"
         [class.phase-logo]="phase() >= 1"
@@ -78,25 +72,22 @@ import {
                 [class.slide-btn__thumb--completed]="slideCompleted()"
                 [style.transform]="'translateX(' + slideX() + 'px)'"
               >
-                <ion-icon name="arrow-forward-outline"></ion-icon>
+                <ui-icon name="arrow-forward" size="md" />
               </div>
               <!-- Hint arrows -->
               <div
                 class="slide-btn__hints"
                 [class.hidden]="isDragging() || slideCompleted()"
               >
-                <ion-icon
-                  name="chevron-forward-outline"
-                  class="hint-arrow hint-arrow--1"
-                ></ion-icon>
-                <ion-icon
-                  name="chevron-forward-outline"
-                  class="hint-arrow hint-arrow--2"
-                ></ion-icon>
-                <ion-icon
-                  name="chevron-forward-outline"
-                  class="hint-arrow hint-arrow--3"
-                ></ion-icon>
+                <span class="hint-arrow hint-arrow--1">
+                  <ui-icon name="chevron-forward" size="sm" />
+                </span>
+                <span class="hint-arrow hint-arrow--2">
+                  <ui-icon name="chevron-forward" size="sm" />
+                </span>
+                <span class="hint-arrow hint-arrow--3">
+                  <ui-icon name="chevron-forward" size="sm" />
+                </span>
               </div>
             </div>
           </div>
@@ -117,11 +108,11 @@ import {
           </app-ls-button>
         </div>
       </div>
-    </ion-content>
+    </app-ls-page>
   `,
   styles: [
     `
-      ion-content {
+      :host ::ng-deep ion-content {
         --background: transparent;
       }
 
@@ -358,8 +349,8 @@ import {
       }
 
       .hint-arrow {
+        display: inline-flex;
         color: rgba(255, 255, 255, 0.4);
-        font-size: 18px;
         animation: hint-pulse 2s ease-in-out infinite;
       }
 
@@ -451,10 +442,6 @@ export class WelcomePage implements OnDestroy, ViewWillEnter {
   private timers: ReturnType<typeof setTimeout>[] = [];
   private startX = 0;
   private trackWidth = 0;
-
-  constructor() {
-    addIcons({ arrowForwardOutline, chevronForwardOutline });
-  }
 
   ionViewWillEnter(): void {
     // Reset slide button state

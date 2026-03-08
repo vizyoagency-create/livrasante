@@ -7,11 +7,10 @@ import {
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent } from '@ionic/angular/standalone';
 import { ViewWillEnter } from '@ionic/angular';
 import { ToastController } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
-import { LsButtonComponent } from '../../../shared/components';
+import { LsButtonComponent, LsPageComponent } from '../../../shared/components';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   normalizePhone,
@@ -24,12 +23,12 @@ import {
   imports: [
     CommonModule,
     FormsModule,
-    IonContent,
     IllustrationComponent,
     LsButtonComponent,
+    LsPageComponent,
   ],
   template: `
-    <ion-content [fullscreen]="true" [scrollY]="false">
+    <app-ls-page [scrollY]="false">
       <div
         class="login"
         [class.phase-illustration]="phase() >= 1"
@@ -119,11 +118,11 @@ import {
           </button>
         </div>
       </div>
-    </ion-content>
+    </app-ls-page>
   `,
   styles: [
     `
-      ion-content {
+      :host ::ng-deep ion-content {
         --background: transparent;
       }
 

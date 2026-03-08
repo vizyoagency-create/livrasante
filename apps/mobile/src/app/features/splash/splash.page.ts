@@ -1,9 +1,8 @@
 import { Component, inject, OnInit, signal, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { IonContent } from '@ionic/angular/standalone';
 import { IllustrationComponent } from '@livrasante/ui';
-import { LsLogoComponent } from '../../shared/components';
+import { LsLogoComponent, LsPageComponent } from '../../shared/components';
 import { AuthService } from '../../core/services/auth.service';
 import { StorageService } from '../../core/services/storage.service';
 import { firstValueFrom } from 'rxjs';
@@ -11,9 +10,9 @@ import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-splash',
   standalone: true,
-  imports: [CommonModule, IonContent, IllustrationComponent, LsLogoComponent],
+  imports: [CommonModule, IllustrationComponent, LsLogoComponent, LsPageComponent],
   template: `
-    <ion-content [fullscreen]="true" [scrollY]="false">
+    <app-ls-page [scrollY]="false">
       <div class="splash" [class.phase-logo]="phase() >= 1"
            [class.phase-tagline]="phase() >= 2"
            [class.phase-illustration]="phase() >= 3"
@@ -46,10 +45,14 @@ import { firstValueFrom } from 'rxjs';
           <ui-illustration name="splash" size="xl" />
         </div>
       </div>
-    </ion-content>
+    </app-ls-page>
   `,
   styles: [`
-    ion-content {
+    app-ls-page {
+      --background: transparent;
+    }
+
+    :host ::ng-deep ion-content {
       --background: transparent;
     }
 

@@ -60,6 +60,7 @@ Les phases 1-5 (setup → admin) sont **terminées**. Le projet est en phase d'a
 - **Commit après chaque sous-tâche** : lint + build OK avant commit
 - **Demander confirmation** avant de passer à la sous-tâche suivante
 - Référence des phases initiales dans `docs/phase{1-6}-*.md` (lecture seule, ne plus modifier)
+- **Preview** : Ne JAMAIS lancer `preview_start` automatiquement. Uniquement sur demande explicite de l'utilisateur.
 
 ## IMPORTANT : Lire le Design System
 
@@ -75,7 +76,8 @@ Toute modification ou création de composant frontend (mobile ou dashboard) DOIT
 - Utiliser les tokens CSS `--ls-*` (PAS de valeurs hardcodées pour couleurs, espacements, shadows, etc.)
 - Utiliser les icônes métier `<ui-icon>` et illustrations `<ui-illustration>` de `@livrasante/ui`
 - Utiliser les animations et classes utilitaires de `_animations.scss`
-- Ne JAMAIS utiliser `ion-button` / `ion-input` directement — préférer les wrappers `app-ls-*`
+- **INTERDIT : éléments `ion-*` dans les templates de pages** — Ne JAMAIS utiliser `ion-icon`, `ion-spinner`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-back-button`, `ion-button`, `ion-input`, `ion-refresher` directement dans un template de page. Utiliser nos composants : `<ui-icon>`, `<app-ls-spinner>`, `<app-ls-page>`, `<app-ls-refresher>`, `<app-ls-button>`, `<app-ls-input>`, etc.
+- **Exception `ion-content`** : encapsulé dans `LsPageComponent` (`<app-ls-page>`) — ne jamais l'utiliser directement dans une page
 - Ne JAMAIS hardcoder des couleurs (`#1B7A4A`) — utiliser `var(--ls-primary-500)` ou le token correspondant
 - **Dark Mode** : automatique via `prefers-color-scheme: dark`, tokens `--ls-*` surchargés dans `_tokens.scss`
 - Ne PAS utiliser `dark.system.css` d'Ionic — surcharges custom dans `variables.scss`

@@ -2,10 +2,9 @@ import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent } from '@ionic/angular/standalone';
 import { ViewWillEnter } from '@ionic/angular';
 import { IllustrationComponent } from '@livrasante/ui';
-import { LsButtonComponent } from '../../../shared/components';
+import { LsButtonComponent, LsPageComponent } from '../../../shared/components';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
@@ -14,12 +13,12 @@ import { AuthService } from '../../../core/services/auth.service';
   imports: [
     CommonModule,
     FormsModule,
-    IonContent,
     IllustrationComponent,
     LsButtonComponent,
+    LsPageComponent,
   ],
   template: `
-    <ion-content [fullscreen]="true" [scrollY]="true">
+    <app-ls-page>
       <div
         class="onboarding"
         [class.phase-header]="phase() >= 1"
@@ -106,11 +105,11 @@ import { AuthService } from '../../../core/services/auth.service';
           </button>
         </div>
       </div>
-    </ion-content>
+    </app-ls-page>
   `,
   styles: [
     `
-      ion-content {
+      :host ::ng-deep ion-content {
         --background: transparent;
       }
 
