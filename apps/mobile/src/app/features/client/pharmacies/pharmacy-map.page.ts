@@ -1260,56 +1260,44 @@ export class PharmacyMapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private createPharmacyIcon(isSelected: boolean): L.DivIcon {
-    const size = isSelected ? 50 : 36;
-    const svgSize = isSelected ? 24 : 18;
-    const shadow = isSelected
-      ? '0 4px 16px rgba(217,119,6,0.6)'
-      : '0 2px 8px rgba(0,0,0,0.15)';
-
-    const pulseStyle = isSelected
-      ? 'animation: marker-pulse 2s ease-in-out infinite;'
-      : '';
+    const size = isSelected ? 56 : 42;
+    const filter = isSelected
+      ? 'drop-shadow(0 3px 10px rgba(217,119,6,0.5))'
+      : 'drop-shadow(0 2px 6px rgba(0,0,0,0.25))';
 
     const keyframes = isSelected
       ? `<style>
           @keyframes marker-pulse {
-            0%, 100% { box-shadow: ${shadow}, 0 0 0 0 rgba(217,119,6,0.35); }
-            50% { box-shadow: ${shadow}, 0 0 0 14px rgba(217,119,6,0); }
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
           }
         </style>`
       : '';
-
-    // Pharmacy double-cross logo colors
-    const outlineColor = isSelected ? 'rgba(255,255,255,0.5)' : '#334155';
-    const fillColor = isSelected ? '#ffffff' : '#8bc34a';
-    const arcColor = isSelected ? 'rgba(255,255,255,0.5)' : '#334155';
-    const sw = isSelected ? '2' : '1.8';
 
     return L.divIcon({
       html: `
         ${keyframes}
         <div style="
           width:${size}px; height:${size}px;
-          background:${isSelected ? '#d97706' : '#ffffff'};
-          border:2.5px solid #d97706;
-          border-radius:50% 50% 50% 0;
-          transform:rotate(-45deg);
-          box-shadow:${shadow};
-          display:flex; align-items:center; justify-content:center;
+          filter:${filter};
           transition: all 0.2s ease;
-          ${pulseStyle}
+          ${isSelected ? 'animation: marker-pulse 2s ease-in-out infinite;' : ''}
         ">
-          <svg style="transform:rotate(45deg);" width="${svgSize}" height="${svgSize}" viewBox="0 0 24 24" fill="none">
-            <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z" stroke="${outlineColor}" stroke-width="${sw}" stroke-linejoin="round" fill="none"/>
-            <path d="M10 8c0.5-2 1.5-4 5-6" stroke="${arcColor}" stroke-width="${sw}" stroke-linecap="round"/>
-            <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z" fill="${fillColor}"/>
+          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+            <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z"
+                  stroke="#334155" stroke-width="1" stroke-linejoin="round" fill="none"/>
+            <path d="M10 8 Q12.5 4 15 2"
+                  stroke="#334155" stroke-width="1" stroke-linecap="round" fill="none"/>
+            <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z"
+                  fill="#8bc34a" stroke="#8bc34a" stroke-width="1.5"
+                  stroke-linejoin="round" paint-order="stroke"/>
           </svg>
         </div>
       `,
       className: '',
       iconSize: [size, size],
-      iconAnchor: [size / 2, size],
-      popupAnchor: [0, -size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2],
     });
   }
 

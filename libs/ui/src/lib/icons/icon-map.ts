@@ -7,9 +7,9 @@
 export const ICON_MAP: Record<string, string> = {
   // ─── Pharmacie ──────────────────────────────────────────────────
   pharmacy: `<svg viewBox="0 0 24 24" fill="none">
-    <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M10 8c0.5-2 1.5-4 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z" fill="currentColor"/>
+    <path d="M11 2h4v4h4v4h-4v4h-4v-4H7V6h4z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M10 8 Q12.5 4 15 2" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+    <path d="M6 8h4v4h4v4h-4v4H6v-4H2v-4h4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" paint-order="stroke"/>
   </svg>`,
 
   prescription: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
