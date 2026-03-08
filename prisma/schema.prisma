@@ -34,6 +34,27 @@ enum VehicleType {
   CAR
 }
 
+enum SupportThreadStatus {
+  OPEN
+  RESOLVED
+  ESCALATED
+}
+
+enum SupportCategory {
+  ORDER
+  DELIVERY
+  PAYMENT
+  ACCOUNT
+  OTHER
+}
+
+enum SupportSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
 // ─── Auth & Users ───────────────────────────────────
 
 model User {
@@ -49,10 +70,11 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  client        Client?
-  pharmacy      Pharmacy?
-  driver        Driver?
-  messages      Message[]
+  client          Client?
+  pharmacy        Pharmacy?
+  driver          Driver?
+  messages        Message[]
+  supportThreads  SupportThread[]
 }
 
 // ─── Client ─────────────────────────────────────────
@@ -186,6 +208,7 @@ model Order {
   messages        Message[]
   payment         Payment?
   review          Review?
+  supportThreads  SupportThread[]
 
   @@index([clientId, status])
   @@index([pharmacyId, status])
@@ -293,4 +316,39 @@ model AuditLog {
 
   @@index([adminId])
   @@index([createdAt])
+}
+
+// ─── Support ──────────────────────────────────────────
+
+model SupportThread {
+  id         String              @id @default(cuid())
+  userId     String
+  orderId    String?
+  category   SupportCategory
+  status     SupportThreadStatus @default(OPEN)
+  severity   SupportSeverity?
+  summary    String?
+  report     Json?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  resolvedAt DateTime?
+
+  user     User              @relation(fields: [userId], references: [id])
+  order    Order?            @relation(fields: [orderId], references: [id])
+  messages SupportMessage[]
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  threadId  String
+  role      String   // "user" | "assistant" | "system"
+  content   String
+  createdAt DateTime @default(now())
+
+  thread SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
 }
