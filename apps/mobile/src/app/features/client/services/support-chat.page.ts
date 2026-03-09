@@ -64,18 +64,6 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
               <app-ls-spinner size="md" />
             </div>
           } @else {
-            <!-- Welcome message (lazy mode, before first message) -->
-            @if (pendingCategory() && messages().length === 0 && !isAiTyping()) {
-              <div class="message message--assistant" style="animation: msg-appear 0.3s ease-out">
-                <div class="message__avatar message__avatar--ai">
-                  <ui-icon name="robot" size="sm" />
-                </div>
-                <div class="message__bubble">
-                  <p class="message__text">Bonjour ! Je suis l'assistant LivraSanté. Décris-moi ton problème et je ferai de mon mieux pour t'aider.</p>
-                </div>
-              </div>
-            }
-
             @for (msg of messages(); track msg.id) {
               <div
                 class="message"
@@ -1205,6 +1193,14 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.pendingCategory.set(category);
       this.category.set(category);
       this.isLoading.set(false);
+      // Add welcome message as a real message so it persists through the conversation
+      this.messages.set([{
+        id: 'welcome',
+        threadId: '',
+        role: 'assistant' as const,
+        content: 'Bonjour ! Je suis l\'assistant LivraSanté. Décris-moi ton problème et je ferai de mon mieux pour t\'aider.',
+        createdAt: new Date().toISOString(),
+      }]);
     }
   }
 
@@ -1488,12 +1484,30 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       recorder.stop();
     });
 
-    // Stop speech recognition and collect transcript
-    if (this.speechRecognition) {
-      this.speechRecognition.stop();
+    // Stop speech recognition and wait for final results via onend
+    const transcription = await new Promise<string | undefined>((resolve) => {
+      if (!this.speechRecognition) {
+        resolve(this.speechTranscript.trim() || undefined);
+        return;
+      }
+      const sr = this.speechRecognition;
       this.speechRecognition = null;
-    }
-    const transcription = this.speechTranscript.trim() || undefined;
+      let resolved = false;
+      sr.onend = () => {
+        if (!resolved) {
+          resolved = true;
+          resolve(this.speechTranscript.trim() || undefined);
+        }
+      };
+      // Safety timeout (2s max) in case onend never fires
+      setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          resolve(this.speechTranscript.trim() || undefined);
+        }
+      }, 2000);
+      sr.stop();
+    });
 
     this.cleanupRecording();
     this.isRecording.set(false);
@@ -1778,7 +1792,18 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.supportService.getThread(this.threadId()).subscribe({
       next: (thread) => {
         this.category.set(thread.category);
-        this.messages.set(thread.messages);
+        // Prepend welcome message if the thread starts with a user message
+        const msgs = [...thread.messages];
+        if (msgs.length > 0 && msgs[0].role !== 'assistant') {
+          msgs.unshift({
+            id: 'welcome',
+            threadId: thread.id,
+            role: 'assistant' as const,
+            content: 'Bonjour ! Je suis l\'assistant LivraSanté. Décris-moi ton problème et je ferai de mon mieux pour t\'aider.',
+            createdAt: msgs[0].createdAt,
+          });
+        }
+        this.messages.set(msgs);
         this.isLoading.set(false);
         this.shouldScrollToBottom = true;
 
