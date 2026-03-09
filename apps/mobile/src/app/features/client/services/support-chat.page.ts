@@ -110,6 +110,12 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
                           <span class="audio-player__duration">{{ formatDuration(msg.duration ?? 0) }}</span>
                         </div>
                       </div>
+                      @if (msg.transcription) {
+                        <div class="transcription">
+                          <span class="transcription__label">Transcription :</span>
+                          <span class="transcription__text">{{ msg.transcription }}</span>
+                        </div>
+                      }
                     } @else {
                       <p class="message__text" [innerHTML]="msg.content | markdown"></p>
                     }
@@ -902,6 +908,30 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
         font-variant-numeric: tabular-nums;
       }
 
+      .transcription {
+        margin-top: var(--ls-space-1);
+        padding-top: var(--ls-space-1);
+        border-top: 1px solid rgba(124, 58, 237, 0.2);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .transcription__label {
+        font-weight: 600;
+        opacity: 0.7;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .transcription__text {
+        font-style: italic;
+        opacity: 0.9;
+      }
+
+      .message--user .transcription {
+        border-top-color: rgba(255, 255, 255, 0.2);
+      }
+
       .input__send--mic {
         background: linear-gradient(135deg, var(--ls-gray-400), var(--ls-gray-500));
       }
@@ -1108,6 +1138,10 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
 
         .audio-player__progress {
           background: #a78bfa;
+        }
+
+        .transcription {
+          border-top-color: rgba(167, 139, 250, 0.2);
         }
       }
     `,
@@ -1469,24 +1503,24 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
           ),
         );
         this.threadId.set(response.threadId);
+
+        // Update the optimistic voice message with the real threadId
+        this.messages.update((msgs) =>
+          msgs.map((m) =>
+            m.id.startsWith('temp-voice-') && m.threadId === ''
+              ? { ...m, threadId: response.threadId }
+              : m,
+          ),
+        );
+
         this.pendingCategory.set(null);
         this.isCreatingThread.set(false);
         this.location.replaceState(`/client/services/chat/${response.threadId}`);
         this.chatBubbleService.activate(response.threadId);
         this.setupWebSocket(response.threadId);
 
-        // Add system message to UI (backend already stored it)
-        this.messages.update((msgs) => [
-          ...msgs,
-          {
-            id: 'system-voice-' + Date.now(),
-            threadId: response.threadId,
-            role: 'assistant' as const,
-            content: 'Message vocal reçu. Un conseiller écoutera votre message.',
-            createdAt: new Date().toISOString(),
-          },
-        ]);
-        this.shouldScrollToBottom = true;
+        // Trigger initial AI response — backend handles transcription or system message
+        this.triggerInitialAiResponse();
       } else {
         // Existing thread: send voice message normally
         this.isAiTyping.set(true);
@@ -1501,7 +1535,18 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
           },
         );
 
-        const fullResponse = this.aiStreamingText();
+        // Update optimistic voice message with transcription if available
+        if (result.transcription) {
+          this.messages.update((msgs) =>
+            msgs.map((m) =>
+              m.id.startsWith('temp-voice-') && !m.transcription
+                ? { ...m, transcription: result.transcription }
+                : m,
+            ),
+          );
+        }
+
+        const fullResponse = this.aiStreamingText().replace(/\s*\[ESCALADE\]\s*/g, '').trim();
         if (fullResponse) {
           this.messages.update((msgs) => [
             ...msgs,
@@ -1515,8 +1560,14 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
           ]);
         }
 
-        if (result.adminActive) {
+        if (result.escalationNeeded) {
+          this.isEscalated.set(true);
+          this.showResolution.set(true);
+          this.chatBubbleService.deactivate();
+        } else if (result.adminActive) {
           this.adminActive.set(true);
+        } else if (result.autoClosed || result.threadClosed) {
+          this.threadClosed.set(true);
         }
       }
     } catch {
@@ -1740,6 +1791,17 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
           this.shouldScrollToBottom = true;
         },
       );
+
+      // Update optimistic voice message with transcription if available
+      if (result.transcription) {
+        this.messages.update((msgs) =>
+          msgs.map((m) =>
+            m.id.startsWith('temp-voice-') && !m.transcription
+              ? { ...m, transcription: result.transcription }
+              : m,
+          ),
+        );
+      }
 
       const fullResponse = this.aiStreamingText().replace(/\s*\[ESCALADE\]\s*/g, '').trim();
       if (fullResponse) {

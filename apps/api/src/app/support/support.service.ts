@@ -9,6 +9,7 @@ import {
 import { Prisma, SupportCategory, SupportThreadStatus } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import { SupportAiService, IncidentReport } from './support-ai.service';
+import { SpeechService } from './speech.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ChatGateway } from '../chat/chat.gateway';
 import { SupportContext, buildSystemPrompt } from './prompts/system-prompt';
@@ -21,6 +22,7 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly aiService: SupportAiService,
+    private readonly speechService: SpeechService,
     private readonly notifications: NotificationsService,
     @Inject(forwardRef(() => ChatGateway))
     private readonly chatGateway: ChatGateway,
@@ -49,13 +51,8 @@ export class SupportService {
       },
     });
 
-    // 2b. If voice message, add system notification
-    if (dto.audioUrl) {
-      await this.addSystemMessage(
-        thread.id,
-        'Message vocal reçu. Un conseiller écoutera votre message.',
-      );
-    }
+    // Note: voice message handling (transcription or system message) is done
+    // in getInitialAiResponse(), not here, to avoid duplicate messages.
 
     this.logger.log(
       `Support thread ${thread.id} created by user ${userId} (${dto.category})`,
@@ -205,7 +202,9 @@ export class SupportService {
       .filter((m) => m.role !== 'system')
       .map((m) => ({
         role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.content,
+        content: m.transcription
+          ? `[Transcription du message vocal] ${m.transcription}`
+          : m.content,
       }));
 
     return { systemPrompt, messages, context: ctx };
@@ -252,7 +251,9 @@ export class SupportService {
       .filter((m) => m.role !== 'system')
       .map((m) => ({
         role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.content,
+        content: m.transcription
+          ? `[Transcription du message vocal] ${m.transcription}`
+          : m.content,
       }));
 
     const report = await this.aiService.generateIncidentReport(aiMessages, ctx);
@@ -465,9 +466,10 @@ export class SupportService {
   // ─── Support settings ──────────────────────────────
 
   async getSupportSettings() {
-    const [phoneSetting, aiEnabledSetting] = await Promise.all([
+    const [phoneSetting, aiEnabledSetting, voiceAiSetting] = await Promise.all([
       this.prisma.setting.findUnique({ where: { key: 'supportPhoneNumber' } }),
       this.prisma.setting.findUnique({ where: { key: 'supportAiEnabled' } }),
+      this.prisma.setting.findUnique({ where: { key: 'supportVoiceAiEnabled' } }),
     ]);
 
     return {
@@ -476,6 +478,9 @@ export class SupportService {
       aiEnabled: aiEnabledSetting
         ? (aiEnabledSetting.value as boolean)
         : true,
+      voiceAiEnabled: voiceAiSetting
+        ? (voiceAiSetting.value as boolean)
+        : false,
     };
   }
 
@@ -486,11 +491,41 @@ export class SupportService {
     return setting ? (setting.value as boolean) : true;
   }
 
+  async isVoiceAiEnabled(): Promise<boolean> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key: 'supportVoiceAiEnabled' },
+    });
+    return setting ? (setting.value as boolean) : false;
+  }
+
   async getMaxAiMessages(): Promise<number> {
     const setting = await this.prisma.setting.findUnique({
       where: { key: 'supportMaxAiMessages' },
     });
     return setting ? (setting.value as number) : 10;
+  }
+
+  // ─── Voice transcription ──────────────────────────
+
+  async transcribeAudio(audioUrl: string): Promise<string | null> {
+    return this.speechService.transcribe(audioUrl);
+  }
+
+  async updateMessageTranscription(
+    messageId: string,
+    transcription: string,
+  ): Promise<void> {
+    await this.prisma.supportMessage.update({
+      where: { id: messageId },
+      data: { transcription },
+    });
+  }
+
+  async getInitialMessage(threadId: string) {
+    return this.prisma.supportMessage.findFirst({
+      where: { threadId, role: 'user' },
+      orderBy: { createdAt: 'asc' },
+    });
   }
 
   async getAiMessageCount(threadId: string): Promise<number> {
@@ -535,7 +570,9 @@ export class SupportService {
         role: (m.role === 'user' ? 'user' : 'assistant') as
           | 'user'
           | 'assistant',
-        content: m.content,
+        content: m.transcription
+          ? `[Transcription du message vocal] ${m.transcription}`
+          : m.content,
       }));
 
     const report = await this.aiService.generateIncidentReport(
@@ -653,7 +690,9 @@ export class SupportService {
       .filter((m) => m.role !== 'system')
       .map((m) => ({
         role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.content,
+        content: m.transcription
+          ? `[Transcription du message vocal] ${m.transcription}`
+          : m.content,
       }));
 
     return this.aiService.generateSuggestions(messages, ctx);

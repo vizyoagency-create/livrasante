@@ -187,6 +187,8 @@ export class SupportService {
               result.adminActive = true;
             } else if (data.type === 'escalation_needed') {
               result.escalationNeeded = true;
+            } else if (data.type === 'transcription') {
+              result.transcription = data.text;
             }
           } catch {
             // Ignore parse errors for incomplete chunks

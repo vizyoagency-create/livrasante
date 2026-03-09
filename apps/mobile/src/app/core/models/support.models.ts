@@ -29,6 +29,7 @@ export interface SupportMessage {
   content: string;
   audioUrl?: string;
   duration?: number;
+  transcription?: string;
   createdAt: string;
 }
 
@@ -39,6 +40,7 @@ export interface SupportThreadDetail extends SupportThread {
 export interface SupportSettings {
   supportPhoneNumber: string;
   aiEnabled: boolean;
+  voiceAiEnabled: boolean;
 }
 
 export interface StreamResult {
@@ -46,6 +48,7 @@ export interface StreamResult {
   threadClosed?: boolean;
   adminActive?: boolean;
   escalationNeeded?: boolean;
+  transcription?: string;
   report?: unknown;
 }
 

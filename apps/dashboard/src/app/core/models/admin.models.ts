@@ -164,6 +164,7 @@ export interface AdminSettings {
   supportAiEnabled: boolean;
   supportMaxAiMessages: number;
   supportAiSuggestionsEnabled: boolean;
+  supportVoiceAiEnabled: boolean;
 }
 
 // ─── Audit Log ────────────────────────────────────────
@@ -212,6 +213,7 @@ export interface SupportMessage {
   content: string;
   audioUrl?: string;
   duration?: number;
+  transcription?: string;
   createdAt: string;
 }
 

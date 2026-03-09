@@ -185,6 +185,18 @@ import { AdminSettings } from '../../../core/models/admin.models';
                   <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-primary-600 after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full"></div>
                 </label>
               </div>
+
+              <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <label for="set-voice-ai" class="text-sm font-medium text-gray-700">IA vocale (transcription)</label>
+                  <p class="text-xs text-gray-400">Transcrire les messages vocaux et les traiter par l'IA (nécessite OpenAI API Key)</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="set-voice-ai" type="checkbox" class="sr-only peer"
+                    [(ngModel)]="form.supportVoiceAiEnabled" />
+                  <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-primary-600 after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full"></div>
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -224,6 +236,7 @@ export class AdminSettingsPage implements OnInit {
     supportAiEnabled: true,
     supportMaxAiMessages: 10,
     supportAiSuggestionsEnabled: false,
+    supportVoiceAiEnabled: false,
   };
 
   ngOnInit(): void { this.loadSettings(); }

@@ -78,7 +78,7 @@ export class SupportController {
       }
 
       // 2. Store user message
-      await this.supportService.addUserMessage(
+      const userMessage = await this.supportService.addUserMessage(
         threadId,
         userId,
         dto.content,
@@ -86,17 +86,43 @@ export class SupportController {
         dto.duration,
       );
 
-      // 2a. Voice message — no AI response, notify for human handling
+      // 2a. Voice message handling
       if (dto.audioUrl) {
-        const systemMsg = await this.supportService.addSystemMessage(
-          threadId,
-          'Message vocal reçu. Un conseiller écoutera votre message.',
-        );
-        res.write(
-          `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
-        );
-        res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
-        return;
+        const voiceAiEnabled = await this.supportService.isVoiceAiEnabled();
+
+        if (voiceAiEnabled) {
+          // Transcribe audio → treat as text message for AI
+          const transcription = await this.supportService.transcribeAudio(dto.audioUrl);
+          if (transcription) {
+            await this.supportService.updateMessageTranscription(userMessage.id, transcription);
+            res.write(
+              `data: ${JSON.stringify({ type: 'transcription', text: transcription })}\n\n`,
+            );
+            // Continue with normal AI flow below (don't return)
+          } else {
+            // Transcription failed — fallback
+            const systemMsg = await this.supportService.addSystemMessage(
+              threadId,
+              'Message vocal reçu. La transcription a échoué, un conseiller écoutera votre message.',
+            );
+            res.write(
+              `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+            );
+            res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+            return;
+          }
+        } else {
+          // Voice AI disabled — encouragement message
+          const systemMsg = await this.supportService.addSystemMessage(
+            threadId,
+            'Message vocal reçu. Pour que je puisse mieux vous aider, merci de privilégier les messages écrits afin de bien recueillir toutes les informations nécessaires.',
+          );
+          res.write(
+            `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+          );
+          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+          return;
+        }
       }
 
       // 2b. Check if admin has intervened — skip AI response
@@ -185,6 +211,45 @@ export class SupportController {
           `data: ${JSON.stringify({ type: 'error', message: "Le chatbot IA est temporairement désactivé. Veuillez contacter le support par téléphone." })}\n\n`,
         );
         return;
+      }
+
+      // 1b. Check if the initial message is a voice message
+      const initialMessage = await this.supportService.getInitialMessage(threadId);
+      if (initialMessage?.audioUrl) {
+        const voiceAiEnabled = await this.supportService.isVoiceAiEnabled();
+        if (voiceAiEnabled) {
+          // Transcribe audio
+          const transcription = await this.supportService.transcribeAudio(initialMessage.audioUrl);
+          if (transcription) {
+            await this.supportService.updateMessageTranscription(initialMessage.id, transcription);
+            res.write(
+              `data: ${JSON.stringify({ type: 'transcription', text: transcription })}\n\n`,
+            );
+            // Continue with normal AI flow below
+          } else {
+            // Transcription failed — fallback
+            const systemMsg = await this.supportService.addSystemMessage(
+              threadId,
+              'Message vocal reçu. La transcription a échoué, un conseiller écoutera votre message.',
+            );
+            res.write(
+              `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+            );
+            res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+            return;
+          }
+        } else {
+          // Voice AI disabled — encouragement message
+          const systemMsg = await this.supportService.addSystemMessage(
+            threadId,
+            'Message vocal reçu. Pour que je puisse mieux vous aider, merci de privilégier les messages écrits afin de bien recueillir toutes les informations nécessaires.',
+          );
+          res.write(
+            `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+          );
+          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+          return;
+        }
       }
 
       // 2. Check if admin has intervened — skip AI response
