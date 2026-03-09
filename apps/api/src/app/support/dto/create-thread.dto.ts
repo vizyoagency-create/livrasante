@@ -27,4 +27,9 @@ export class CreateThreadDto {
   @IsInt()
   @Min(1)
   duration?: number;
+
+  @ApiPropertyOptional({ description: 'Transcription du message vocal (Web Speech API)' })
+  @IsOptional()
+  @IsString()
+  transcription?: string;
 }

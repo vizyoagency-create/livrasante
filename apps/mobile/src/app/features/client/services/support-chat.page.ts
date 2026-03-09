@@ -1184,6 +1184,9 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private recordingStream: MediaStream | null = null;
   private recordingInterval: ReturnType<typeof setInterval> | null = null;
   private recordingChunks: Blob[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private speechRecognition: any = null;
+  private speechTranscript = '';
   private audioElement: HTMLAudioElement | null = null;
 
   ngOnInit(): void {
@@ -1433,6 +1436,28 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.isRecording.set(true);
       this.recordingDuration.set(0);
 
+      // Start speech recognition in parallel for transcription
+      this.speechTranscript = '';
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w = window as any;
+      const SpeechRecognitionCtor = w.SpeechRecognition || w.webkitSpeechRecognition;
+      if (SpeechRecognitionCtor) {
+        this.speechRecognition = new SpeechRecognitionCtor();
+        this.speechRecognition.lang = 'fr-FR';
+        this.speechRecognition.continuous = true;
+        this.speechRecognition.interimResults = false;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        this.speechRecognition.onresult = (event: any) => {
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+              this.speechTranscript += event.results[i][0].transcript + ' ';
+            }
+          }
+        };
+        this.speechRecognition.onerror = () => { /* ignore recognition errors */ };
+        this.speechRecognition.start();
+      }
+
       this.recordingInterval = setInterval(() => {
         this.recordingDuration.update((d) => d + 1);
       }, 1000);
@@ -1463,6 +1488,13 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       recorder.stop();
     });
 
+    // Stop speech recognition and collect transcript
+    if (this.speechRecognition) {
+      this.speechRecognition.stop();
+      this.speechRecognition = null;
+    }
+    const transcription = this.speechTranscript.trim() || undefined;
+
     this.cleanupRecording();
     this.isRecording.set(false);
     this.recordingDuration.set(0);
@@ -1483,6 +1515,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
           content: '[Message vocal]',
           audioUrl: URL.createObjectURL(audioBlob),
           duration,
+          transcription,
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -1500,6 +1533,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
             undefined,
             uploadResult.url,
             duration,
+            transcription,
           ),
         );
         this.threadId.set(response.threadId);
@@ -1533,18 +1567,8 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
             this.aiStreamingText.update((text) => text + chunk);
             this.shouldScrollToBottom = true;
           },
+          transcription,
         );
-
-        // Update optimistic voice message with transcription if available
-        if (result.transcription) {
-          this.messages.update((msgs) =>
-            msgs.map((m) =>
-              m.id.startsWith('temp-voice-') && !m.transcription
-                ? { ...m, transcription: result.transcription }
-                : m,
-            ),
-          );
-        }
 
         const fullResponse = this.aiStreamingText().replace(/\s*\[ESCALADE\]\s*/g, '').trim();
         if (fullResponse) {
@@ -1597,6 +1621,10 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     if (this.recordingStream) {
       this.recordingStream.getTracks().forEach((track) => track.stop());
       this.recordingStream = null;
+    }
+    if (this.speechRecognition) {
+      this.speechRecognition.stop();
+      this.speechRecognition = null;
     }
     this.mediaRecorder = null;
     this.recordingChunks = [];
@@ -1848,7 +1876,8 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         if (data.threadId !== threadId) return;
         // Skip own user messages (already added optimistically)
         // Skip AI messages (already handled locally via SSE streaming)
-        if (data.message.role === 'user' || data.message.role === 'assistant') return;
+        // Skip system messages (already handled locally via SSE streaming)
+        if (data.message.role === 'user' || data.message.role === 'assistant' || data.message.role === 'system') return;
         // Dedup by message id
         if (this.messages().some((m) => m.id === data.message.id)) return;
         this.messages.update((msgs) => [...msgs, data.message]);

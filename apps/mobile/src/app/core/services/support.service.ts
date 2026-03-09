@@ -34,12 +34,13 @@ export class SupportService {
     orderId?: string,
     audioUrl?: string,
     duration?: number,
+    transcription?: string,
   ): Observable<{ threadId: string; isVoice?: boolean }> {
     return this.api.post<{ threadId: string; isVoice?: boolean }>('/support/threads', {
       category,
       initialMessage,
       orderId,
-      ...(audioUrl ? { audioUrl, duration } : {}),
+      ...(audioUrl ? { audioUrl, duration, transcription } : {}),
     });
   }
 
@@ -110,6 +111,7 @@ export class SupportService {
     audioUrl: string,
     duration: number,
     onChunk: (text: string) => void,
+    transcription?: string,
   ): Promise<StreamResult> {
     const token = await this.storage.getAccessToken();
     const response = await fetch(
@@ -124,6 +126,7 @@ export class SupportService {
           content: '[Message vocal]',
           audioUrl,
           duration,
+          transcription,
         }),
       },
     );

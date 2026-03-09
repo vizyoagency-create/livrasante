@@ -77,40 +77,37 @@ export class SupportController {
         return;
       }
 
-      // 2. Store user message
-      const userMessage = await this.supportService.addUserMessage(
+      // 2. Store user message (with client-side transcription if provided)
+      await this.supportService.addUserMessage(
         threadId,
         userId,
         dto.content,
         dto.audioUrl,
         dto.duration,
+        dto.transcription,
       );
 
       // 2a. Voice message handling
       if (dto.audioUrl) {
         const voiceAiEnabled = await this.supportService.isVoiceAiEnabled();
 
-        if (voiceAiEnabled) {
-          // Transcribe audio → treat as text message for AI
-          const transcription = await this.supportService.transcribeAudio(dto.audioUrl);
-          if (transcription) {
-            await this.supportService.updateMessageTranscription(userMessage.id, transcription);
-            res.write(
-              `data: ${JSON.stringify({ type: 'transcription', text: transcription })}\n\n`,
-            );
-            // Continue with normal AI flow below (don't return)
-          } else {
-            // Transcription failed — fallback
-            const systemMsg = await this.supportService.addSystemMessage(
-              threadId,
-              'Message vocal reçu. La transcription a échoué, un conseiller écoutera votre message.',
-            );
-            res.write(
-              `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
-            );
-            res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
-            return;
-          }
+        if (voiceAiEnabled && dto.transcription) {
+          // Client provided transcription → continue with normal AI flow
+          res.write(
+            `data: ${JSON.stringify({ type: 'transcription', text: dto.transcription })}\n\n`,
+          );
+          // Continue with AI flow below (don't return)
+        } else if (voiceAiEnabled && !dto.transcription) {
+          // Voice AI enabled but no transcription (browser doesn't support Web Speech API)
+          const systemMsg = await this.supportService.addSystemMessage(
+            threadId,
+            'Message vocal reçu. La transcription automatique n\'est pas disponible sur votre navigateur. Pour que l\'IA puisse vous aider, merci de privilégier les messages écrits.',
+          );
+          res.write(
+            `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+          );
+          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+          return;
         } else {
           // Voice AI disabled — encouragement message
           const systemMsg = await this.supportService.addSystemMessage(
@@ -217,27 +214,23 @@ export class SupportController {
       const initialMessage = await this.supportService.getInitialMessage(threadId);
       if (initialMessage?.audioUrl) {
         const voiceAiEnabled = await this.supportService.isVoiceAiEnabled();
-        if (voiceAiEnabled) {
-          // Transcribe audio
-          const transcription = await this.supportService.transcribeAudio(initialMessage.audioUrl);
-          if (transcription) {
-            await this.supportService.updateMessageTranscription(initialMessage.id, transcription);
-            res.write(
-              `data: ${JSON.stringify({ type: 'transcription', text: transcription })}\n\n`,
-            );
-            // Continue with normal AI flow below
-          } else {
-            // Transcription failed — fallback
-            const systemMsg = await this.supportService.addSystemMessage(
-              threadId,
-              'Message vocal reçu. La transcription a échoué, un conseiller écoutera votre message.',
-            );
-            res.write(
-              `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
-            );
-            res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
-            return;
-          }
+        if (voiceAiEnabled && initialMessage.transcription) {
+          // Client provided transcription → continue with AI flow
+          res.write(
+            `data: ${JSON.stringify({ type: 'transcription', text: initialMessage.transcription })}\n\n`,
+          );
+          // Continue with normal AI flow below
+        } else if (voiceAiEnabled && !initialMessage.transcription) {
+          // Voice AI enabled but no transcription (browser doesn't support Web Speech API)
+          const systemMsg = await this.supportService.addSystemMessage(
+            threadId,
+            'Message vocal reçu. La transcription automatique n\'est pas disponible sur votre navigateur. Pour que l\'IA puisse vous aider, merci de privilégier les messages écrits.',
+          );
+          res.write(
+            `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+          );
+          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+          return;
         } else {
           // Voice AI disabled — encouragement message
           const systemMsg = await this.supportService.addSystemMessage(

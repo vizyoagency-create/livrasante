@@ -189,7 +189,7 @@ import { AdminSettings } from '../../../core/models/admin.models';
               <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                 <div>
                   <label for="set-voice-ai" class="text-sm font-medium text-gray-700">IA vocale (transcription)</label>
-                  <p class="text-xs text-gray-400">Transcrire les messages vocaux et les traiter par l'IA (nécessite OpenAI API Key)</p>
+                  <p class="text-xs text-gray-400">Utilise Claude pour transcrire et traiter les messages vocaux</p>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
                   <input id="set-voice-ai" type="checkbox" class="sr-only peer"

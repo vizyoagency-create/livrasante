@@ -46,6 +46,7 @@ export class SupportService {
         content: dto.initialMessage,
         audioUrl: dto.audioUrl,
         duration: dto.duration,
+        transcription: dto.transcription,
       },
     });
 
@@ -106,6 +107,7 @@ export class SupportService {
     content: string,
     audioUrl?: string,
     duration?: number,
+    transcription?: string,
   ) {
     // Verify access
     const thread = await this.prisma.supportThread.findUnique({
@@ -118,7 +120,7 @@ export class SupportService {
       throw new ForbiddenException('Cette conversation est déjà résolue');
 
     const message = await this.prisma.supportMessage.create({
-      data: { threadId, role: 'user', content, audioUrl, duration },
+      data: { threadId, role: 'user', content, audioUrl, duration, transcription },
     });
 
     // Touch thread updatedAt
@@ -504,10 +506,6 @@ export class SupportService {
   }
 
   // ─── Voice transcription ──────────────────────────
-
-  async transcribeAudio(audioUrl: string): Promise<string | null> {
-    return this.aiService.transcribeAudio(audioUrl);
-  }
 
   async updateMessageTranscription(
     messageId: string,
