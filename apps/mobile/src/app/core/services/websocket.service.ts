@@ -5,6 +5,7 @@ import { StorageService } from './storage.service';
 import { environment } from '../../../environments/environment';
 import { OrderStatus } from '../models/order.models';
 import { NewMissionEvent } from '../models/driver.models';
+import { SupportMessage } from '../models/support.models';
 
 export interface OrderStatusEvent {
   orderId: string;
@@ -37,6 +38,7 @@ export class WebSocketService implements OnDestroy {
   private socket: Socket | null = null;
   private joinedOrders = new Set<string>();
   private isDriverRoomJoined = false;
+  private joinedSupportThreadId: string | null = null;
 
   private readonly _isConnected = signal(false);
   readonly isConnected = this._isConnected.asReadonly();
@@ -49,6 +51,10 @@ export class WebSocketService implements OnDestroy {
   // Driver-specific event streams (Phase 4)
   readonly newMission$ = new Subject<NewMissionEvent>();
   readonly missionTimeout$ = new Subject<{ orderId: string }>();
+
+  // Support event streams
+  readonly supportNewMessage$ = new Subject<{ threadId: string; message: SupportMessage }>();
+  readonly supportThreadUpdated$ = new Subject<{ threadId: string; status?: string; updatedAt?: string }>();
 
   async connect(): Promise<void> {
     if (this.socket?.connected) return;
@@ -80,6 +86,9 @@ export class WebSocketService implements OnDestroy {
       if (this.isDriverRoomJoined) {
         this.socket?.emit('join-driver');
       }
+      if (this.joinedSupportThreadId) {
+        this.socket?.emit('join-support', { threadId: this.joinedSupportThreadId });
+      }
     });
 
     this.socket.on('disconnect', () => {
@@ -109,11 +118,27 @@ export class WebSocketService implements OnDestroy {
         this.missionTimeout$.next(data);
       },
     );
+
+    // Support events
+    this.socket.on(
+      'support:new-message',
+      (data: { threadId: string; message: SupportMessage }) => {
+        this.supportNewMessage$.next(data);
+      },
+    );
+
+    this.socket.on(
+      'support:thread-updated',
+      (data: { threadId: string; status?: string; updatedAt?: string }) => {
+        this.supportThreadUpdated$.next(data);
+      },
+    );
   }
 
   disconnect(): void {
     this.joinedOrders.clear();
     this.isDriverRoomJoined = false;
+    this.joinedSupportThreadId = null;
     this.socket?.disconnect();
     this.socket = null;
     this._isConnected.set(false);
@@ -145,6 +170,18 @@ export class WebSocketService implements OnDestroy {
     this.socket?.emit('driver:location-update', { lat, lng });
   }
 
+  // ─── Support methods ────────────────────────────────────
+
+  joinSupportThread(threadId: string): void {
+    this.joinedSupportThreadId = threadId;
+    this.socket?.emit('join-support', { threadId });
+  }
+
+  leaveSupportThread(threadId: string): void {
+    this.joinedSupportThreadId = null;
+    this.socket?.emit('leave-support', { threadId });
+  }
+
   ngOnDestroy(): void {
     this.disconnect();
     this.orderStatus$.complete();
@@ -152,5 +189,7 @@ export class WebSocketService implements OnDestroy {
     this.newMessage$.complete();
     this.newMission$.complete();
     this.missionTimeout$.complete();
+    this.supportNewMessage$.complete();
+    this.supportThreadUpdated$.complete();
   }
 }

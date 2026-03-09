@@ -25,7 +25,7 @@ export interface SupportThread {
 export interface SupportMessage {
   id: string;
   threadId: string;
-  role: 'user' | 'assistant' | 'system';
+  role: 'user' | 'assistant' | 'system' | 'admin';
   content: string;
   createdAt: string;
 }
@@ -42,6 +42,7 @@ export interface SupportSettings {
 export interface StreamResult {
   autoClosed?: boolean;
   threadClosed?: boolean;
+  adminActive?: boolean;
   report?: unknown;
 }
 

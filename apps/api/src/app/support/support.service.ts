@@ -1,13 +1,16 @@
 import {
   Injectable,
+  Inject,
   Logger,
   NotFoundException,
   ForbiddenException,
+  forwardRef,
 } from '@nestjs/common';
 import { Prisma, SupportCategory, SupportThreadStatus } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import { SupportAiService, IncidentReport } from './support-ai.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ChatGateway } from '../chat/chat.gateway';
 import { SupportContext, buildSystemPrompt } from './prompts/system-prompt';
 import { CreateThreadDto } from './dto';
 
@@ -19,6 +22,8 @@ export class SupportService {
     private readonly prisma: PrismaService,
     private readonly aiService: SupportAiService,
     private readonly notifications: NotificationsService,
+    @Inject(forwardRef(() => ChatGateway))
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   // ─── Client endpoints ──────────────────────────────
@@ -45,6 +50,14 @@ export class SupportService {
     this.logger.log(
       `Support thread ${thread.id} created by user ${userId} (${dto.category})`,
     );
+
+    // Notify admin dashboard in real-time
+    this.chatGateway.emitSupportNewThread({
+      id: thread.id,
+      category: dto.category,
+      userId,
+      createdAt: thread.createdAt,
+    });
 
     return thread;
   }
@@ -103,13 +116,21 @@ export class SupportService {
       data: { updatedAt: new Date() },
     });
 
+    // Notify admin dashboard in real-time
+    this.chatGateway.emitSupportNewMessage(threadId, message);
+
     return message;
   }
 
   async addAiMessage(threadId: string, content: string) {
-    return this.prisma.supportMessage.create({
+    const message = await this.prisma.supportMessage.create({
       data: { threadId, role: 'assistant', content },
     });
+
+    // Notify all listeners (admin + client) in real-time
+    this.chatGateway.emitSupportNewMessage(threadId, message);
+
+    return message;
   }
 
   async buildContext(
@@ -222,6 +243,11 @@ export class SupportService {
       },
     });
 
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'RESOLVED',
+      updatedAt: new Date(),
+    });
+
     this.logger.log(
       `Support thread ${threadId} resolved (severity: ${report?.severity ?? 'unknown'})`,
     );
@@ -252,6 +278,10 @@ export class SupportService {
     });
 
     await this.notifyAdmins(threadId, null);
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'ESCALATED',
+      updatedAt: new Date(),
+    });
 
     this.logger.log(`Support thread ${threadId} escalated by user`);
     return updated;
@@ -333,10 +363,15 @@ export class SupportService {
     });
     if (!thread) throw new NotFoundException('Conversation introuvable');
 
-    return this.prisma.supportThread.update({
+    const updated = await this.prisma.supportThread.update({
       where: { id: threadId },
       data: { status: SupportThreadStatus.ESCALATED },
     });
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'ESCALATED',
+      updatedAt: new Date(),
+    });
+    return updated;
   }
 
   async resolveThreadAdmin(threadId: string) {
@@ -345,13 +380,18 @@ export class SupportService {
     });
     if (!thread) throw new NotFoundException('Conversation introuvable');
 
-    return this.prisma.supportThread.update({
+    const updated = await this.prisma.supportThread.update({
       where: { id: threadId },
       data: {
         status: SupportThreadStatus.RESOLVED,
         resolvedAt: new Date(),
       },
     });
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'RESOLVED',
+      updatedAt: new Date(),
+    });
+    return updated;
   }
 
   // ─── Support settings ──────────────────────────────
@@ -447,6 +487,11 @@ export class SupportService {
       },
     });
 
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'RESOLVED',
+      updatedAt: new Date(),
+    });
+
     this.logger.log(
       `Support thread ${threadId} auto-closed (severity: ${report?.severity ?? 'unknown'})`,
     );
@@ -459,6 +504,51 @@ export class SupportService {
     }
 
     return report;
+  }
+
+  // ─── Admin chat ──────────────────────────────────────
+
+  async addAdminMessage(threadId: string, adminId: string, content: string) {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+    });
+    if (!thread) throw new NotFoundException('Conversation introuvable');
+    if (thread.status === 'RESOLVED')
+      throw new ForbiddenException('Cette conversation est déjà résolue');
+
+    const message = await this.prisma.supportMessage.create({
+      data: { threadId, role: 'admin', content },
+    });
+
+    // Auto-escalate if thread is still OPEN (admin taking over)
+    if (thread.status === 'OPEN') {
+      await this.prisma.supportThread.update({
+        where: { id: threadId },
+        data: { status: SupportThreadStatus.ESCALATED, updatedAt: new Date() },
+      });
+    } else {
+      await this.prisma.supportThread.update({
+        where: { id: threadId },
+        data: { updatedAt: new Date() },
+      });
+    }
+
+    // Notify client mobile in real-time
+    this.chatGateway.emitSupportNewMessage(threadId, message);
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'ESCALATED',
+      updatedAt: new Date(),
+    });
+
+    this.logger.log(`Admin ${adminId} sent message to thread ${threadId}`);
+    return message;
+  }
+
+  async hasAdminIntervened(threadId: string): Promise<boolean> {
+    const count = await this.prisma.supportMessage.count({
+      where: { threadId, role: 'admin' },
+    });
+    return count > 0;
   }
 
   // ─── Internal ──────────────────────────────────────

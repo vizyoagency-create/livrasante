@@ -275,4 +275,79 @@ export class ChatGateway
       .to(`driver:${driverUserId}`)
       .emit('driver:mission-timeout', { orderId, timestamp: new Date() });
   }
+
+  // ─── Support Room Management ──────────────────────────────
+
+  @SubscribeMessage('join-support')
+  handleJoinSupport(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { threadId: string },
+  ): void {
+    const room = `support:${data.threadId}`;
+    client.join(room);
+    this.logger.debug(
+      `User ${client.data.userId} joined support room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('leave-support')
+  handleLeaveSupport(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { threadId: string },
+  ): void {
+    const room = `support:${data.threadId}`;
+    client.leave(room);
+    this.logger.debug(
+      `User ${client.data.userId} left support room ${room}`,
+    );
+  }
+
+  @SubscribeMessage('join-support-admin')
+  handleJoinSupportAdmin(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ): void {
+    if (client.data.role !== 'ADMIN') return;
+    client.join('support:admin');
+    this.logger.debug(
+      `Admin ${client.data.userId} joined support:admin room`,
+    );
+  }
+
+  @SubscribeMessage('leave-support-admin')
+  handleLeaveSupportAdmin(
+    @ConnectedSocket() client: AuthenticatedSocket,
+  ): void {
+    client.leave('support:admin');
+  }
+
+  // ─── Support Emit Methods ─────────────────────────────────
+
+  emitSupportNewMessage(
+    threadId: string,
+    message: { id: string; role: string; content: string; createdAt: Date },
+  ): void {
+    this.server
+      .to(`support:${threadId}`)
+      .emit('support:new-message', { threadId, message });
+  }
+
+  emitSupportThreadUpdated(
+    threadId: string,
+    update: { status?: string; updatedAt?: Date },
+  ): void {
+    this.server
+      .to(`support:${threadId}`)
+      .emit('support:thread-updated', { threadId, ...update });
+    this.server
+      .to('support:admin')
+      .emit('support:thread-updated', { threadId, ...update });
+  }
+
+  emitSupportNewThread(
+    thread: { id: string; category: string; userId: string; createdAt: Date },
+  ): void {
+    this.server
+      .to('support:admin')
+      .emit('support:new-thread', { thread });
+  }
 }

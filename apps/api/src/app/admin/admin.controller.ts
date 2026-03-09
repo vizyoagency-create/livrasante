@@ -17,6 +17,8 @@ import { Roles } from '../auth/decorators';
 import { CurrentUser } from '../auth/decorators';
 import { AdminService } from './admin.service';
 import { SupportService } from '../support/support.service';
+import { ChatGateway } from '../chat/chat.gateway';
+import { SendMessageDto } from '../support/dto';
 import {
   AdminPharmaciesQueryDto,
   RejectPharmacyDto,
@@ -39,6 +41,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly supportService: SupportService,
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   // ─── Dashboard ────────────────────────────────────────
@@ -304,5 +307,21 @@ export class AdminController {
   @ApiOperation({ summary: 'Mark support thread as resolved (admin)' })
   resolveSupportThread(@Param('id') threadId: string) {
     return this.supportService.resolveThreadAdmin(threadId);
+  }
+
+  @Post('support/threads/:id/messages')
+  @ApiOperation({ summary: 'Send admin message into a support thread' })
+  async sendSupportMessage(
+    @Param('id') threadId: string,
+    @Body() dto: SendMessageDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    const message = await this.supportService.addAdminMessage(
+      threadId,
+      adminId,
+      dto.content,
+    );
+    this.chatGateway.emitSupportNewMessage(threadId, message);
+    return message;
   }
 }

@@ -139,6 +139,8 @@ export class SupportService {
               result.report = data.report;
             } else if (data.type === 'thread_closed') {
               result.threadClosed = true;
+            } else if (data.type === 'admin_active') {
+              result.adminActive = true;
             }
           } catch {
             // Ignore parse errors for incomplete chunks

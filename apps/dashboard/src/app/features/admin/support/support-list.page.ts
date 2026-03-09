@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { WebSocketService } from '../../../core/services/websocket.service';
 import {
   AdminSupportThread,
   SupportThreadStatus,
@@ -148,8 +149,9 @@ import {
     </div>
   `,
 })
-export class SupportListPage implements OnInit {
+export class SupportListPage implements OnInit, OnDestroy {
   private readonly adminService = inject(AdminService);
+  private readonly wsService = inject(WebSocketService);
 
   readonly threads = signal<AdminSupportThread[]>([]);
   readonly isLoading = signal(true);
@@ -165,6 +167,13 @@ export class SupportListPage implements OnInit {
 
   ngOnInit(): void {
     this.loadData();
+    this.setupWebSocket();
+  }
+
+  ngOnDestroy(): void {
+    this.wsService.leaveSupportAdmin();
+    this.wsService.off('support:new-thread');
+    this.wsService.off('support:thread-updated');
   }
 
   onFilterChange(): void {
@@ -256,6 +265,19 @@ export class SupportListPage implements OnInit {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+    });
+  }
+
+  private setupWebSocket(): void {
+    this.wsService.connect();
+    this.wsService.joinSupportAdmin();
+
+    this.wsService.on('support:new-thread', () => {
+      this.loadData();
+    });
+
+    this.wsService.on('support:thread-updated', () => {
+      this.loadData();
     });
   }
 

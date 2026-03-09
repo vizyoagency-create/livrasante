@@ -80,6 +80,17 @@ export class SupportController {
       // 2. Store user message
       await this.supportService.addUserMessage(threadId, userId, dto.content);
 
+      // 2b. Check if admin has intervened — skip AI response
+      const adminIntervened =
+        await this.supportService.hasAdminIntervened(threadId);
+      if (adminIntervened) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'admin_active' })}\n\n`,
+        );
+        res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+        return;
+      }
+
       // 3. Check AI message count vs limit
       const aiCount = await this.supportService.getAiMessageCount(threadId);
       const maxMessages = await this.supportService.getMaxAiMessages();
@@ -150,18 +161,29 @@ export class SupportController {
         return;
       }
 
-      // 2. Build context (message already exists in DB from createThread)
+      // 2. Check if admin has intervened — skip AI response
+      const adminIntervened =
+        await this.supportService.hasAdminIntervened(threadId);
+      if (adminIntervened) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'admin_active' })}\n\n`,
+        );
+        res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+        return;
+      }
+
+      // 3. Build context (message already exists in DB from createThread)
       const { systemPrompt, messages } =
         await this.supportService.buildContext(userId, threadId);
 
-      // 3. Check AI count + wrap-up
+      // 4. Check AI count + wrap-up
       const aiCount = await this.supportService.getAiMessageCount(threadId);
       const maxMessages = await this.supportService.getMaxAiMessages();
       const messagesRemaining = maxMessages - aiCount - 1;
       const finalSystemPrompt =
         systemPrompt + buildWrapUpInstruction(messagesRemaining);
 
-      // 4. Stream AI response
+      // 5. Stream AI response
       const fullResponse = await this.streamAiResponse(
         res,
         finalSystemPrompt,
@@ -169,7 +191,7 @@ export class SupportController {
         threadId,
       );
 
-      // 5. Check auto-close
+      // 6. Check auto-close
       const newAiCount = aiCount + 1;
       if (newAiCount >= maxMessages && fullResponse) {
         const report =
@@ -179,7 +201,7 @@ export class SupportController {
         );
       }
 
-      // 6. Signal completion
+      // 7. Signal completion
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
     } catch (error) {
       this.logger.error(

@@ -3,6 +3,7 @@ import {
   inject,
   signal,
   OnInit,
+  OnDestroy,
   ViewChild,
   ElementRef,
   AfterViewChecked,
@@ -11,9 +12,11 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { IconComponent } from '@livrasante/ui';
 import { LsPageComponent, LsSpinnerComponent } from '../../../shared/components';
 import { SupportService } from '../../../core/services/support.service';
+import { WebSocketService } from '../../../core/services/websocket.service';
 import { SupportMessage, SupportCategory } from '../../../core/models/support.models';
 
 @Component({
@@ -58,15 +61,26 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
                 class="message"
                 [class.message--user]="msg.role === 'user'"
                 [class.message--assistant]="msg.role === 'assistant'"
+                [class.message--admin]="msg.role === 'admin'"
               >
                 @if (msg.role === 'assistant') {
-                  <div class="message__avatar">
-                    <ui-icon name="service" size="sm" />
+                  <div class="message__avatar message__avatar--ai">
+                    <ui-icon name="robot" size="sm" />
                   </div>
                 }
-                <div class="message__bubble">
-                  <p class="message__text">{{ msg.content }}</p>
-                  <span class="message__time">{{ msg.createdAt | date:'HH:mm' }}</span>
+                @if (msg.role === 'admin') {
+                  <div class="message__avatar message__avatar--admin">
+                    <ui-icon name="headset" size="sm" />
+                  </div>
+                }
+                <div>
+                  @if (msg.role === 'admin') {
+                    <span class="message__label message__label--admin">CONSEILLER</span>
+                  }
+                  <div class="message__bubble">
+                    <p class="message__text">{{ msg.content }}</p>
+                    <span class="message__time">{{ msg.createdAt | date:'HH:mm' }}</span>
+                  </div>
                 </div>
               </div>
             }
@@ -74,8 +88,8 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
             <!-- Streaming AI message -->
             @if (isAiTyping()) {
               <div class="message message--assistant">
-                <div class="message__avatar">
-                  <ui-icon name="service" size="sm" />
+                <div class="message__avatar message__avatar--ai">
+                  <ui-icon name="robot" size="sm" />
                 </div>
                 <div class="message__bubble">
                   @if (aiStreamingText()) {
@@ -88,6 +102,14 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
                     </div>
                   }
                 </div>
+              </div>
+            }
+
+            <!-- Admin takeover banner -->
+            @if (adminActive()) {
+              <div class="admin-takeover">
+                <ui-icon name="headset" size="md" />
+                <p>Un conseiller humain a pris en charge votre demande. Il vous répondra directement dans ce chat.</p>
               </div>
             }
 
@@ -275,17 +297,43 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         align-self: flex-start;
       }
 
+      .message--admin {
+        align-self: flex-start;
+      }
+
       .message__avatar {
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #5b21b6, #7c3aed);
         display: flex;
         align-items: center;
         justify-content: center;
         color: #ffffff;
         flex-shrink: 0;
         margin-top: 2px;
+      }
+
+      .message__avatar--ai {
+        background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      }
+
+      .message__avatar--admin {
+        background: linear-gradient(135deg, #059669, #10B981);
+      }
+
+      .message__label {
+        display: block;
+        font-family: var(--ls-font-family);
+        font-size: 9px;
+        font-weight: var(--ls-font-bold);
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 2px;
+        padding-left: 2px;
+      }
+
+      .message__label--admin {
+        color: #059669;
       }
 
       .message__bubble {
@@ -305,6 +353,13 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         color: var(--ls-gray-800);
         border-bottom-left-radius: var(--ls-radius-sm);
         box-shadow: var(--ls-shadow-sm);
+      }
+
+      .message--admin .message__bubble {
+        background: rgba(16, 185, 129, 0.08);
+        color: var(--ls-gray-800);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-bottom-left-radius: var(--ls-radius-sm);
       }
 
       .message__text {
@@ -428,6 +483,29 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         margin: 0;
       }
 
+      /* ─── Admin Takeover Banner ─── */
+      .admin-takeover {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--ls-space-2);
+        padding: var(--ls-space-4);
+        text-align: center;
+        color: #059669;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        border-radius: var(--ls-radius-lg);
+        animation: msg-appear 0.3s ease-out;
+        margin-top: var(--ls-space-2);
+      }
+
+      .admin-takeover p {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        color: var(--ls-gray-600);
+        margin: 0;
+      }
+
       /* ═══ Input Bar ═══ */
       .chat__input-bar {
         display: flex;
@@ -540,16 +618,37 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         .resolution-done p {
           color: var(--ls-gray-400);
         }
+
+        .message--admin .message__bubble {
+          background: rgba(16, 185, 129, 0.12);
+          border-color: rgba(16, 185, 129, 0.25);
+          color: var(--ls-gray-100);
+        }
+
+        .message__label--admin {
+          color: #34d399;
+        }
+
+        .admin-takeover {
+          background: rgba(16, 185, 129, 0.12);
+          border-color: rgba(16, 185, 129, 0.25);
+          color: #34d399;
+        }
+
+        .admin-takeover p {
+          color: var(--ls-gray-400);
+        }
       }
     `,
   ],
 })
-export class SupportChatPage implements OnInit, AfterViewChecked {
+export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('messagesContainer') messagesContainer!: ElementRef<HTMLDivElement>;
 
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
   private readonly supportService = inject(SupportService);
+  private readonly wsService = inject(WebSocketService);
 
   readonly messages = signal<SupportMessage[]>([]);
   readonly isLoading = signal(true);
@@ -557,16 +656,19 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
   readonly aiStreamingText = signal('');
   readonly showResolution = signal(false);
   readonly threadClosed = signal(false);
+  readonly adminActive = signal(false);
   readonly threadId = signal('');
   readonly category = signal<SupportCategory>('OTHER');
 
   newMessage = '';
   private shouldScrollToBottom = false;
+  private subscriptions: Subscription[] = [];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('threadId') ?? '';
     this.threadId.set(id);
     this.loadThread();
+    this.setupWebSocket(id);
   }
 
   ngAfterViewChecked(): void {
@@ -574,6 +676,14 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
       this.scrollToBottom();
       this.shouldScrollToBottom = false;
     }
+  }
+
+  ngOnDestroy(): void {
+    const id = this.threadId();
+    if (id) {
+      this.wsService.leaveSupportThread(id);
+    }
+    this.subscriptions.forEach((s) => s.unsubscribe());
   }
 
   goBack(): void {
@@ -639,8 +749,11 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
         ]);
       }
 
-      // Handle auto-closure or thread closed
-      if (result.autoClosed) {
+      // Handle admin takeover, auto-closure or thread closed
+      if (result.adminActive) {
+        this.adminActive.set(true);
+        this.shouldScrollToBottom = true;
+      } else if (result.autoClosed) {
         this.threadClosed.set(true);
       } else if (result.threadClosed) {
         this.threadClosed.set(true);
@@ -757,7 +870,9 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
         ]);
       }
 
-      if (result.autoClosed || result.threadClosed) {
+      if (result.adminActive) {
+        this.adminActive.set(true);
+      } else if (result.autoClosed || result.threadClosed) {
         this.threadClosed.set(true);
       }
     } catch {
@@ -767,6 +882,42 @@ export class SupportChatPage implements OnInit, AfterViewChecked {
       this.aiStreamingText.set('');
       this.shouldScrollToBottom = true;
     }
+  }
+
+  private setupWebSocket(threadId: string): void {
+    if (!threadId) return;
+
+    this.wsService.connect();
+    this.wsService.joinSupportThread(threadId);
+
+    // Listen for new messages (admin or AI messages via WS)
+    this.subscriptions.push(
+      this.wsService.supportNewMessage$.subscribe((data) => {
+        if (data.threadId !== threadId) return;
+        // Skip own user messages (already added optimistically)
+        if (data.message.role === 'user') return;
+        // Dedup by message id
+        if (this.messages().some((m) => m.id === data.message.id)) return;
+        this.messages.update((msgs) => [...msgs, data.message]);
+        this.shouldScrollToBottom = true;
+
+        // If admin sends a message, show takeover banner
+        if (data.message.role === 'admin') {
+          this.adminActive.set(true);
+        }
+      }),
+    );
+
+    // Listen for thread status changes (resolved)
+    this.subscriptions.push(
+      this.wsService.supportThreadUpdated$.subscribe((data) => {
+        if (data.threadId !== threadId) return;
+        if (data.status === 'RESOLVED') {
+          this.showResolution.set(true);
+          this.shouldScrollToBottom = true;
+        }
+      }),
+    );
   }
 
   private scrollToBottom(): void {

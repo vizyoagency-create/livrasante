@@ -1,8 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { WebSocketService } from '../../../core/services/websocket.service';
 import {
   AdminSupportThreadDetail,
+  SupportMessage,
   SupportThreadStatus,
   SupportCategory,
   SupportSeverity,
@@ -11,7 +14,7 @@ import {
 @Component({
   selector: 'dash-support-detail',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   template: `
     <div class="p-6 max-w-7xl mx-auto">
       <a routerLink="/admin/support" class="text-sm text-primary-600 hover:text-primary-700 mb-4 inline-block">&larr; Retour au support</a>
@@ -47,7 +50,7 @@ import {
             <!-- Messages -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
               <h3 class="text-base font-semibold text-gray-900 mb-4">Historique de conversation</h3>
-              <div class="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+              <div #chatContainer class="space-y-3 max-h-[500px] overflow-y-auto pr-1">
                 @for (msg of thread()!.messages; track msg.id) {
                   <div class="p-3 rounded-lg" [class]="getMessageClass(msg.role)">
                     <div class="flex items-center gap-2 mb-1">
@@ -63,6 +66,20 @@ import {
                   <p class="text-sm text-gray-400 text-center py-4">Aucun message</p>
                 }
               </div>
+
+              <!-- Admin message input -->
+              @if (thread()!.status !== 'RESOLVED') {
+                <div class="mt-4 flex gap-2 border-t border-gray-100 pt-4">
+                  <input type="text" [(ngModel)]="newMessage" (keydown.enter)="sendMessage()"
+                    placeholder="Envoyer un message au client..."
+                    class="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    [disabled]="isSending()" />
+                  <button (click)="sendMessage()" [disabled]="isSending() || !newMessage.trim()"
+                    class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+                    {{ isSending() ? 'Envoi...' : 'Envoyer' }}
+                  </button>
+                </div>
+              }
             </div>
           </div>
 
@@ -197,17 +214,61 @@ import {
     </div>
   `,
 })
-export class SupportDetailPage implements OnInit {
+export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
   private readonly route = inject(ActivatedRoute);
   private readonly adminService = inject(AdminService);
+  private readonly wsService = inject(WebSocketService);
+
+  @ViewChild('chatContainer') chatContainer!: ElementRef<HTMLDivElement>;
 
   readonly thread = signal<AdminSupportThreadDetail | null>(null);
   readonly isLoading = signal(true);
+  readonly isSending = signal(false);
   readonly toast = signal<{ type: string; message: string } | null>(null);
+  newMessage = '';
+  private shouldScrollToBottom = false;
+  private threadId: string | null = null;
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) this.loadThread(id);
+    if (id) {
+      this.threadId = id;
+      this.loadThread(id);
+      this.setupWebSocket(id);
+    }
+  }
+
+  ngAfterViewChecked(): void {
+    if (this.shouldScrollToBottom && this.chatContainer) {
+      const el = this.chatContainer.nativeElement;
+      el.scrollTop = el.scrollHeight;
+      this.shouldScrollToBottom = false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.threadId) {
+      this.wsService.leaveSupportThread(this.threadId);
+    }
+    this.wsService.off('support:new-message');
+    this.wsService.off('support:thread-updated');
+  }
+
+  sendMessage(): void {
+    const content = this.newMessage.trim();
+    if (!content || !this.threadId || this.isSending()) return;
+
+    this.isSending.set(true);
+    this.adminService.sendSupportMessage(this.threadId, content).subscribe({
+      next: () => {
+        this.newMessage = '';
+        this.isSending.set(false);
+      },
+      error: () => {
+        this.isSending.set(false);
+        this.showToast('error', "Erreur lors de l'envoi du message");
+      },
+    });
   }
 
   escalate(): void {
@@ -298,6 +359,7 @@ export class SupportDetailPage implements OnInit {
     const labels: Record<string, string> = {
       user: '👤 Client',
       assistant: '🤖 Assistant IA',
+      admin: '🛡️ Conseiller',
       system: '⚙️ Système',
     };
     return labels[role] ?? role;
@@ -307,6 +369,7 @@ export class SupportDetailPage implements OnInit {
     const classes: Record<string, string> = {
       user: 'bg-gray-50 border border-gray-100',
       assistant: 'bg-violet-50 border border-violet-100',
+      admin: 'bg-emerald-50 border border-emerald-100',
       system: 'bg-blue-50 border border-blue-100',
     };
     return classes[role] ?? 'bg-gray-50';
@@ -316,6 +379,7 @@ export class SupportDetailPage implements OnInit {
     const classes: Record<string, string> = {
       user: 'text-gray-700',
       assistant: 'text-violet-700',
+      admin: 'text-emerald-700',
       system: 'text-blue-700',
     };
     return classes[role] ?? 'text-gray-700';
@@ -338,11 +402,48 @@ export class SupportDetailPage implements OnInit {
     }).format(amount);
   }
 
+  private setupWebSocket(threadId: string): void {
+    this.wsService.connect();
+    this.wsService.joinSupportThread(threadId);
+
+    this.wsService.on<{ threadId: string; message: SupportMessage }>(
+      'support:new-message',
+      (data) => {
+        if (data.threadId !== threadId) return;
+        const current = this.thread();
+        if (!current) return;
+        // Dedup by message id
+        if (current.messages.some((m) => m.id === data.message.id)) return;
+        this.thread.set({
+          ...current,
+          messages: [...current.messages, data.message],
+        });
+        this.shouldScrollToBottom = true;
+      },
+    );
+
+    this.wsService.on<{ threadId: string; status?: string }>(
+      'support:thread-updated',
+      (data) => {
+        if (data.threadId !== threadId) return;
+        const current = this.thread();
+        if (!current) return;
+        if (data.status) {
+          this.thread.set({
+            ...current,
+            status: data.status as SupportThreadStatus,
+          });
+        }
+      },
+    );
+  }
+
   private loadThread(id: string): void {
     this.adminService.getSupportThread(id).subscribe({
       next: (data) => {
         this.thread.set(data);
         this.isLoading.set(false);
+        this.shouldScrollToBottom = true;
       },
       error: () => this.isLoading.set(false),
     });

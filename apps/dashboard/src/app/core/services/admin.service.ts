@@ -10,6 +10,7 @@ import {
   AdminSettings,
   AdminSupportThread,
   AdminSupportThreadDetail,
+  SupportMessage,
   PaymentsSummary,
   PaginatedResponse,
 } from '../models/admin.models';
@@ -147,6 +148,10 @@ export class AdminService {
 
   resolveSupportThread(id: string): Observable<unknown> {
     return this.api.patch(`/admin/support/threads/${id}/resolve`);
+  }
+
+  sendSupportMessage(threadId: string, content: string): Observable<SupportMessage> {
+    return this.api.post<SupportMessage>(`/admin/support/threads/${threadId}/messages`, { content });
   }
 
   // ─── Settings ─────────────────────────────────────────

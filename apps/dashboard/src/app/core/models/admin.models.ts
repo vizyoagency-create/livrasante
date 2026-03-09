@@ -207,7 +207,7 @@ export interface AdminSupportThreadDetail extends AdminSupportThread {
 export interface SupportMessage {
   id: string;
   threadId: string;
-  role: 'user' | 'assistant' | 'system';
+  role: 'user' | 'assistant' | 'system' | 'admin';
   content: string;
   createdAt: string;
 }

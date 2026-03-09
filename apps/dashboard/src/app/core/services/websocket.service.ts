@@ -7,6 +7,8 @@ import { environment } from '../../../environments/environment';
 export class WebSocketService {
   private readonly storage = inject(StorageService);
   private socket: Socket | null = null;
+  private currentSupportThreadId: string | null = null;
+  private inSupportAdminRoom = false;
 
   readonly isConnected = signal(false);
 
@@ -25,6 +27,16 @@ export class WebSocketService {
 
     this.socket.on('connect', () => {
       this.isConnected.set(true);
+    });
+
+    this.socket.on('ws:authenticated', () => {
+      // Re-join rooms after reconnection
+      if (this.currentSupportThreadId) {
+        this.socket?.emit('join-support', { threadId: this.currentSupportThreadId });
+      }
+      if (this.inSupportAdminRoom) {
+        this.socket?.emit('join-support-admin');
+      }
     });
 
     this.socket.on('disconnect', () => {
@@ -55,6 +67,30 @@ export class WebSocketService {
   leaveOrder(orderId: string): void {
     this.socket?.emit('leave-order', { orderId });
   }
+
+  // ─── Support rooms ─────────────────────────────────────
+
+  joinSupportThread(threadId: string): void {
+    this.currentSupportThreadId = threadId;
+    this.socket?.emit('join-support', { threadId });
+  }
+
+  leaveSupportThread(threadId: string): void {
+    this.currentSupportThreadId = null;
+    this.socket?.emit('leave-support', { threadId });
+  }
+
+  joinSupportAdmin(): void {
+    this.inSupportAdminRoom = true;
+    this.socket?.emit('join-support-admin');
+  }
+
+  leaveSupportAdmin(): void {
+    this.inSupportAdminRoom = false;
+    this.socket?.emit('leave-support-admin');
+  }
+
+  // ─── Generic listeners ────────────────────────────────
 
   on<T>(event: string, callback: (data: T) => void): void {
     this.socket?.on(event, callback);
