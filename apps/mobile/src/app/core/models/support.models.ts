@@ -45,6 +45,7 @@ export interface StreamResult {
   autoClosed?: boolean;
   threadClosed?: boolean;
   adminActive?: boolean;
+  escalationNeeded?: boolean;
   report?: unknown;
 }
 

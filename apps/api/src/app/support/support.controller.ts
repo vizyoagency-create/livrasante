@@ -39,7 +39,7 @@ export class SupportController {
     @Body() dto: CreateThreadDto,
   ) {
     const thread = await this.supportService.createThread(userId, dto);
-    return { threadId: thread.id };
+    return { threadId: thread.id, isVoice: !!dto.audioUrl };
   }
 
   @Get('threads')
@@ -129,12 +129,19 @@ export class SupportController {
         systemPrompt + buildWrapUpInstruction(messagesRemaining);
 
       // 5. Stream AI response
-      const fullResponse = await this.streamAiResponse(
+      const { fullResponse, escalationRequested } = await this.streamAiResponse(
         res,
         finalSystemPrompt,
         messages,
         threadId,
       );
+
+      // 5b. Auto-escalation detected
+      if (escalationRequested) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'escalation_needed' })}\n\n`,
+        );
+      }
 
       // 6. Check if we've reached the limit after storing
       const newAiCount = aiCount + 1;
@@ -203,12 +210,19 @@ export class SupportController {
         systemPrompt + buildWrapUpInstruction(messagesRemaining);
 
       // 5. Stream AI response
-      const fullResponse = await this.streamAiResponse(
+      const { fullResponse, escalationRequested } = await this.streamAiResponse(
         res,
         finalSystemPrompt,
         messages,
         threadId,
       );
+
+      // 5b. Auto-escalation detected
+      if (escalationRequested) {
+        res.write(
+          `data: ${JSON.stringify({ type: 'escalation_needed' })}\n\n`,
+        );
+      }
 
       // 6. Check auto-close
       const newAiCount = aiCount + 1;
@@ -253,6 +267,15 @@ export class SupportController {
     return this.supportService.escalateThread(userId, threadId);
   }
 
+  @Patch('threads/:id/dismiss')
+  @ApiOperation({ summary: 'Fermer une conversation (sans rapport IA)' })
+  dismissThread(
+    @CurrentUser('id') userId: string,
+    @Param('id') threadId: string,
+  ) {
+    return this.supportService.dismissThread(userId, threadId);
+  }
+
   // ─── Private helpers ───────────────────────────────
 
   private setSseHeaders(res: Response): void {
@@ -264,14 +287,14 @@ export class SupportController {
 
   /**
    * Streams the AI response via SSE and stores the full message in DB.
-   * Returns the full response text (empty string if nothing was generated).
+   * Detects [ESCALADE] tag for auto-escalation.
    */
   private async streamAiResponse(
     res: Response,
     systemPrompt: string,
     messages: Array<{ role: 'user' | 'assistant'; content: string }>,
     threadId: string,
-  ): Promise<string> {
+  ): Promise<{ fullResponse: string; escalationRequested: boolean }> {
     const chunks: string[] = [];
     const aiService = this.supportService.getAiService();
 
@@ -285,11 +308,18 @@ export class SupportController {
       );
     }
 
-    const fullResponse = chunks.join('');
+    const rawResponse = chunks.join('');
+    const escalationRequested = rawResponse.includes('[ESCALADE]');
+    const fullResponse = rawResponse.replace(/\s*\[ESCALADE\]\s*/g, '').trim();
+
     if (fullResponse) {
       await this.supportService.addAiMessage(threadId, fullResponse);
     }
 
-    return fullResponse;
+    if (escalationRequested) {
+      await this.supportService.autoEscalateThread(threadId);
+    }
+
+    return { fullResponse, escalationRequested };
   }
 }

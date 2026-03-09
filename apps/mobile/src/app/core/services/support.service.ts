@@ -32,11 +32,14 @@ export class SupportService {
     category: SupportCategory,
     initialMessage: string,
     orderId?: string,
-  ): Observable<{ threadId: string }> {
-    return this.api.post<{ threadId: string }>('/support/threads', {
+    audioUrl?: string,
+    duration?: number,
+  ): Observable<{ threadId: string; isVoice?: boolean }> {
+    return this.api.post<{ threadId: string; isVoice?: boolean }>('/support/threads', {
       category,
       initialMessage,
       orderId,
+      ...(audioUrl ? { audioUrl, duration } : {}),
     });
   }
 
@@ -144,6 +147,12 @@ export class SupportService {
     );
   }
 
+  dismissThread(threadId: string): Observable<SupportThread> {
+    return this.api.patch<SupportThread>(
+      `/support/threads/${threadId}/dismiss`,
+    );
+  }
+
   // ─── Private helpers ────────────────────────────────
 
   private async readSseStream(
@@ -176,6 +185,8 @@ export class SupportService {
               result.threadClosed = true;
             } else if (data.type === 'admin_active') {
               result.adminActive = true;
+            } else if (data.type === 'escalation_needed') {
+              result.escalationNeeded = true;
             }
           } catch {
             // Ignore parse errors for incomplete chunks

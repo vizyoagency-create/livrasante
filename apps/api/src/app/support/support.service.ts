@@ -38,14 +38,24 @@ export class SupportService {
       },
     });
 
-    // 2. Store user's initial message
+    // 2. Store user's initial message (with audio metadata if voice)
     await this.prisma.supportMessage.create({
       data: {
         threadId: thread.id,
         role: 'user',
         content: dto.initialMessage,
+        audioUrl: dto.audioUrl,
+        duration: dto.duration,
       },
     });
+
+    // 2b. If voice message, add system notification
+    if (dto.audioUrl) {
+      await this.addSystemMessage(
+        thread.id,
+        'Message vocal reçu. Un conseiller écoutera votre message.',
+      );
+    }
 
     this.logger.log(
       `Support thread ${thread.id} created by user ${userId} (${dto.category})`,
@@ -300,6 +310,48 @@ export class SupportService {
     });
 
     this.logger.log(`Support thread ${threadId} escalated by user`);
+    return updated;
+  }
+
+  async autoEscalateThread(threadId: string) {
+    const updated = await this.prisma.supportThread.update({
+      where: { id: threadId },
+      data: { status: SupportThreadStatus.ESCALATED },
+    });
+
+    await this.notifyAdmins(threadId, null);
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'ESCALATED',
+      updatedAt: new Date(),
+    });
+
+    this.logger.log(`Support thread ${threadId} auto-escalated by AI`);
+    return updated;
+  }
+
+  async dismissThread(userId: string, threadId: string) {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+    });
+
+    if (!thread) throw new NotFoundException('Conversation introuvable');
+    if (thread.userId !== userId)
+      throw new ForbiddenException('Accès non autorisé');
+
+    const updated = await this.prisma.supportThread.update({
+      where: { id: threadId },
+      data: {
+        status: SupportThreadStatus.RESOLVED,
+        resolvedAt: new Date(),
+      },
+    });
+
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      status: 'RESOLVED',
+      updatedAt: new Date(),
+    });
+
+    this.logger.log(`Support thread ${threadId} dismissed by user`);
     return updated;
   }
 

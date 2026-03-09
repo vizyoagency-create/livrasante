@@ -49,6 +49,11 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
               <h1 class="header__title">Assistant LivraSanté</h1>
               <span class="header__badge">{{ getCategoryLabel() }}</span>
             </div>
+            @if (!showResolution() && !threadClosed()) {
+              <button class="header__close" (click)="showCloseDialog.set(true)" type="button">
+                <ui-icon name="close" size="sm" />
+              </button>
+            }
           </div>
         </div>
 
@@ -151,7 +156,7 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
             }
 
             <!-- Resolution banner (manual) -->
-            @if (!threadClosed() && !showResolution() && !isAiTyping() && messages().length >= 4) {
+            @if (!threadClosed() && !showResolution() && !adminActive() && !isAiTyping() && messages().length >= 4) {
               <div class="resolution-banner">
                 <p class="resolution__text">Problème résolu ?</p>
                 <div class="resolution__actions">
@@ -267,6 +272,31 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
           </div>
         </div>
       }
+
+      <!-- ═══ Close Confirmation Dialog ═══ -->
+      @if (showCloseDialog()) {
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+        <div class="dialog-backdrop" role="dialog" (click)="showCloseDialog.set(false)">
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+          <div class="dialog-card" role="document" (click)="$event.stopPropagation()">
+            <div class="dialog-icon">
+              <ui-icon name="close" size="md" />
+            </div>
+            <h2 class="dialog-title">Clôturer la conversation ?</h2>
+            <p class="dialog-text">
+              La conversation sera fermée. Tu pourras en ouvrir une nouvelle si besoin.
+            </p>
+            <div class="dialog-actions">
+              <button class="dialog-btn dialog-btn--cancel" type="button" (click)="showCloseDialog.set(false)">
+                Annuler
+              </button>
+              <button class="dialog-btn dialog-btn--confirm" type="button" (click)="dismissChat()">
+                Oui, clôturer
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </app-ls-page>
   `,
   styles: [
@@ -355,6 +385,28 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
         font-size: 10px;
         font-weight: var(--ls-font-medium);
         color: rgba(255, 255, 255, 0.9);
+      }
+
+      .header__close {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: #ffffff;
+        cursor: pointer;
+        flex-shrink: 0;
+        -webkit-tap-highlight-color: transparent;
+        backdrop-filter: blur(4px);
+        transition: background var(--ls-transition-fast);
+      }
+
+      .header__close:active {
+        background: rgba(255, 255, 255, 0.35);
       }
 
       /* ═══ Messages ═══ */
@@ -1083,6 +1135,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly pendingCategory = signal<SupportCategory | null>(null);
   readonly isCreatingThread = signal(false);
   readonly showEscalateDialog = signal(false);
+  readonly showCloseDialog = signal(false);
   readonly isEscalated = signal(false);
   readonly isRecording = signal(false);
   readonly recordingDuration = signal(0);
@@ -1255,8 +1308,8 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         },
       );
 
-      // Streaming complete — add full AI message
-      const fullResponse = this.aiStreamingText();
+      // Streaming complete — add full AI message (strip [ESCALADE] tag if present)
+      const fullResponse = this.aiStreamingText().replace(/\s*\[ESCALADE\]\s*/g, '').trim();
       if (fullResponse) {
         this.messages.update((msgs) => [
           ...msgs,
@@ -1270,8 +1323,13 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         ]);
       }
 
-      // Handle admin takeover, auto-closure or thread closed
-      if (result.adminActive) {
+      // Handle admin takeover, auto-escalation, auto-closure or thread closed
+      if (result.escalationNeeded) {
+        this.isEscalated.set(true);
+        this.showResolution.set(true);
+        this.shouldScrollToBottom = true;
+        this.chatBubbleService.deactivate();
+      } else if (result.adminActive) {
         this.adminActive.set(true);
         this.shouldScrollToBottom = true;
       } else if (result.autoClosed) {
@@ -1396,13 +1454,19 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       ]);
       this.shouldScrollToBottom = true;
 
-      // Lazy mode: create thread first
+      // Lazy mode: create thread with audio metadata (no duplicate)
       if (this.pendingCategory()) {
         const pending = this.pendingCategory();
         if (!pending) return;
         this.isCreatingThread.set(true);
         const response = await firstValueFrom(
-          this.supportService.createThread(pending, '[Message vocal]'),
+          this.supportService.createThread(
+            pending,
+            '[Message vocal]',
+            undefined,
+            uploadResult.url,
+            duration,
+          ),
         );
         this.threadId.set(response.threadId);
         this.pendingCategory.set(null);
@@ -1410,37 +1474,50 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         this.location.replaceState(`/client/services/chat/${response.threadId}`);
         this.chatBubbleService.activate(response.threadId);
         this.setupWebSocket(response.threadId);
-      }
 
-      // Send voice message
-      this.isAiTyping.set(true);
-      this.aiStreamingText.set('');
-      const result = await this.supportService.sendVoiceMessage(
-        this.threadId(),
-        uploadResult.url,
-        duration,
-        (chunk) => {
-          this.aiStreamingText.update((text) => text + chunk);
-          this.shouldScrollToBottom = true;
-        },
-      );
-
-      const fullResponse = this.aiStreamingText();
-      if (fullResponse) {
+        // Add system message to UI (backend already stored it)
         this.messages.update((msgs) => [
           ...msgs,
           {
-            id: 'ai-voice-' + Date.now(),
-            threadId: this.threadId(),
+            id: 'system-voice-' + Date.now(),
+            threadId: response.threadId,
             role: 'assistant' as const,
-            content: fullResponse,
+            content: 'Message vocal reçu. Un conseiller écoutera votre message.',
             createdAt: new Date().toISOString(),
           },
         ]);
-      }
+        this.shouldScrollToBottom = true;
+      } else {
+        // Existing thread: send voice message normally
+        this.isAiTyping.set(true);
+        this.aiStreamingText.set('');
+        const result = await this.supportService.sendVoiceMessage(
+          this.threadId(),
+          uploadResult.url,
+          duration,
+          (chunk) => {
+            this.aiStreamingText.update((text) => text + chunk);
+            this.shouldScrollToBottom = true;
+          },
+        );
 
-      if (result.adminActive) {
-        this.adminActive.set(true);
+        const fullResponse = this.aiStreamingText();
+        if (fullResponse) {
+          this.messages.update((msgs) => [
+            ...msgs,
+            {
+              id: 'ai-voice-' + Date.now(),
+              threadId: this.threadId(),
+              role: 'assistant' as const,
+              content: fullResponse,
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        }
+
+        if (result.adminActive) {
+          this.adminActive.set(true);
+        }
       }
     } catch {
       // Upload or send failed — show error
@@ -1520,6 +1597,25 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   confirmEscalate(): void {
     this.showEscalateDialog.set(false);
     this.escalateThread();
+  }
+
+  dismissChat(): void {
+    this.showCloseDialog.set(false);
+
+    if (this.pendingCategory()) {
+      // Lazy mode — no thread created, just navigate back
+      this.chatBubbleService.deactivate();
+      this.goBack();
+      return;
+    }
+
+    this.supportService.dismissThread(this.threadId()).subscribe({
+      next: () => {
+        this.showResolution.set(true);
+        this.chatBubbleService.deactivate();
+        this.goBack();
+      },
+    });
   }
 
   escalateThread(): void {
@@ -1645,7 +1741,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         },
       );
 
-      const fullResponse = this.aiStreamingText();
+      const fullResponse = this.aiStreamingText().replace(/\s*\[ESCALADE\]\s*/g, '').trim();
       if (fullResponse) {
         this.messages.update((msgs) => [
           ...msgs,
@@ -1659,7 +1755,12 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         ]);
       }
 
-      if (result.adminActive) {
+      if (result.escalationNeeded) {
+        this.isEscalated.set(true);
+        this.showResolution.set(true);
+        this.shouldScrollToBottom = true;
+        this.chatBubbleService.deactivate();
+      } else if (result.adminActive) {
         this.adminActive.set(true);
       } else if (result.autoClosed || result.threadClosed) {
         this.threadClosed.set(true);
