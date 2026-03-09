@@ -163,6 +163,7 @@ export interface AdminSettings {
   supportPhoneNumber: string;
   supportAiEnabled: boolean;
   supportMaxAiMessages: number;
+  supportAiSuggestionsEnabled: boolean;
 }
 
 // ─── Audit Log ────────────────────────────────────────

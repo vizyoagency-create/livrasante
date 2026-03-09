@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { IconComponent } from '@livrasante/ui';
-import { LsPageComponent, LsSpinnerComponent } from '../../../shared/components';
+import { LsPageComponent } from '../../../shared/components';
 import { SupportService } from '../../../core/services/support.service';
 import { SupportCategory, FaqCategory } from '../../../core/models/support.models';
 import { FAQ_CATEGORIES } from './faq-data';
@@ -10,7 +10,7 @@ import { FAQ_CATEGORIES } from './faq-data';
 @Component({
   selector: 'app-services',
   standalone: true,
-  imports: [IconComponent, LsPageComponent, LsSpinnerComponent],
+  imports: [IconComponent, LsPageComponent],
   template: `
     <app-ls-page>
       <div class="services-page">
@@ -121,13 +121,8 @@ import { FAQ_CATEGORIES } from './faq-data';
               class="cta-button"
               type="button"
               (click)="startChat('OTHER')"
-              [disabled]="isCreatingThread()"
             >
-              @if (isCreatingThread()) {
-                <app-ls-spinner size="sm" />
-              } @else {
-                <ui-icon name="chat" size="sm" />
-              }
+              <ui-icon name="chat" size="sm" />
               <span>Discuter avec l'assistant IA</span>
             </button>
           } @else {
@@ -640,7 +635,6 @@ export class ServicesPage implements OnInit {
   readonly expandedQuestion = signal<string | null>(null);
   readonly phoneNumber = signal('+33 1 23 45 67 89');
   readonly aiEnabled = signal(true);
-  readonly isCreatingThread = signal(false);
 
   ngOnInit(): void {
     this.supportService.getSettings().subscribe({
@@ -679,27 +673,8 @@ export class ServicesPage implements OnInit {
   }
 
   startChat(category: SupportCategory): void {
-    if (this.isCreatingThread()) return;
-    this.isCreatingThread.set(true);
-
-    const defaultMessage =
-      category === 'OTHER'
-        ? 'Bonjour, j\'ai besoin d\'aide.'
-        : `Bonjour, j'ai un problème concernant : ${this.getCategoryLabel(category)}.`;
-
-    this.supportService.createThread(category, defaultMessage).subscribe({
-      next: (response) => {
-        this.isCreatingThread.set(false);
-        this.router.navigate(['/client/services/chat', response.threadId]);
-      },
-      error: () => {
-        this.isCreatingThread.set(false);
-      },
+    this.router.navigate(['/client/services/chat'], {
+      queryParams: { category },
     });
-  }
-
-  private getCategoryLabel(category: SupportCategory): string {
-    const cat = FAQ_CATEGORIES.find((c) => c.id === category);
-    return cat?.label ?? category;
   }
 }

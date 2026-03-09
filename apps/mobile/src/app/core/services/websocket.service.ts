@@ -182,6 +182,10 @@ export class WebSocketService implements OnDestroy {
     this.socket?.emit('leave-support', { threadId });
   }
 
+  emitSupportTyping(threadId: string): void {
+    this.socket?.emit('support:typing', { threadId });
+  }
+
   ngOnDestroy(): void {
     this.disconnect();
     this.orderStatus$.complete();

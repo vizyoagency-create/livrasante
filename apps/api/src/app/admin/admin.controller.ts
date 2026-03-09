@@ -321,7 +321,18 @@ export class AdminController {
       adminId,
       dto.content,
     );
-    this.chatGateway.emitSupportNewMessage(threadId, message);
+    // WS emission already handled inside addAdminMessage() — no duplicate here
     return message;
+  }
+
+  @Post('support/threads/:id/suggestions')
+  @ApiOperation({ summary: 'Get AI-generated reply suggestions for a support thread' })
+  async getSupportSuggestions(@Param('id') threadId: string) {
+    const enabled = await this.supportService.isAiSuggestionsEnabled();
+    if (!enabled) {
+      return { suggestions: [] };
+    }
+    const suggestions = await this.supportService.generateSuggestions(threadId);
+    return { suggestions };
   }
 }

@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   supportPhoneNumber: '+33 1 23 45 67 89',
   supportAiEnabled: true,
   supportMaxAiMessages: 10,
+  supportAiSuggestionsEnabled: false,
 };
 
 @Injectable()

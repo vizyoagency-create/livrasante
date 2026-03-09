@@ -154,6 +154,10 @@ export class AdminService {
     return this.api.post<SupportMessage>(`/admin/support/threads/${threadId}/messages`, { content });
   }
 
+  getSupportSuggestions(threadId: string): Observable<{ suggestions: string[] }> {
+    return this.api.post<{ suggestions: string[] }>(`/admin/support/threads/${threadId}/suggestions`, {});
+  }
+
   // ─── Settings ─────────────────────────────────────────
 
   getSettings(): Observable<AdminSettings> {

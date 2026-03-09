@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Anthropic from '@anthropic-ai/sdk';
-import { SupportContext, buildReportPrompt } from './prompts/system-prompt';
+import { SupportContext, buildReportPrompt, buildSuggestionPrompt } from './prompts/system-prompt';
 
 export interface IncidentReport {
   summary: string;
@@ -93,6 +93,46 @@ export class SupportAiService {
     } catch (error) {
       this.logger.error('Failed to generate incident report', error);
       return null;
+    }
+  }
+
+  async generateSuggestions(
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+    context: SupportContext,
+  ): Promise<string[]> {
+    if (!this.client) {
+      return [];
+    }
+
+    try {
+      const response = await this.client.messages.create({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 512,
+        system: buildSuggestionPrompt(context),
+        messages: [
+          ...messages,
+          {
+            role: 'user' as const,
+            content: 'Propose 3 réponses suggérées en JSON array.',
+          },
+        ],
+      });
+
+      const text =
+        response.content[0].type === 'text' ? response.content[0].text : '';
+
+      // Extract JSON array from response
+      const jsonMatch = text.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) {
+        this.logger.warn('Failed to extract JSON from AI suggestions response');
+        return [];
+      }
+
+      const suggestions = JSON.parse(jsonMatch[0]) as string[];
+      return suggestions.slice(0, 3);
+    } catch (error) {
+      this.logger.error('Failed to generate suggestions', error);
+      return [];
     }
   }
 }

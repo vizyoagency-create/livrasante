@@ -67,6 +67,44 @@ import {
                 }
               </div>
 
+              <!-- Client typing indicator -->
+              @if (isClientTyping()) {
+                <div class="flex items-center gap-2 mt-3 px-1">
+                  <div class="flex gap-1">
+                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                    <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+                  </div>
+                  <span class="text-xs text-gray-400 italic">Le client est en train d'écrire...</span>
+                </div>
+              }
+
+              <!-- AI Suggestions widget -->
+              @if (thread()!.status !== 'RESOLVED' && suggestionsEnabled()) {
+                <div class="mt-3 border-t border-gray-100 pt-3">
+                  @if (suggestions().length > 0) {
+                    <div class="flex flex-wrap gap-2">
+                      @for (suggestion of suggestions(); track suggestion) {
+                        <button (click)="useSuggestion(suggestion)"
+                          class="text-xs bg-violet-50 text-violet-700 border border-violet-200 rounded-full px-3 py-1.5 hover:bg-violet-100 transition-colors text-left max-w-full truncate">
+                          {{ suggestion }}
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <button (click)="loadSuggestions()" [disabled]="isLoadingSuggestions()"
+                      class="text-xs text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1.5 disabled:opacity-50">
+                      @if (isLoadingSuggestions()) {
+                        <svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                        Génération...
+                      } @else {
+                        🤖 Suggestions IA
+                      }
+                    </button>
+                  }
+                </div>
+              }
+
               <!-- Admin message input -->
               @if (thread()!.status !== 'RESOLVED') {
                 <div class="mt-4 flex gap-2 border-t border-gray-100 pt-4">
@@ -189,7 +227,7 @@ import {
                 <h3 class="text-base font-semibold text-gray-900 mb-3">Actions</h3>
                 <div class="space-y-2">
                   @if (thread()!.status !== 'ESCALATED') {
-                    <button (click)="escalate()"
+                    <button (click)="showEscalateDialog.set(true)"
                       class="w-full text-sm bg-orange-50 text-orange-700 hover:bg-orange-100 px-4 py-2 rounded-lg font-medium transition-colors">
                       Escalader
                     </button>
@@ -210,6 +248,36 @@ import {
             {{ toast()!.message }}
           </div>
         }
+
+        <!-- Escalade confirmation dialog -->
+        @if (showEscalateDialog()) {
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" (click)="showEscalateDialog.set(false)">
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6" (click)="$event.stopPropagation()">
+              <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-lg">⚠️</div>
+                <h3 class="text-lg font-semibold text-gray-900">Escalader ce ticket ?</h3>
+              </div>
+              <p class="text-sm text-gray-600 mb-2">
+                L'escalade marque ce ticket comme <span class="font-semibold text-orange-700">prioritaire</span> et change son statut en « Escaladé ».
+              </p>
+              <p class="text-sm text-gray-500 mb-6">
+                Utilisez cette action pour signaler qu'un ticket nécessite une attention particulière, même sans envoyer de message. L'IA cessera de répondre automatiquement au client.
+              </p>
+              <div class="flex gap-3 justify-end">
+                <button (click)="showEscalateDialog.set(false)"
+                  class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                  Non, annuler
+                </button>
+                <button (click)="confirmEscalate()"
+                  class="px-4 py-2 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition-colors">
+                  Oui, escalader
+                </button>
+              </div>
+            </div>
+          </div>
+        }
       }
     </div>
   `,
@@ -225,9 +293,15 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly isLoading = signal(true);
   readonly isSending = signal(false);
   readonly toast = signal<{ type: string; message: string } | null>(null);
+  readonly showEscalateDialog = signal(false);
+  readonly isClientTyping = signal(false);
+  readonly suggestionsEnabled = signal(false);
+  readonly suggestions = signal<string[]>([]);
+  readonly isLoadingSuggestions = signal(false);
   newMessage = '';
   private shouldScrollToBottom = false;
   private threadId: string | null = null;
+  private typingHideTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -236,6 +310,12 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
       this.loadThread(id);
       this.setupWebSocket(id);
     }
+    // Load AI suggestions setting
+    this.adminService.getSettings().subscribe({
+      next: (settings) => {
+        this.suggestionsEnabled.set(settings.supportAiSuggestionsEnabled ?? false);
+      },
+    });
   }
 
   ngAfterViewChecked(): void {
@@ -252,6 +332,8 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
     }
     this.wsService.off('support:new-message');
     this.wsService.off('support:thread-updated');
+    this.wsService.off('support:typing');
+    if (this.typingHideTimer) clearTimeout(this.typingHideTimer);
   }
 
   sendMessage(): void {
@@ -259,6 +341,7 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
     if (!content || !this.threadId || this.isSending()) return;
 
     this.isSending.set(true);
+    this.suggestions.set([]); // Reset suggestions after sending
     this.adminService.sendSupportMessage(this.threadId, content).subscribe({
       next: () => {
         this.newMessage = '';
@@ -269,6 +352,31 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
         this.showToast('error', "Erreur lors de l'envoi du message");
       },
     });
+  }
+
+  loadSuggestions(): void {
+    if (!this.threadId || this.isLoadingSuggestions()) return;
+    this.isLoadingSuggestions.set(true);
+    this.adminService.getSupportSuggestions(this.threadId).subscribe({
+      next: (res) => {
+        this.suggestions.set(res.suggestions);
+        this.isLoadingSuggestions.set(false);
+      },
+      error: () => {
+        this.isLoadingSuggestions.set(false);
+        this.showToast('error', 'Erreur lors de la génération des suggestions');
+      },
+    });
+  }
+
+  useSuggestion(text: string): void {
+    this.newMessage = text;
+    this.suggestions.set([]);
+  }
+
+  confirmEscalate(): void {
+    this.showEscalateDialog.set(false);
+    this.escalate();
   }
 
   escalate(): void {
@@ -434,6 +542,18 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
             status: data.status as SupportThreadStatus,
           });
         }
+      },
+    );
+
+    this.wsService.on<{ threadId: string; userId: string }>(
+      'support:typing',
+      (data) => {
+        if (data.threadId !== threadId) return;
+        this.isClientTyping.set(true);
+        if (this.typingHideTimer) clearTimeout(this.typingHideTimer);
+        this.typingHideTimer = setTimeout(() => {
+          this.isClientTyping.set(false);
+        }, 3000);
       },
     );
   }

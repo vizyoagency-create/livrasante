@@ -116,6 +116,26 @@ Commence à orienter la conversation vers une résolution concrète. Si le probl
   return '';
 }
 
+export function buildSuggestionPrompt(ctx: SupportContext): string {
+  return `Tu es un assistant qui aide les conseillers support de LivraSanté à formuler des réponses aux clients.
+
+Contexte :
+- Client : ${ctx.userName}
+- Catégorie : ${ctx.category}
+${ctx.orderId ? `- Commande : #${ctx.orderId.slice(-6).toUpperCase()} (statut : ${ctx.orderStatus ?? 'inconnu'})` : '- Pas de commande liée'}
+
+Analyse la conversation ci-dessus et propose exactement 3 réponses courtes et pertinentes que le conseiller pourrait envoyer au client.
+
+Règles :
+- Chaque suggestion doit faire 1 à 2 phrases maximum
+- Ton professionnel mais chaleureux, tutoiement
+- Les 3 suggestions doivent être différentes (par exemple : réponse empathique, solution concrète, question de clarification)
+- Réponds UNIQUEMENT avec un JSON array de 3 strings, sans texte autour
+
+Exemple de format attendu :
+["Suggestion 1", "Suggestion 2", "Suggestion 3"]`;
+}
+
 export function buildReportPrompt(ctx: SupportContext): string {
   return `Analyse la conversation de support ci-dessus et génère un rapport d'incident structuré en JSON.
 

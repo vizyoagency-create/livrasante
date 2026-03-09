@@ -544,6 +544,53 @@ export class SupportService {
     return message;
   }
 
+  async isAiSuggestionsEnabled(): Promise<boolean> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key: 'supportAiSuggestionsEnabled' },
+    });
+    return setting ? (setting.value as boolean) : false;
+  }
+
+  async generateSuggestions(threadId: string): Promise<string[]> {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+        user: { select: { displayName: true, email: true, phone: true } },
+        order: {
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            pharmacy: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    if (!thread) throw new NotFoundException('Conversation introuvable');
+
+    const ctx: SupportContext = {
+      userName: thread.user.displayName,
+      userPhone: thread.user.phone ?? undefined,
+      userEmail: thread.user.email ?? undefined,
+      category: thread.category,
+      orderId: thread.order?.id,
+      orderStatus: thread.order?.status,
+      orderPharmacy: thread.order?.pharmacy?.name,
+      orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
+    };
+
+    const messages = thread.messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: m.content,
+      }));
+
+    return this.aiService.generateSuggestions(messages, ctx);
+  }
+
   async hasAdminIntervened(threadId: string): Promise<boolean> {
     const count = await this.prisma.supportMessage.count({
       where: { threadId, role: 'admin' },

@@ -173,6 +173,18 @@ import { AdminSettings } from '../../../core/models/admin.models';
                   [(ngModel)]="form.supportMaxAiMessages" />
                 <p class="text-xs text-gray-400 mt-1">La conversation sera clôturée automatiquement après ce nombre de réponses IA (rapport généré)</p>
               </div>
+
+              <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <label for="set-ai-suggestions" class="text-sm font-medium text-gray-700">Suggestions IA (admin)</label>
+                  <p class="text-xs text-gray-400">Proposer des réponses générées par l'IA aux conseillers dans la page de détail d'un ticket</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="set-ai-suggestions" type="checkbox" class="sr-only peer"
+                    [(ngModel)]="form.supportAiSuggestionsEnabled" />
+                  <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-primary-600 after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full"></div>
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -211,6 +223,7 @@ export class AdminSettingsPage implements OnInit {
     supportPhoneNumber: '',
     supportAiEnabled: true,
     supportMaxAiMessages: 10,
+    supportAiSuggestionsEnabled: false,
   };
 
   ngOnInit(): void { this.loadSettings(); }

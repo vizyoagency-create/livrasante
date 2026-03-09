@@ -320,6 +320,18 @@ export class ChatGateway
     client.leave('support:admin');
   }
 
+  @SubscribeMessage('support:typing')
+  handleSupportTyping(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { threadId: string },
+  ): void {
+    // Relay typing indicator to everyone in the room except the sender
+    client.to(`support:${data.threadId}`).emit('support:typing', {
+      threadId: data.threadId,
+      userId: client.data.userId,
+    });
+  }
+
   // ─── Support Emit Methods ─────────────────────────────────
 
   emitSupportNewMessage(

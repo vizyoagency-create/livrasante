@@ -12,7 +12,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { IconComponent } from '@livrasante/ui';
 import { LsPageComponent, LsSpinnerComponent } from '../../../shared/components';
 import { SupportService } from '../../../core/services/support.service';
@@ -154,14 +154,15 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
               placeholder="Votre message..."
               [(ngModel)]="newMessage"
               (keydown.enter)="send()"
-              [disabled]="isAiTyping()"
+              (input)="onTyping()"
+              [disabled]="isAiTyping() || isCreatingThread()"
               inputmode="text"
             />
             <button
               class="input__send"
               type="button"
               (click)="send()"
-              [disabled]="!newMessage.trim() || isAiTyping()"
+              [disabled]="!newMessage.trim() || isAiTyping() || isCreatingThread()"
             >
               <ui-icon name="send" size="sm" />
             </button>
@@ -659,16 +660,28 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly adminActive = signal(false);
   readonly threadId = signal('');
   readonly category = signal<SupportCategory>('OTHER');
+  readonly pendingCategory = signal<SupportCategory | null>(null);
+  readonly isCreatingThread = signal(false);
 
   newMessage = '';
   private shouldScrollToBottom = false;
   private subscriptions: Subscription[] = [];
+  private typingTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('threadId') ?? '';
-    this.threadId.set(id);
-    this.loadThread();
-    this.setupWebSocket(id);
+    if (id) {
+      // Existing thread mode
+      this.threadId.set(id);
+      this.loadThread();
+      this.setupWebSocket(id);
+    } else {
+      // Lazy mode — thread will be created on first message
+      const category = (this.route.snapshot.queryParamMap.get('category') as SupportCategory) || 'OTHER';
+      this.pendingCategory.set(category);
+      this.category.set(category);
+      this.isLoading.set(false);
+    }
   }
 
   ngAfterViewChecked(): void {
@@ -690,6 +703,16 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.location.back();
   }
 
+  onTyping(): void {
+    if (this.typingTimer) return; // Already debouncing
+    const id = this.threadId();
+    if (!id) return;
+    this.wsService.emitSupportTyping(id);
+    this.typingTimer = setTimeout(() => {
+      this.typingTimer = null;
+    }, 3000);
+  }
+
   getCategoryLabel(): string {
     const labels: Record<SupportCategory, string> = {
       ORDER: 'Commande',
@@ -703,9 +726,15 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   async send(): Promise<void> {
     const content = this.newMessage.trim();
-    if (!content || this.isAiTyping()) return;
+    if (!content || this.isAiTyping() || this.isCreatingThread()) return;
 
     this.newMessage = '';
+
+    // Lazy mode: create thread on first message
+    if (this.pendingCategory()) {
+      await this.createThreadAndSend(content);
+      return;
+    }
 
     // Add user message to UI immediately
     this.messages.update((msgs) => [
@@ -816,6 +845,58 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
+  private async createThreadAndSend(content: string): Promise<void> {
+    this.isCreatingThread.set(true);
+    const pending = this.pendingCategory();
+    if (!pending) return;
+    const category = pending;
+
+    // Add user message to UI immediately
+    this.messages.update((msgs) => [
+      ...msgs,
+      {
+        id: 'temp-' + Date.now(),
+        threadId: '',
+        role: 'user' as const,
+        content,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    this.shouldScrollToBottom = true;
+
+    try {
+      const response = await firstValueFrom(
+        this.supportService.createThread(category, content),
+      );
+
+      // Thread created — switch to normal mode
+      this.threadId.set(response.threadId);
+      this.pendingCategory.set(null);
+      this.isCreatingThread.set(false);
+
+      // Update URL without navigation
+      this.location.replaceState(`/client/services/chat/${response.threadId}`);
+
+      // Setup WebSocket for real-time updates
+      this.setupWebSocket(response.threadId);
+
+      // Trigger initial AI response
+      this.triggerInitialAiResponse();
+    } catch {
+      this.isCreatingThread.set(false);
+      this.messages.update((msgs) => [
+        ...msgs,
+        {
+          id: 'error-' + Date.now(),
+          threadId: '',
+          role: 'assistant' as const,
+          content: 'Désolé, une erreur est survenue lors de la création du ticket. Veuillez réessayer.',
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    }
+  }
+
   private loadThread(): void {
     this.supportService.getThread(this.threadId()).subscribe({
       next: (thread) => {
@@ -895,7 +976,8 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.wsService.supportNewMessage$.subscribe((data) => {
         if (data.threadId !== threadId) return;
         // Skip own user messages (already added optimistically)
-        if (data.message.role === 'user') return;
+        // Skip AI messages (already handled locally via SSE streaming)
+        if (data.message.role === 'user' || data.message.role === 'assistant') return;
         // Dedup by message id
         if (this.messages().some((m) => m.id === data.message.id)) return;
         this.messages.update((msgs) => [...msgs, data.message]);

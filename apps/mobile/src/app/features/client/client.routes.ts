@@ -56,6 +56,13 @@ export const CLIENT_ROUTES: Routes = [
       import('./services/services.page').then((m) => m.ServicesPage),
   },
   {
+    path: 'services/chat',
+    loadComponent: () =>
+      import('./services/support-chat.page').then(
+        (m) => m.SupportChatPage,
+      ),
+  },
+  {
     path: 'services/chat/:threadId',
     loadComponent: () =>
       import('./services/support-chat.page').then(
