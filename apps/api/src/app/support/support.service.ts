@@ -9,7 +9,6 @@ import {
 import { Prisma, SupportCategory, SupportThreadStatus } from '@prisma/client';
 import { PrismaService } from '../prisma';
 import { SupportAiService, IncidentReport } from './support-ai.service';
-import { SpeechService } from './speech.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ChatGateway } from '../chat/chat.gateway';
 import { SupportContext, buildSystemPrompt } from './prompts/system-prompt';
@@ -22,7 +21,6 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly aiService: SupportAiService,
-    private readonly speechService: SpeechService,
     private readonly notifications: NotificationsService,
     @Inject(forwardRef(() => ChatGateway))
     private readonly chatGateway: ChatGateway,
@@ -508,7 +506,7 @@ export class SupportService {
   // ─── Voice transcription ──────────────────────────
 
   async transcribeAudio(audioUrl: string): Promise<string | null> {
-    return this.speechService.transcribe(audioUrl);
+    return this.aiService.transcribeAudio(audioUrl);
   }
 
   async updateMessageTranscription(
