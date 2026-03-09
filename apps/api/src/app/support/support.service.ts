@@ -95,7 +95,13 @@ export class SupportService {
     return thread;
   }
 
-  async addUserMessage(threadId: string, userId: string, content: string) {
+  async addUserMessage(
+    threadId: string,
+    userId: string,
+    content: string,
+    audioUrl?: string,
+    duration?: number,
+  ) {
     // Verify access
     const thread = await this.prisma.supportThread.findUnique({
       where: { id: threadId },
@@ -107,7 +113,7 @@ export class SupportService {
       throw new ForbiddenException('Cette conversation est déjà résolue');
 
     const message = await this.prisma.supportMessage.create({
-      data: { threadId, role: 'user', content },
+      data: { threadId, role: 'user', content, audioUrl, duration },
     });
 
     // Touch thread updatedAt
@@ -128,6 +134,16 @@ export class SupportService {
     });
 
     // Notify all listeners (admin + client) in real-time
+    this.chatGateway.emitSupportNewMessage(threadId, message);
+
+    return message;
+  }
+
+  async addSystemMessage(threadId: string, content: string) {
+    const message = await this.prisma.supportMessage.create({
+      data: { threadId, role: 'system', content },
+    });
+
     this.chatGateway.emitSupportNewMessage(threadId, message);
 
     return message;

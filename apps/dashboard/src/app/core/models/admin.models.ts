@@ -210,6 +210,8 @@ export interface SupportMessage {
   threadId: string;
   role: 'user' | 'assistant' | 'system' | 'admin';
   content: string;
+  audioUrl?: string;
+  duration?: number;
   createdAt: string;
 }
 

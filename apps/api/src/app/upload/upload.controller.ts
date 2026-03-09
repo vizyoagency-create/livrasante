@@ -252,4 +252,24 @@ export class UploadController {
   ) {
     return this.uploadService.upload(file, 'profile-picture', userId);
   }
+
+  @Post('support-audio')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload message vocal support',
+    description:
+      'Upload un message vocal pour le chat support (audio, max 5 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Message vocal uploadé', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadSupportAudio(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'support-audio', userId);
+  }
 }

@@ -97,6 +97,41 @@ export class SupportService {
     return this.readSseStream(response.body, onChunk);
   }
 
+  uploadAudio(blob: Blob): Observable<{ url: string; key: string }> {
+    const file = new File([blob], 'voice-message.webm', { type: 'audio/webm' });
+    return this.api.upload<{ url: string; key: string }>('/upload/support-audio', file);
+  }
+
+  async sendVoiceMessage(
+    threadId: string,
+    audioUrl: string,
+    duration: number,
+    onChunk: (text: string) => void,
+  ): Promise<StreamResult> {
+    const token = await this.storage.getAccessToken();
+    const response = await fetch(
+      `${environment.apiUrl}/support/threads/${threadId}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          content: '[Message vocal]',
+          audioUrl,
+          duration,
+        }),
+      },
+    );
+
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP error ${response.status}`);
+    }
+
+    return this.readSseStream(response.body, onChunk);
+  }
+
   resolveThread(threadId: string): Observable<SupportThread> {
     return this.api.patch<SupportThread>(
       `/support/threads/${threadId}/resolve`,

@@ -18,3 +18,4 @@ export { LsSpinnerComponent } from './ls-spinner.component';
 export { LsPageComponent } from './ls-page.component';
 export { LsRefresherComponent } from './ls-refresher.component';
 export { PharmacyCardComponent } from './pharmacy-card.component';
+export { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';

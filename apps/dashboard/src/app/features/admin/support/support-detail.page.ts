@@ -59,7 +59,16 @@ import {
                       </span>
                       <span class="text-xs text-gray-400">{{ formatDateTime(msg.createdAt) }}</span>
                     </div>
-                    <p class="text-sm text-gray-900 whitespace-pre-wrap">{{ msg.content }}</p>
+                    @if (msg.audioUrl) {
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs text-violet-600 font-medium">Message vocal</span>
+                        <audio controls class="h-8 max-w-[240px]">
+                          <source [src]="msg.audioUrl" type="audio/webm" />
+                        </audio>
+                      </div>
+                    } @else {
+                      <p class="text-sm text-gray-900 whitespace-pre-wrap">{{ msg.content }}</p>
+                    }
                   </div>
                 }
                 @if (thread()!.messages.length === 0) {
@@ -253,8 +262,8 @@ import {
         @if (showEscalateDialog()) {
           <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
           <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" (click)="showEscalateDialog.set(false)">
-            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
-            <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6" (click)="$event.stopPropagation()">
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6" role="document" (click)="$event.stopPropagation()">
               <div class="flex items-center gap-3 mb-4">
                 <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center text-lg">⚠️</div>
                 <h3 class="text-lg font-semibold text-gray-900">Escalader ce ticket ?</h3>

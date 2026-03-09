@@ -30,7 +30,8 @@ export type UploadCategory =
   | 'driver-vehicle'
   | 'product-image'
   | 'delivery-confirmation'
-  | 'profile-picture';
+  | 'profile-picture'
+  | 'support-audio';
 
 /**
  * Types MIME autorisés
@@ -39,6 +40,10 @@ const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',
   'application/pdf',
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/mpeg',
 ];
 
 /**
@@ -55,6 +60,7 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'product-image': 5 * 1024 * 1024,  // 5 MB
   'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
   'profile-picture': 3 * 1024 * 1024,       // 3 MB
+  'support-audio': 5 * 1024 * 1024,        // 5 MB
 };
 
 /**
@@ -71,6 +77,7 @@ const SIGNED_URL_EXPIRY: Record<UploadCategory, number> = {
   'product-image': 3600,   // 1h — images publiques du catalogue
   'delivery-confirmation': 600, // 10 min
   'profile-picture': 3600,     // 1h — photo de profil utilisateur
+  'support-audio': 3600,      // 1h — message vocal support
 };
 
 export interface UploadResult {
@@ -279,6 +286,10 @@ export class UploadService {
       'image/jpeg': '.jpg',
       'image/png': '.png',
       'application/pdf': '.pdf',
+      'audio/webm': '.webm',
+      'audio/ogg': '.ogg',
+      'audio/mp4': '.m4a',
+      'audio/mpeg': '.mp3',
     };
     return map[mime] || '';
   }

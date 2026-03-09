@@ -17,7 +17,9 @@ import { IconComponent } from '@livrasante/ui';
 import { LsPageComponent, LsSpinnerComponent } from '../../../shared/components';
 import { SupportService } from '../../../core/services/support.service';
 import { WebSocketService } from '../../../core/services/websocket.service';
+import { ChatBubbleService } from '../../../core/services/chat-bubble.service';
 import { SupportMessage, SupportCategory } from '../../../core/models/support.models';
+import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
 
 @Component({
   selector: 'app-support-chat',
@@ -28,6 +30,7 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
     IconComponent,
     LsPageComponent,
     LsSpinnerComponent,
+    MarkdownPipe,
   ],
   template: `
     <app-ls-page>
@@ -56,6 +59,18 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
               <app-ls-spinner size="md" />
             </div>
           } @else {
+            <!-- Welcome message (lazy mode, before first message) -->
+            @if (pendingCategory() && messages().length === 0 && !isAiTyping()) {
+              <div class="message message--assistant" style="animation: msg-appear 0.3s ease-out">
+                <div class="message__avatar message__avatar--ai">
+                  <ui-icon name="robot" size="sm" />
+                </div>
+                <div class="message__bubble">
+                  <p class="message__text">Bonjour ! Je suis l'assistant LivraSanté. Décris-moi ton problème et je ferai de mon mieux pour t'aider.</p>
+                </div>
+              </div>
+            }
+
             @for (msg of messages(); track msg.id) {
               <div
                 class="message"
@@ -78,7 +93,21 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
                     <span class="message__label message__label--admin">CONSEILLER</span>
                   }
                   <div class="message__bubble">
-                    <p class="message__text">{{ msg.content }}</p>
+                    @if (msg.audioUrl) {
+                      <div class="audio-player">
+                        <button class="audio-player__btn" type="button" (click)="toggleAudio(msg.id, msg.audioUrl!)">
+                          <ui-icon [name]="playingAudioId() === msg.id ? 'pause' : 'play'" size="sm" />
+                        </button>
+                        <div class="audio-player__info">
+                          <div class="audio-player__bar">
+                            <div class="audio-player__progress" [style.width.%]="playingAudioId() === msg.id ? audioProgress() : 0"></div>
+                          </div>
+                          <span class="audio-player__duration">{{ formatDuration(msg.duration ?? 0) }}</span>
+                        </div>
+                      </div>
+                    } @else {
+                      <p class="message__text" [innerHTML]="msg.content | markdown"></p>
+                    }
                     <span class="message__time">{{ msg.createdAt | date:'HH:mm' }}</span>
                   </div>
                 </div>
@@ -93,7 +122,7 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
                 </div>
                 <div class="message__bubble">
                   @if (aiStreamingText()) {
-                    <p class="message__text">{{ aiStreamingText() }}</p>
+                    <p class="message__text" [innerHTML]="aiStreamingText() | markdown"></p>
                   } @else {
                     <div class="typing-indicator">
                       <span class="typing-dot"></span>
@@ -117,7 +146,7 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
             @if (threadClosed()) {
               <div class="resolution-done">
                 <ui-icon name="service" size="md" />
-                <p>Cette conversation a été clôturée automatiquement. Un rapport a été généré pour notre équipe.</p>
+                <p>Cette conversation a été automatiquement clôturée suite à l'inactivité. Un rapport a été enregistré. Tu peux ouvrir une nouvelle conversation si besoin.</p>
               </div>
             }
 
@@ -129,7 +158,7 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
                   <button class="resolution__btn resolution__btn--yes" type="button" (click)="resolveThread()">
                     Oui, merci
                   </button>
-                  <button class="resolution__btn resolution__btn--no" type="button" (click)="escalateThread()">
+                  <button class="resolution__btn resolution__btn--no" type="button" (click)="showEscalateDialog.set(true)">
                     Non, escalader
                   </button>
                 </div>
@@ -138,8 +167,13 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
 
             @if (showResolution()) {
               <div class="resolution-done">
-                <ui-icon name="check-circle" size="md" />
-                <p>Merci pour votre retour ! Un rapport a été généré.</p>
+                @if (isEscalated()) {
+                  <ui-icon name="headset" size="md" />
+                  <p>Ta demande a été transférée à un conseiller. Tu seras contacté(e) dans les plus brefs délais.</p>
+                } @else {
+                  <ui-icon name="check-circle" size="md" />
+                  <p>Ton problème a été marqué comme résolu. Un rapport a été enregistré. Si le problème persiste, n'hésite pas à ouvrir une nouvelle conversation.</p>
+                }
               </div>
             }
           }
@@ -147,28 +181,92 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
 
         <!-- ═══ Input Bar ═══ -->
         @if (!showResolution() && !threadClosed()) {
-          <div class="chat__input-bar">
-            <input
-              class="input__field"
-              type="text"
-              placeholder="Votre message..."
-              [(ngModel)]="newMessage"
-              (keydown.enter)="send()"
-              (input)="onTyping()"
-              [disabled]="isAiTyping() || isCreatingThread()"
-              inputmode="text"
-            />
-            <button
-              class="input__send"
-              type="button"
-              (click)="send()"
-              [disabled]="!newMessage.trim() || isAiTyping() || isCreatingThread()"
-            >
-              <ui-icon name="send" size="sm" />
-            </button>
-          </div>
+          @if (isRecording()) {
+            <!-- Recording Banner -->
+            <div class="recording-bar">
+              <button class="recording__cancel" type="button" (click)="cancelRecording()">
+                <ui-icon name="close" size="sm" />
+              </button>
+              <div class="recording__indicator">
+                <span class="recording__dot"></span>
+                <span class="recording__timer">{{ formatDuration(recordingDuration()) }}</span>
+              </div>
+              <button class="recording__send" type="button" (click)="stopAndSendRecording()">
+                <ui-icon name="send" size="sm" />
+              </button>
+            </div>
+          } @else {
+            <!-- Normal Input Bar -->
+            <div class="chat__input-bar">
+              <div class="input__toolbar">
+                <button class="toolbar__btn" type="button" (click)="applyFormat('bold')" title="Gras">
+                  <strong>B</strong>
+                </button>
+                <button class="toolbar__btn toolbar__btn--italic" type="button" (click)="applyFormat('italic')" title="Italique">
+                  <em>I</em>
+                </button>
+              </div>
+              <div class="input__row">
+                <textarea
+                  #messageInput
+                  class="input__field"
+                  rows="1"
+                  placeholder="Votre message..."
+                  [(ngModel)]="newMessage"
+                  (keydown)="onKeyDown($event)"
+                  (input)="autoResize($event); onTyping()"
+                  [disabled]="isAiTyping() || isCreatingThread()"
+                  inputmode="text"
+                ></textarea>
+                @if (newMessage.trim()) {
+                  <button
+                    class="input__send"
+                    type="button"
+                    (click)="send()"
+                    [disabled]="isAiTyping() || isCreatingThread()"
+                  >
+                    <ui-icon name="send" size="sm" />
+                  </button>
+                } @else {
+                  <button
+                    class="input__send input__send--mic"
+                    type="button"
+                    (click)="startRecording()"
+                    [disabled]="isAiTyping() || isCreatingThread()"
+                  >
+                    <ui-icon name="microphone" size="sm" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
         }
       </div>
+
+      <!-- ═══ Escalade Confirmation Dialog ═══ -->
+      @if (showEscalateDialog()) {
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+        <div class="dialog-backdrop" role="dialog" (click)="showEscalateDialog.set(false)">
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+          <div class="dialog-card" role="document" (click)="$event.stopPropagation()">
+            <div class="dialog-icon">
+              <ui-icon name="headset" size="md" />
+            </div>
+            <h2 class="dialog-title">Transférer à un conseiller</h2>
+            <p class="dialog-text">
+              Ta demande sera transmise à un conseiller humain qui te contactera dans les plus brefs délais. L'assistant IA ne répondra plus.
+            </p>
+            <div class="dialog-actions">
+              <button class="dialog-btn dialog-btn--cancel" type="button" (click)="showEscalateDialog.set(false)">
+                Annuler
+              </button>
+              <button class="dialog-btn dialog-btn--confirm" type="button" (click)="confirmEscalate()">
+                Oui, transférer
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </app-ls-page>
   `,
   styles: [
@@ -510,25 +608,67 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
       /* ═══ Input Bar ═══ */
       .chat__input-bar {
         display: flex;
-        align-items: center;
-        gap: var(--ls-space-2);
-        padding: var(--ls-space-3) var(--ls-space-4);
-        padding-bottom: calc(var(--ls-space-3) + env(safe-area-inset-bottom, 0px));
+        flex-direction: column;
+        padding: var(--ls-space-2) var(--ls-space-4);
+        padding-bottom: calc(var(--ls-space-2) + env(safe-area-inset-bottom, 0px));
         background: var(--ls-surface-elevated);
         border-top: 1px solid var(--ls-gray-100);
         flex-shrink: 0;
       }
 
+      .input__toolbar {
+        display: flex;
+        gap: 2px;
+        padding: 0 0 var(--ls-space-1);
+      }
+
+      .toolbar__btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: var(--ls-radius-sm);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        font-family: var(--ls-font-family);
+        font-size: 13px;
+        font-weight: var(--ls-font-bold);
+        color: var(--ls-gray-500);
+        -webkit-tap-highlight-color: transparent;
+        transition: background var(--ls-transition-fast), color var(--ls-transition-fast);
+      }
+
+      .toolbar__btn:active {
+        background: rgba(124, 58, 237, 0.1);
+        color: #7c3aed;
+      }
+
+      .toolbar__btn--italic {
+        font-style: italic;
+      }
+
+      .input__row {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--ls-space-2);
+      }
+
       .input__field {
         flex: 1;
-        padding: var(--ls-space-3) var(--ls-space-4);
+        padding: var(--ls-space-2) var(--ls-space-4);
         border: 1px solid var(--ls-gray-200);
-        border-radius: 999px;
+        border-radius: var(--ls-radius-lg);
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-sm);
+        line-height: 1.5;
         color: var(--ls-gray-800);
         background: var(--ls-surface-secondary);
         outline: none;
+        resize: none;
+        max-height: 120px;
+        overflow-y: auto;
         transition: border-color var(--ls-transition-fast);
       }
 
@@ -568,6 +708,244 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
       .input__send:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+      }
+
+      /* ═══ Recording Bar ═══ */
+      .recording-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-3);
+        padding: var(--ls-space-3) var(--ls-space-4);
+        padding-bottom: calc(var(--ls-space-3) + env(safe-area-inset-bottom, 0px));
+        background: rgba(239, 68, 68, 0.06);
+        border-top: 1px solid rgba(239, 68, 68, 0.2);
+        flex-shrink: 0;
+        animation: msg-appear 0.2s ease-out;
+      }
+
+      .recording__cancel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+        border: none;
+        cursor: pointer;
+        flex-shrink: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .recording__indicator {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+      }
+
+      .recording__dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ef4444;
+        animation: recording-pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes recording-pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+      }
+
+      .recording__timer {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: #ef4444;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .recording__send {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #059669, #10B981);
+        color: #ffffff;
+        border: none;
+        cursor: pointer;
+        flex-shrink: 0;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform var(--ls-transition-fast);
+      }
+
+      .recording__send:active {
+        transform: scale(0.9);
+      }
+
+      /* ═══ Audio Player ═══ */
+      .audio-player {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
+        min-width: 180px;
+      }
+
+      .audio-player__btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(124, 58, 237, 0.15);
+        color: #7c3aed;
+        border: none;
+        cursor: pointer;
+        flex-shrink: 0;
+        -webkit-tap-highlight-color: transparent;
+        transition: background var(--ls-transition-fast);
+      }
+
+      .message--user .audio-player__btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+      }
+
+      .audio-player__info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .audio-player__bar {
+        height: 4px;
+        background: rgba(124, 58, 237, 0.15);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .message--user .audio-player__bar {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .audio-player__progress {
+        height: 100%;
+        background: #7c3aed;
+        border-radius: 2px;
+        transition: width 0.1s linear;
+      }
+
+      .message--user .audio-player__progress {
+        background: #ffffff;
+      }
+
+      .audio-player__duration {
+        font-size: 10px;
+        opacity: 0.7;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .input__send--mic {
+        background: linear-gradient(135deg, var(--ls-gray-400), var(--ls-gray-500));
+      }
+
+      /* ═══ Escalade Dialog ═══ */
+      .dialog-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 200;
+        padding: var(--ls-space-4);
+        animation: dialog-fadein 0.2s ease-out;
+      }
+
+      @keyframes dialog-fadein {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      .dialog-card {
+        background: var(--ls-surface-elevated);
+        border-radius: var(--ls-radius-xl);
+        padding: var(--ls-space-6);
+        max-width: 340px;
+        width: 100%;
+        text-align: center;
+        box-shadow: var(--ls-shadow-xl);
+        animation: dialog-scalein 0.2s ease-out;
+      }
+
+      @keyframes dialog-scalein {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
+      .dialog-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(124, 58, 237, 0.1);
+        color: #7c3aed;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto var(--ls-space-3);
+      }
+
+      .dialog-title {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-weight: var(--ls-font-bold);
+        font-size: var(--ls-text-base);
+        color: var(--ls-gray-800);
+        margin: 0 0 var(--ls-space-2);
+      }
+
+      .dialog-text {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        color: var(--ls-gray-600);
+        line-height: var(--ls-leading-relaxed);
+        margin: 0 0 var(--ls-space-5);
+      }
+
+      .dialog-actions {
+        display: flex;
+        gap: var(--ls-space-3);
+      }
+
+      .dialog-btn {
+        flex: 1;
+        padding: var(--ls-space-3);
+        border-radius: var(--ls-radius-md);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        cursor: pointer;
+        border: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform var(--ls-transition-fast);
+      }
+
+      .dialog-btn:active {
+        transform: scale(0.96);
+      }
+
+      .dialog-btn--cancel {
+        background: var(--ls-gray-100);
+        color: var(--ls-gray-600);
+      }
+
+      .dialog-btn--confirm {
+        background: linear-gradient(135deg, #5b21b6, #7c3aed);
+        color: #ffffff;
       }
 
       /* ═══ Dark Mode ═══ */
@@ -639,17 +1017,59 @@ import { SupportMessage, SupportCategory } from '../../../core/models/support.mo
         .admin-takeover p {
           color: var(--ls-gray-400);
         }
+
+        .dialog-card {
+          box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .dialog-title {
+          color: var(--ls-gray-100);
+        }
+
+        .dialog-text {
+          color: var(--ls-gray-400);
+        }
+
+        .dialog-icon {
+          background: rgba(124, 58, 237, 0.2);
+          color: #a78bfa;
+        }
+
+        .dialog-btn--cancel {
+          background: rgba(255, 255, 255, 0.08);
+          color: var(--ls-gray-300);
+        }
+
+        .recording-bar {
+          background: rgba(239, 68, 68, 0.1);
+          border-top-color: rgba(239, 68, 68, 0.25);
+        }
+
+        .audio-player__btn {
+          background: rgba(167, 139, 250, 0.2);
+          color: #a78bfa;
+        }
+
+        .audio-player__bar {
+          background: rgba(167, 139, 250, 0.15);
+        }
+
+        .audio-player__progress {
+          background: #a78bfa;
+        }
       }
     `,
   ],
 })
 export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('messagesContainer') messagesContainer!: ElementRef<HTMLDivElement>;
+  @ViewChild('messageInput') messageInput!: ElementRef<HTMLTextAreaElement>;
 
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
   private readonly supportService = inject(SupportService);
   private readonly wsService = inject(WebSocketService);
+  private readonly chatBubbleService = inject(ChatBubbleService);
 
   readonly messages = signal<SupportMessage[]>([]);
   readonly isLoading = signal(true);
@@ -662,13 +1082,27 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly category = signal<SupportCategory>('OTHER');
   readonly pendingCategory = signal<SupportCategory | null>(null);
   readonly isCreatingThread = signal(false);
+  readonly showEscalateDialog = signal(false);
+  readonly isEscalated = signal(false);
+  readonly isRecording = signal(false);
+  readonly recordingDuration = signal(0);
+  readonly playingAudioId = signal<string | null>(null);
+  readonly audioProgress = signal(0);
 
   newMessage = '';
   private shouldScrollToBottom = false;
   private subscriptions: Subscription[] = [];
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private recordingStream: MediaStream | null = null;
+  private recordingInterval: ReturnType<typeof setInterval> | null = null;
+  private recordingChunks: Blob[] = [];
+  private audioElement: HTMLAudioElement | null = null;
 
   ngOnInit(): void {
+    // Reset unread count when entering chat
+    this.chatBubbleService.resetUnread();
+
     const id = this.route.snapshot.paramMap.get('threadId') ?? '';
     if (id) {
       // Existing thread mode
@@ -697,6 +1131,11 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.wsService.leaveSupportThread(id);
     }
     this.subscriptions.forEach((s) => s.unsubscribe());
+    this.cleanupRecording();
+    if (this.audioElement) {
+      this.audioElement.pause();
+      this.audioElement = null;
+    }
   }
 
   goBack(): void {
@@ -724,11 +1163,64 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     return labels[this.category()] ?? 'Support';
   }
 
+  autoResize(event: Event): void {
+    const textarea = event.target as HTMLTextAreaElement;
+    textarea.style.height = 'auto';
+    textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+  }
+
+  onKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.send();
+    }
+  }
+
+  applyFormat(format: 'bold' | 'italic'): void {
+    const textarea = this.messageInput?.nativeElement;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const marker = format === 'bold' ? '**' : '*';
+    const selectedText = this.newMessage.substring(start, end);
+
+    if (selectedText) {
+      this.newMessage =
+        this.newMessage.substring(0, start) +
+        marker + selectedText + marker +
+        this.newMessage.substring(end);
+      // Place cursor after the formatted text
+      setTimeout(() => {
+        textarea.selectionStart = start;
+        textarea.selectionEnd = end + marker.length * 2;
+        textarea.focus();
+      });
+    } else {
+      this.newMessage =
+        this.newMessage.substring(0, start) +
+        marker + marker +
+        this.newMessage.substring(end);
+      // Place cursor between markers
+      setTimeout(() => {
+        const cursorPos = start + marker.length;
+        textarea.selectionStart = cursorPos;
+        textarea.selectionEnd = cursorPos;
+        textarea.focus();
+      });
+    }
+  }
+
   async send(): Promise<void> {
     const content = this.newMessage.trim();
     if (!content || this.isAiTyping() || this.isCreatingThread()) return;
 
     this.newMessage = '';
+    // Reset textarea height after send
+    const textarea = this.messageInput?.nativeElement;
+    if (textarea) {
+      textarea.style.height = 'auto';
+    }
 
     // Lazy mode: create thread on first message
     if (this.pendingCategory()) {
@@ -821,8 +1313,213 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       next: () => {
         this.showResolution.set(true);
         this.shouldScrollToBottom = true;
+        this.chatBubbleService.deactivate();
       },
     });
+  }
+
+  // ─── Voice Recording ──────────────────────────────
+
+  async startRecording(): Promise<void> {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.recordingStream = stream;
+      this.recordingChunks = [];
+
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : 'audio/mp4';
+      this.mediaRecorder = new MediaRecorder(stream, { mimeType });
+
+      this.mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          this.recordingChunks.push(event.data);
+        }
+      };
+
+      this.mediaRecorder.start();
+      this.isRecording.set(true);
+      this.recordingDuration.set(0);
+
+      this.recordingInterval = setInterval(() => {
+        this.recordingDuration.update((d) => d + 1);
+      }, 1000);
+    } catch {
+      // User denied microphone or not available
+    }
+  }
+
+  cancelRecording(): void {
+    this.cleanupRecording();
+    this.isRecording.set(false);
+    this.recordingDuration.set(0);
+  }
+
+  async stopAndSendRecording(): Promise<void> {
+    if (!this.mediaRecorder || this.mediaRecorder.state !== 'recording') return;
+
+    const duration = this.recordingDuration();
+
+    // Stop and collect audio data
+    const audioBlob = await new Promise<Blob>((resolve) => {
+      const recorder = this.mediaRecorder;
+      if (!recorder) return;
+      recorder.onstop = () => {
+        const mimeType = recorder.mimeType || 'audio/webm';
+        resolve(new Blob(this.recordingChunks, { type: mimeType }));
+      };
+      recorder.stop();
+    });
+
+    this.cleanupRecording();
+    this.isRecording.set(false);
+    this.recordingDuration.set(0);
+
+    // Upload audio
+    try {
+      const uploadResult = await firstValueFrom(
+        this.supportService.uploadAudio(audioBlob),
+      );
+
+      // Add user voice message to UI
+      this.messages.update((msgs) => [
+        ...msgs,
+        {
+          id: 'temp-voice-' + Date.now(),
+          threadId: this.threadId(),
+          role: 'user' as const,
+          content: '[Message vocal]',
+          audioUrl: URL.createObjectURL(audioBlob),
+          duration,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      this.shouldScrollToBottom = true;
+
+      // Lazy mode: create thread first
+      if (this.pendingCategory()) {
+        const pending = this.pendingCategory();
+        if (!pending) return;
+        this.isCreatingThread.set(true);
+        const response = await firstValueFrom(
+          this.supportService.createThread(pending, '[Message vocal]'),
+        );
+        this.threadId.set(response.threadId);
+        this.pendingCategory.set(null);
+        this.isCreatingThread.set(false);
+        this.location.replaceState(`/client/services/chat/${response.threadId}`);
+        this.chatBubbleService.activate(response.threadId);
+        this.setupWebSocket(response.threadId);
+      }
+
+      // Send voice message
+      this.isAiTyping.set(true);
+      this.aiStreamingText.set('');
+      const result = await this.supportService.sendVoiceMessage(
+        this.threadId(),
+        uploadResult.url,
+        duration,
+        (chunk) => {
+          this.aiStreamingText.update((text) => text + chunk);
+          this.shouldScrollToBottom = true;
+        },
+      );
+
+      const fullResponse = this.aiStreamingText();
+      if (fullResponse) {
+        this.messages.update((msgs) => [
+          ...msgs,
+          {
+            id: 'ai-voice-' + Date.now(),
+            threadId: this.threadId(),
+            role: 'assistant' as const,
+            content: fullResponse,
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+      }
+
+      if (result.adminActive) {
+        this.adminActive.set(true);
+      }
+    } catch {
+      // Upload or send failed — show error
+      this.messages.update((msgs) => [
+        ...msgs,
+        {
+          id: 'error-voice-' + Date.now(),
+          threadId: this.threadId(),
+          role: 'assistant' as const,
+          content: "Désolé, une erreur est survenue lors de l'envoi du message vocal.",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      this.isAiTyping.set(false);
+      this.aiStreamingText.set('');
+      this.shouldScrollToBottom = true;
+    }
+  }
+
+  private cleanupRecording(): void {
+    if (this.recordingInterval) {
+      clearInterval(this.recordingInterval);
+      this.recordingInterval = null;
+    }
+    if (this.recordingStream) {
+      this.recordingStream.getTracks().forEach((track) => track.stop());
+      this.recordingStream = null;
+    }
+    this.mediaRecorder = null;
+    this.recordingChunks = [];
+  }
+
+  // ─── Audio Playback ──────────────────────────────
+
+  toggleAudio(messageId: string, audioUrl: string): void {
+    if (this.playingAudioId() === messageId) {
+      // Pause
+      this.audioElement?.pause();
+      this.playingAudioId.set(null);
+      this.audioProgress.set(0);
+      return;
+    }
+
+    // Stop any current playback
+    if (this.audioElement) {
+      this.audioElement.pause();
+      this.audioElement = null;
+    }
+
+    this.audioElement = new Audio(audioUrl);
+    this.playingAudioId.set(messageId);
+    this.audioProgress.set(0);
+
+    this.audioElement.ontimeupdate = () => {
+      const el = this.audioElement;
+      if (el && el.duration) {
+        this.audioProgress.set((el.currentTime / el.duration) * 100);
+      }
+    };
+
+    this.audioElement.onended = () => {
+      this.playingAudioId.set(null);
+      this.audioProgress.set(0);
+      this.audioElement = null;
+    };
+
+    this.audioElement.play();
+  }
+
+  formatDuration(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  confirmEscalate(): void {
+    this.showEscalateDialog.set(false);
+    this.escalateThread();
   }
 
   escalateThread(): void {
@@ -835,12 +1532,14 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
             threadId: this.threadId(),
             role: 'assistant' as const,
             content:
-              'Votre demande a été transférée à notre équipe support. Un conseiller vous contactera dans les plus brefs délais.',
+              'Ta demande a été transférée à un conseiller. Tu seras contacté(e) dans les plus brefs délais.',
             createdAt: new Date().toISOString(),
           },
         ]);
+        this.isEscalated.set(true);
         this.showResolution.set(true);
         this.shouldScrollToBottom = true;
+        this.chatBubbleService.deactivate();
       },
     });
   }
@@ -877,6 +1576,9 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       // Update URL without navigation
       this.location.replaceState(`/client/services/chat/${response.threadId}`);
 
+      // Activate chat bubble
+      this.chatBubbleService.activate(response.threadId);
+
       // Setup WebSocket for real-time updates
       this.setupWebSocket(response.threadId);
 
@@ -907,6 +1609,12 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
         if (thread.status === 'RESOLVED' || thread.status === 'ESCALATED') {
           this.showResolution.set(true);
+          if (thread.status === 'ESCALATED') {
+            this.isEscalated.set(true);
+          }
+        } else if (thread.status === 'OPEN') {
+          // Activate chat bubble for active threads
+          this.chatBubbleService.activate(this.threadId());
         }
 
         // If thread was just created and has only user message, trigger first AI response

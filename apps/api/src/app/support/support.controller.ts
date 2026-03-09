@@ -78,7 +78,26 @@ export class SupportController {
       }
 
       // 2. Store user message
-      await this.supportService.addUserMessage(threadId, userId, dto.content);
+      await this.supportService.addUserMessage(
+        threadId,
+        userId,
+        dto.content,
+        dto.audioUrl,
+        dto.duration,
+      );
+
+      // 2a. Voice message — no AI response, notify for human handling
+      if (dto.audioUrl) {
+        const systemMsg = await this.supportService.addSystemMessage(
+          threadId,
+          'Message vocal reçu. Un conseiller écoutera votre message.',
+        );
+        res.write(
+          `data: ${JSON.stringify({ type: 'chunk', text: systemMsg.content })}\n\n`,
+        );
+        res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+        return;
+      }
 
       // 2b. Check if admin has intervened — skip AI response
       const adminIntervened =

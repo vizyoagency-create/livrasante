@@ -346,6 +346,8 @@ model SupportMessage {
   threadId  String
   role      String   // "user" | "assistant" | "system"
   content   String
+  audioUrl  String?
+  duration  Int?     // audio duration in seconds
   createdAt DateTime @default(now())
 
   thread SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
