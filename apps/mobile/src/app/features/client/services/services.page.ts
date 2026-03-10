@@ -31,10 +31,27 @@ import { FAQ_CATEGORIES } from './faq-data';
               </div>
             </div>
           </div>
+          <div class="header__stats-row">
+            <div class="header__stat">
+              <ui-icon name="chat" size="sm" />
+              <span>IA 24/7</span>
+            </div>
+            <div class="header__stat-divider"></div>
+            <div class="header__stat">
+              <ui-icon name="call" size="sm" />
+              <span>Appel direct</span>
+            </div>
+            <div class="header__stat-divider"></div>
+            <div class="header__stat">
+              <ui-icon name="shield" size="sm" />
+              <span>FAQ complète</span>
+            </div>
+          </div>
         </div>
 
         <!-- ═══ Phone Call Card ═══ -->
         <button class="phone-card" type="button" (click)="callSupport()">
+          <div class="phone-card__accent"></div>
           <div class="phone-card__icon">
             <ui-icon name="call" size="md" />
           </div>
@@ -49,11 +66,15 @@ import { FAQ_CATEGORIES } from './faq-data';
 
         <!-- ═══ FAQ Section ═══ -->
         <div class="page__section">
-          <h2 class="section__title">Questions fréquentes</h2>
+          <h2 class="section__title">
+            <span class="section__title-dot"></span>
+            Questions fréquentes
+          </h2>
 
           @for (cat of faqCategories(); track cat.id; let i = $index) {
             <div
               class="faq-category"
+              [class.faq-category--expanded]="expandedCategory() === cat.id"
               [style.animation-delay]="i * 60 + 'ms'"
             >
               <!-- Category Header -->
@@ -62,10 +83,14 @@ import { FAQ_CATEGORIES } from './faq-data';
                 type="button"
                 (click)="toggleCategory(cat.id)"
               >
+                <div class="faq-category__accent" [style.background]="cat.color"></div>
                 <div class="faq-category__icon" [style.background]="cat.color + '15'" [style.color]="cat.color">
                   <ui-icon [name]="cat.icon" size="sm" />
                 </div>
                 <span class="faq-category__label">{{ cat.label }}</span>
+                <span class="faq-category__count" [style.background]="cat.color + '12'" [style.color]="cat.color">
+                  {{ cat.questions.length }}
+                </span>
                 <div class="faq-category__arrow" [class.faq-category__arrow--open]="expandedCategory() === cat.id">
                   <ui-icon name="chevron-forward" size="sm" />
                 </div>
@@ -145,6 +170,9 @@ import { FAQ_CATEGORIES } from './faq-data';
       .services-page {
         min-height: 100%;
         padding-bottom: var(--ls-space-10);
+        background:
+          radial-gradient(ellipse at 50% 0%, rgba(124, 58, 237, 0.03) 0%, transparent 60%),
+          var(--ls-surface-secondary);
       }
 
       /* ═══ Gradient Header ═══ */
@@ -154,6 +182,31 @@ import { FAQ_CATEGORIES } from './faq-data';
         position: relative;
         border-bottom-left-radius: var(--ls-radius-xl);
         border-bottom-right-radius: var(--ls-radius-xl);
+        overflow: hidden;
+      }
+
+      .page__header::before {
+        content: '';
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.06);
+        top: -30px;
+        right: -20px;
+        pointer-events: none;
+      }
+
+      .page__header::after {
+        content: '';
+        position: absolute;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.04);
+        bottom: 10px;
+        left: -15px;
+        pointer-events: none;
       }
 
       .header__safe-area {
@@ -165,6 +218,8 @@ import { FAQ_CATEGORIES } from './faq-data';
         align-items: center;
         gap: var(--ls-space-3);
         padding: var(--ls-space-3) 0 var(--ls-space-1);
+        position: relative;
+        z-index: 1;
       }
 
       .header__back {
@@ -235,14 +290,60 @@ import { FAQ_CATEGORIES } from './faq-data';
         line-height: 1;
       }
 
+      /* ─── Header Stats Row ─── */
+      .header__stats-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--ls-space-3);
+        padding: var(--ls-space-2) 0 var(--ls-space-1);
+        margin-top: var(--ls-space-2);
+        position: relative;
+        z-index: 1;
+      }
+
+      .header__stat {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: rgba(255, 255, 255, 0.85);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        font-weight: var(--ls-font-medium);
+        opacity: 0;
+        animation: ls-fadeIn 0.3s ease-out both;
+      }
+
+      .header__stat:nth-child(1) { animation-delay: 0.15s; }
+      .header__stat:nth-child(3) { animation-delay: 0.25s; }
+      .header__stat:nth-child(5) { animation-delay: 0.35s; }
+
+      .header__stat-divider {
+        width: 1px;
+        height: 14px;
+        background: rgba(255, 255, 255, 0.2);
+        flex-shrink: 0;
+      }
+
       /* ═══ Phone Call Card ═══ */
+      @keyframes phone-card-in {
+        from {
+          opacity: 0;
+          transform: translateY(-10px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
       .phone-card {
         display: flex;
         align-items: center;
         gap: var(--ls-space-3);
         margin: calc(-1 * var(--ls-space-3)) var(--ls-space-4) 0;
-        padding: var(--ls-space-4);
-        background: var(--ls-surface-elevated);
+        padding: var(--ls-space-4) var(--ls-space-4) var(--ls-space-4) 0;
+        background: linear-gradient(135deg, var(--ls-surface-elevated), rgba(124, 58, 237, 0.03));
         border-radius: var(--ls-radius-lg);
         box-shadow: var(--ls-shadow-lg);
         border: none;
@@ -254,11 +355,20 @@ import { FAQ_CATEGORIES } from './faq-data';
         -webkit-tap-highlight-color: transparent;
         transition: transform var(--ls-transition-fast),
           box-shadow var(--ls-transition-fast);
+        animation: phone-card-in 0.5s ease-out both;
       }
 
       .phone-card:active {
         transform: scale(0.98);
         box-shadow: var(--ls-shadow-md);
+      }
+
+      .phone-card__accent {
+        width: 4px;
+        align-self: stretch;
+        background: linear-gradient(180deg, #7c3aed, #a78bfa);
+        border-radius: 0 4px 4px 0;
+        flex-shrink: 0;
       }
 
       .phone-card__icon {
@@ -271,6 +381,7 @@ import { FAQ_CATEGORIES } from './faq-data';
         justify-content: center;
         color: #ffffff;
         flex-shrink: 0;
+        animation: ls-pulse 2.5s ease-in-out infinite;
       }
 
       .phone-card__info {
@@ -306,11 +417,22 @@ import { FAQ_CATEGORIES } from './faq-data';
       }
 
       .section__title {
+        display: flex;
+        align-items: center;
+        gap: var(--ls-space-2);
         font-family: 'Montserrat', 'Inter', sans-serif;
         font-weight: var(--ls-font-bold);
         font-size: var(--ls-text-base);
         color: var(--ls-gray-800);
         margin: 0 0 var(--ls-space-3);
+      }
+
+      .section__title-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #7c3aed;
+        flex-shrink: 0;
       }
 
       /* ─── FAQ Category ─── */
@@ -333,6 +455,11 @@ import { FAQ_CATEGORIES } from './faq-data';
         margin-bottom: var(--ls-space-3);
         overflow: hidden;
         animation: card-slide-up 0.4s ease-out both;
+        transition: box-shadow var(--ls-transition-fast);
+      }
+
+      .faq-category--expanded {
+        box-shadow: var(--ls-shadow-lg);
       }
 
       .faq-category__header {
@@ -340,7 +467,7 @@ import { FAQ_CATEGORIES } from './faq-data';
         align-items: center;
         gap: var(--ls-space-3);
         width: 100%;
-        padding: var(--ls-space-4);
+        padding: var(--ls-space-4) var(--ls-space-4) var(--ls-space-4) 0;
         background: none;
         border: none;
         cursor: pointer;
@@ -349,14 +476,32 @@ import { FAQ_CATEGORIES } from './faq-data';
         font-family: var(--ls-font-family);
       }
 
+      .faq-category__accent {
+        width: 4px;
+        align-self: stretch;
+        border-radius: 0 4px 4px 0;
+        flex-shrink: 0;
+        opacity: 0.5;
+        transition: opacity var(--ls-transition-fast);
+      }
+
+      .faq-category--expanded .faq-category__accent {
+        opacity: 1;
+      }
+
       .faq-category__icon {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         border-radius: var(--ls-radius-md);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        transition: transform var(--ls-transition-fast);
+      }
+
+      .faq-category--expanded .faq-category__icon {
+        transform: scale(1.08);
       }
 
       .faq-category__label {
@@ -364,6 +509,19 @@ import { FAQ_CATEGORIES } from './faq-data';
         font-weight: var(--ls-font-semibold);
         font-size: var(--ls-text-sm);
         color: var(--ls-gray-800);
+      }
+
+      .faq-category__count {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        border-radius: var(--ls-radius-full);
+        font-family: var(--ls-font-family);
+        font-size: 11px;
+        font-weight: var(--ls-font-bold);
+        flex-shrink: 0;
       }
 
       .faq-category__arrow {
@@ -427,10 +585,18 @@ import { FAQ_CATEGORIES } from './faq-data';
         color: var(--ls-gray-500);
         line-height: var(--ls-leading-base);
         margin: 0 0 var(--ls-space-3);
-        padding-left: var(--ls-space-1);
+        padding-left: var(--ls-space-3);
+        border-left: 2px solid rgba(124, 58, 237, 0.2);
+        animation: ls-fadeIn 0.2s ease-out both;
       }
 
       /* Chat button inside FAQ category */
+      @keyframes shimmer-slide {
+        0% { left: -100%; }
+        50% { left: 100%; }
+        100% { left: 100%; }
+      }
+
       .faq-category__chat-btn {
         display: flex;
         align-items: center;
@@ -439,16 +605,30 @@ import { FAQ_CATEGORIES } from './faq-data';
         width: 100%;
         padding: var(--ls-space-3);
         margin-top: var(--ls-space-3);
-        background: rgba(124, 58, 237, 0.08);
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(124, 58, 237, 0.04));
         color: #7c3aed;
-        border: 1px solid rgba(124, 58, 237, 0.2);
-        border-radius: var(--ls-radius-md);
+        border: 1px solid rgba(124, 58, 237, 0.15);
+        border-radius: var(--ls-radius-lg);
         font-family: var(--ls-font-family);
         font-size: var(--ls-text-sm);
         font-weight: var(--ls-font-semibold);
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
         transition: background var(--ls-transition-fast);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .faq-category__chat-btn::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 50%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(124, 58, 237, 0.08), transparent);
+        animation: shimmer-slide 3s ease-in-out infinite;
+        pointer-events: none;
       }
 
       .faq-category__chat-btn:active {
@@ -456,8 +636,15 @@ import { FAQ_CATEGORIES } from './faq-data';
       }
 
       /* ═══ CTA Button ═══ */
+      @keyframes cta-shimmer {
+        0% { left: -100%; }
+        40% { left: 150%; }
+        100% { left: 150%; }
+      }
+
       .page__cta {
         padding: var(--ls-space-4) var(--ls-space-4) 0;
+        animation: ls-fadeInUp 0.5s ease-out 0.5s both;
       }
 
       .cta-button {
@@ -479,6 +666,20 @@ import { FAQ_CATEGORIES } from './faq-data';
         -webkit-tap-highlight-color: transparent;
         transition: transform var(--ls-transition-fast),
           box-shadow var(--ls-transition-fast);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .cta-button::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 50%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+        animation: cta-shimmer 4s ease-in-out infinite;
+        pointer-events: none;
       }
 
       .cta-button:active {
@@ -538,12 +739,31 @@ import { FAQ_CATEGORIES } from './faq-data';
 
       /* ═══ Dark Mode ═══ */
       @media (prefers-color-scheme: dark) {
+        .services-page {
+          background:
+            radial-gradient(ellipse at 50% 0%, rgba(124, 58, 237, 0.06) 0%, transparent 60%),
+            var(--ls-surface-secondary);
+        }
+
         .page__header {
           background: linear-gradient(135deg, #3b1470, #5b21b6, #7c3aed);
         }
 
+        .page__header::before {
+          background: rgba(255, 255, 255, 0.04);
+        }
+
+        .page__header::after {
+          background: rgba(255, 255, 255, 0.02);
+        }
+
         .phone-card {
+          background: linear-gradient(135deg, var(--ls-surface-elevated), rgba(124, 58, 237, 0.06));
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .phone-card__accent {
+          background: linear-gradient(180deg, #5b21b6, #7c3aed);
         }
 
         .phone-card__title {
@@ -558,12 +778,24 @@ import { FAQ_CATEGORIES } from './faq-data';
           color: var(--ls-gray-600);
         }
 
+        .phone-card__icon {
+          background: linear-gradient(135deg, #3b1470, #5b21b6);
+        }
+
         .section__title {
           color: var(--ls-gray-100);
         }
 
+        .section__title-dot {
+          background: #a78bfa;
+        }
+
         .faq-category {
           border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .faq-category--expanded {
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         }
 
         .faq-category__content {
@@ -588,20 +820,17 @@ import { FAQ_CATEGORIES } from './faq-data';
 
         .faq-item__answer {
           color: var(--ls-gray-400);
+          border-left-color: rgba(124, 58, 237, 0.3);
         }
 
         .faq-category__chat-btn {
-          background: rgba(124, 58, 237, 0.12);
+          background: linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(124, 58, 237, 0.06));
           border-color: rgba(124, 58, 237, 0.25);
           color: #a78bfa;
         }
 
         .cta-button {
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        }
-
-        .phone-card__icon {
-          background: linear-gradient(135deg, #3b1470, #5b21b6);
         }
 
         .cta-disabled {

@@ -277,7 +277,9 @@ export class SupportListPage implements OnInit, OnDestroy {
     });
 
     this.wsService.on('support:thread-updated', () => {
+      // Double reload: immediate for status changes, delayed for async report generation
       this.loadData();
+      setTimeout(() => this.loadData(), 5000);
     });
   }
 

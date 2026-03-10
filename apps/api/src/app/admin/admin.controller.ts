@@ -309,6 +309,15 @@ export class AdminController {
     return this.supportService.resolveThreadAdmin(threadId);
   }
 
+  @Patch('support/threads/:id/client-chat')
+  @ApiOperation({ summary: 'Toggle client chat enabled/disabled' })
+  toggleClientChat(
+    @Param('id') threadId: string,
+    @Body() dto: { enabled: boolean },
+  ) {
+    return this.supportService.toggleClientChat(threadId, dto.enabled);
+  }
+
   @Post('support/threads/:id/messages')
   @ApiOperation({ summary: 'Send admin message into a support thread' })
   async sendSupportMessage(
@@ -323,6 +332,12 @@ export class AdminController {
     );
     // WS emission already handled inside addAdminMessage() — no duplicate here
     return message;
+  }
+
+  @Post('support/threads/:id/report')
+  @ApiOperation({ summary: 'Generate AI incident report for a support thread' })
+  generateSupportReport(@Param('id') threadId: string) {
+    return this.supportService.generateReportManual(threadId);
   }
 
   @Post('support/threads/:id/suggestions')

@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
   supportMaxAiMessages: 10,
   supportAiSuggestionsEnabled: false,
   supportVoiceAiEnabled: false,
+  supportAutoReportEnabled: true,
 };
 
 @Injectable()

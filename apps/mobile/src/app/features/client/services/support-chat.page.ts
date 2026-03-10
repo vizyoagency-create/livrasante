@@ -49,7 +49,7 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
               <h1 class="header__title">Assistant LivraSanté</h1>
               <span class="header__badge">{{ getCategoryLabel() }}</span>
             </div>
-            @if (!showResolution() && !threadClosed()) {
+            @if (chatEndState() === 'active') {
               <button class="header__close" (click)="showCloseDialog.set(true)" type="button">
                 <ui-icon name="close" size="sm" />
               </button>
@@ -133,24 +133,16 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
               </div>
             }
 
-            <!-- Admin takeover banner -->
-            @if (adminActive()) {
+            <!-- Admin takeover indicator (only when chat still active) -->
+            @if (adminActive() && chatEndState() === 'active') {
               <div class="admin-takeover">
                 <ui-icon name="headset" size="md" />
                 <p>Un conseiller humain a pris en charge votre demande. Il vous répondra directement dans ce chat.</p>
               </div>
             }
 
-            <!-- Auto-closure banner -->
-            @if (threadClosed()) {
-              <div class="resolution-done">
-                <ui-icon name="service" size="md" />
-                <p>Cette conversation a été automatiquement clôturée suite à l'inactivité. Un rapport a été enregistré. Tu peux ouvrir une nouvelle conversation si besoin.</p>
-              </div>
-            }
-
-            <!-- Resolution banner (manual) -->
-            @if (!threadClosed() && !showResolution() && !adminActive() && !isAiTyping() && messages().length >= 4) {
+            <!-- Resolution prompt -->
+            @if (chatEndState() === 'active' && !adminActive() && !isAiTyping() && messages().length >= 4) {
               <div class="resolution-banner">
                 <p class="resolution__text">Problème résolu ?</p>
                 <div class="resolution__actions">
@@ -164,14 +156,18 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
               </div>
             }
 
-            @if (showResolution()) {
+            <!-- End state banner (single, mutually exclusive) -->
+            @if (chatEndState() !== 'active') {
               <div class="resolution-done">
-                @if (isEscalated()) {
+                @if (chatEndState() === 'chat_disabled') {
+                  <ui-icon name="service" size="md" />
+                  <p>Le chat est temporairement indisponible. Un conseiller traite ta demande, merci de patienter.</p>
+                } @else if (chatEndState() === 'escalated') {
                   <ui-icon name="headset" size="md" />
                   <p>Ta demande a été transférée à un conseiller. Tu seras contacté(e) dans les plus brefs délais.</p>
                 } @else {
                   <ui-icon name="check-circle" size="md" />
-                  <p>Ton problème a été marqué comme résolu. Un rapport a été enregistré. Si le problème persiste, n'hésite pas à ouvrir une nouvelle conversation.</p>
+                  <p>La conversation est terminée. Nous allons analyser votre demande et vous recontacter rapidement si nécessaire.</p>
                 }
               </div>
             }
@@ -179,7 +175,7 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
         </div>
 
         <!-- ═══ Input Bar ═══ -->
-        @if (!showResolution() && !threadClosed()) {
+        @if (chatEndState() === 'active') {
           @if (isRecording()) {
             <!-- Recording Banner -->
             <div class="recording-bar">
@@ -272,22 +268,37 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
         <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
         <div class="dialog-backdrop" role="dialog" (click)="showCloseDialog.set(false)">
           <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
-          <div class="dialog-card" role="document" (click)="$event.stopPropagation()">
+          <div class="dialog-card dialog-card--wide" role="document" (click)="$event.stopPropagation()">
             <div class="dialog-icon">
               <ui-icon name="close" size="md" />
             </div>
-            <h2 class="dialog-title">Clôturer la conversation ?</h2>
+            <h2 class="dialog-title">Que souhaites-tu faire ?</h2>
             <p class="dialog-text">
-              La conversation sera fermée. Tu pourras en ouvrir une nouvelle si besoin.
+              Tu peux revenir à l'accueil tout en gardant la conversation ouverte, ou la clôturer définitivement.
             </p>
-            <div class="dialog-actions">
-              <button class="dialog-btn dialog-btn--cancel" type="button" (click)="showCloseDialog.set(false)">
-                Annuler
+            <div class="close-options">
+              <button class="close-option" type="button" (click)="leaveChat()">
+                <div class="close-option__icon close-option__icon--back">
+                  <ui-icon name="chevron-left" size="sm" />
+                </div>
+                <div class="close-option__content">
+                  <span class="close-option__label">Retourner à l'accueil</span>
+                  <span class="close-option__desc">La conversation reste ouverte. Tu pourras la reprendre plus tard.</span>
+                </div>
               </button>
-              <button class="dialog-btn dialog-btn--confirm" type="button" (click)="dismissChat()">
-                Oui, clôturer
+              <button class="close-option close-option--danger" type="button" (click)="dismissChat()">
+                <div class="close-option__icon close-option__icon--close">
+                  <ui-icon name="close" size="sm" />
+                </div>
+                <div class="close-option__content">
+                  <span class="close-option__label">Clôturer la conversation</span>
+                  <span class="close-option__desc">La conversation sera fermée définitivement. Tu pourras en ouvrir une nouvelle.</span>
+                </div>
               </button>
             </div>
+            <button class="dialog-btn-text" type="button" (click)="showCloseDialog.set(false)">
+              Annuler
+            </button>
           </div>
         </div>
       }
@@ -1018,6 +1029,99 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
         color: #ffffff;
       }
 
+      .dialog-card--wide {
+        max-width: 360px;
+      }
+
+      .dialog-btn-text {
+        background: none;
+        border: none;
+        color: var(--ls-gray-500);
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-medium);
+        cursor: pointer;
+        padding: var(--ls-space-2) var(--ls-space-4);
+        margin-top: var(--ls-space-2);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .close-options {
+        display: flex;
+        flex-direction: column;
+        gap: var(--ls-space-3);
+        margin-bottom: var(--ls-space-2);
+      }
+
+      .close-option {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--ls-space-3);
+        padding: var(--ls-space-3);
+        border-radius: var(--ls-radius-lg);
+        border: 1.5px solid var(--ls-gray-200);
+        background: var(--ls-surface-elevated);
+        cursor: pointer;
+        text-align: left;
+        transition: border-color var(--ls-transition-fast), background var(--ls-transition-fast);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .close-option:active {
+        transform: scale(0.98);
+      }
+
+      .close-option:hover {
+        border-color: #7c3aed;
+        background: rgba(124, 58, 237, 0.04);
+      }
+
+      .close-option--danger:hover {
+        border-color: #ef4444;
+        background: rgba(239, 68, 68, 0.04);
+      }
+
+      .close-option__icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: var(--ls-radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 2px;
+      }
+
+      .close-option__icon--back {
+        background: rgba(124, 58, 237, 0.1);
+        color: #7c3aed;
+      }
+
+      .close-option__icon--close {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+      }
+
+      .close-option__content {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .close-option__label {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-sm);
+        font-weight: var(--ls-font-semibold);
+        color: var(--ls-gray-800);
+      }
+
+      .close-option__desc {
+        font-family: var(--ls-font-family);
+        font-size: var(--ls-text-xs);
+        color: var(--ls-gray-500);
+        line-height: var(--ls-leading-relaxed);
+      }
+
       /* ═══ Dark Mode ═══ */
       @media (prefers-color-scheme: dark) {
         .chat__header {
@@ -1110,6 +1214,43 @@ import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
           color: var(--ls-gray-300);
         }
 
+        .dialog-btn-text {
+          color: var(--ls-gray-500);
+        }
+
+        .close-option {
+          border-color: rgba(255, 255, 255, 0.1);
+          background: rgba(255, 255, 255, 0.04);
+        }
+
+        .close-option:hover {
+          border-color: #a78bfa;
+          background: rgba(124, 58, 237, 0.1);
+        }
+
+        .close-option--danger:hover {
+          border-color: #f87171;
+          background: rgba(239, 68, 68, 0.1);
+        }
+
+        .close-option__icon--back {
+          background: rgba(124, 58, 237, 0.2);
+          color: #a78bfa;
+        }
+
+        .close-option__icon--close {
+          background: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+        }
+
+        .close-option__label {
+          color: var(--ls-gray-100);
+        }
+
+        .close-option__desc {
+          color: var(--ls-gray-400);
+        }
+
         .recording-bar {
           background: rgba(239, 68, 68, 0.1);
           border-top-color: rgba(239, 68, 68, 0.25);
@@ -1149,8 +1290,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly isLoading = signal(true);
   readonly isAiTyping = signal(false);
   readonly aiStreamingText = signal('');
-  readonly showResolution = signal(false);
-  readonly threadClosed = signal(false);
+  readonly chatEndState = signal<'active' | 'auto_closed' | 'resolved' | 'dismissed' | 'escalated' | 'chat_disabled' | 'admin_resolved'>('active');
   readonly adminActive = signal(false);
   readonly threadId = signal('');
   readonly category = signal<SupportCategory>('OTHER');
@@ -1158,7 +1298,6 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly isCreatingThread = signal(false);
   readonly showEscalateDialog = signal(false);
   readonly showCloseDialog = signal(false);
-  readonly isEscalated = signal(false);
   readonly isRecording = signal(false);
   readonly recordingDuration = signal(0);
   readonly playingAudioId = signal<string | null>(null);
@@ -1178,8 +1317,8 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private audioElement: HTMLAudioElement | null = null;
 
   ngOnInit(): void {
-    // Reset unread count when entering chat
-    this.chatBubbleService.resetUnread();
+    // Mark chat as open to suppress unread counting while viewing
+    this.chatBubbleService.setChatOpen(true);
 
     const id = this.route.snapshot.paramMap.get('threadId') ?? '';
     if (id) {
@@ -1212,8 +1351,9 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    this.chatBubbleService.setChatOpen(false);
     const id = this.threadId();
-    if (id) {
+    if (id && !this.chatBubbleService.isVisible()) {
       this.wsService.leaveSupportThread(id);
     }
     this.subscriptions.forEach((s) => s.unsubscribe());
@@ -1358,28 +1498,13 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
       // Handle admin takeover, auto-escalation, auto-closure or thread closed
       if (result.escalationNeeded) {
-        this.isEscalated.set(true);
-        this.showResolution.set(true);
+        this.adminActive.set(true);
         this.shouldScrollToBottom = true;
-        this.chatBubbleService.deactivate();
       } else if (result.adminActive) {
         this.adminActive.set(true);
         this.shouldScrollToBottom = true;
-      } else if (result.autoClosed) {
-        this.threadClosed.set(true);
-      } else if (result.threadClosed) {
-        this.threadClosed.set(true);
-        this.messages.update((msgs) => [
-          ...msgs,
-          {
-            id: 'system-closed-' + Date.now(),
-            threadId: this.threadId(),
-            role: 'assistant' as const,
-            content:
-              'Le nombre maximum de messages a été atteint. Cette conversation est maintenant clôturée.',
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+      } else if (result.autoClosed || result.threadClosed) {
+        this.chatEndState.set('auto_closed');
       }
     } catch {
       this.messages.update((msgs) => [
@@ -1402,7 +1527,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
   resolveThread(): void {
     this.supportService.resolveThread(this.threadId()).subscribe({
       next: () => {
-        this.showResolution.set(true);
+        this.chatEndState.set('resolved');
         this.shouldScrollToBottom = true;
         this.chatBubbleService.deactivate();
       },
@@ -1599,13 +1724,11 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         }
 
         if (result.escalationNeeded) {
-          this.isEscalated.set(true);
-          this.showResolution.set(true);
-          this.chatBubbleService.deactivate();
+          this.adminActive.set(true);
         } else if (result.adminActive) {
           this.adminActive.set(true);
         } else if (result.autoClosed || result.threadClosed) {
-          this.threadClosed.set(true);
+          this.chatEndState.set('auto_closed');
         }
       }
     } catch {
@@ -1692,6 +1815,11 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.escalateThread();
   }
 
+  leaveChat(): void {
+    this.showCloseDialog.set(false);
+    this.goBack();
+  }
+
   dismissChat(): void {
     this.showCloseDialog.set(false);
 
@@ -1704,7 +1832,7 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
     this.supportService.dismissThread(this.threadId()).subscribe({
       next: () => {
-        this.showResolution.set(true);
+        this.chatEndState.set('dismissed');
         this.chatBubbleService.deactivate();
         this.goBack();
       },
@@ -1725,10 +1853,9 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
             createdAt: new Date().toISOString(),
           },
         ]);
-        this.isEscalated.set(true);
-        this.showResolution.set(true);
+        this.chatEndState.set('escalated');
+        this.adminActive.set(true);
         this.shouldScrollToBottom = true;
-        this.chatBubbleService.deactivate();
       },
     });
   }
@@ -1807,14 +1934,18 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
         this.isLoading.set(false);
         this.shouldScrollToBottom = true;
 
-        if (thread.status === 'RESOLVED' || thread.status === 'ESCALATED') {
-          this.showResolution.set(true);
-          if (thread.status === 'ESCALATED') {
-            this.isEscalated.set(true);
-          }
-        } else if (thread.status === 'OPEN') {
-          // Activate chat bubble for active threads
+        if (thread.status === 'RESOLVED') {
+          this.chatEndState.set('resolved');
+        } else if (thread.status === 'ESCALATED') {
+          this.adminActive.set(true);
           this.chatBubbleService.activate(this.threadId());
+        } else if (thread.status === 'OPEN') {
+          this.chatBubbleService.activate(this.threadId());
+        }
+
+        // If admin disabled client chat (hide bubble but keep WS room)
+        if (thread.clientChatEnabled === false) {
+          this.chatEndState.set('chat_disabled');
         }
 
         // If thread was just created and has only user message, trigger first AI response
@@ -1871,14 +2002,12 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
       }
 
       if (result.escalationNeeded) {
-        this.isEscalated.set(true);
-        this.showResolution.set(true);
+        this.adminActive.set(true);
         this.shouldScrollToBottom = true;
-        this.chatBubbleService.deactivate();
       } else if (result.adminActive) {
         this.adminActive.set(true);
       } else if (result.autoClosed || result.threadClosed) {
-        this.threadClosed.set(true);
+        this.chatEndState.set('auto_closed');
       }
     } catch {
       // Silently handle initial response failure
@@ -1919,9 +2048,15 @@ export class SupportChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.subscriptions.push(
       this.wsService.supportThreadUpdated$.subscribe((data) => {
         if (data.threadId !== threadId) return;
-        if (data.status === 'RESOLVED') {
-          this.showResolution.set(true);
+        if (data.status === 'RESOLVED' && this.chatEndState() === 'active') {
+          this.chatEndState.set('admin_resolved');
           this.shouldScrollToBottom = true;
+        }
+        if (data.clientChatEnabled === false) {
+          this.chatEndState.set('chat_disabled');
+        }
+        if (data.clientChatEnabled === true && this.chatEndState() === 'chat_disabled') {
+          this.chatEndState.set('active');
         }
       }),
     );

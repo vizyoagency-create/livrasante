@@ -19,6 +19,7 @@ export interface SupportThread {
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
+  clientChatEnabled?: boolean;
   _count?: { messages: number };
 }
 

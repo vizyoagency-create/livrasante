@@ -158,6 +158,14 @@ export class AdminService {
     return this.api.post<{ suggestions: string[] }>(`/admin/support/threads/${threadId}/suggestions`, {});
   }
 
+  toggleClientChat(threadId: string, enabled: boolean): Observable<{ clientChatEnabled: boolean }> {
+    return this.api.patch<{ clientChatEnabled: boolean }>(`/admin/support/threads/${threadId}/client-chat`, { enabled });
+  }
+
+  generateSupportReport(threadId: string): Observable<unknown> {
+    return this.api.post(`/admin/support/threads/${threadId}/report`, {});
+  }
+
   // ─── Settings ─────────────────────────────────────────
 
   getSettings(): Observable<AdminSettings> {

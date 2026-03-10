@@ -12,6 +12,7 @@ export class ChatBubbleService implements OnDestroy {
   readonly activeThreadId = signal<string | null>(null);
   readonly unreadCount = signal(0);
   readonly isVisible = signal(false);
+  private readonly isChatOpen = signal(false);
 
   private subscriptions: Subscription[] = [];
   private initialized = false;
@@ -38,20 +39,28 @@ export class ChatBubbleService implements OnDestroy {
       this.wsService.supportNewMessage$.subscribe((data) => {
         const threadId = this.activeThreadId();
         if (!threadId || data.threadId !== threadId) return;
-        // Only count messages from admin/assistant (not own user messages)
-        if (data.message.role !== 'user') {
+        // Only count messages from admin/assistant when user is NOT on the chat page
+        if (data.message.role !== 'user' && !this.isChatOpen()) {
           this.unreadCount.update((c) => c + 1);
         }
       }),
     );
 
-    // Listen for thread status changes (resolved/escalated → hide bubble)
+    // Listen for thread status changes and client chat toggle
     this.subscriptions.push(
       this.wsService.supportThreadUpdated$.subscribe((data) => {
         const threadId = this.activeThreadId();
         if (!threadId || data.threadId !== threadId) return;
-        if (data.status === 'RESOLVED' || data.status === 'ESCALATED') {
+        if (data.status === 'RESOLVED') {
           this.deactivate();
+        }
+        // Admin toggled client chat — just toggle visibility (keep WS room alive)
+        if (data.clientChatEnabled === false) {
+          this.isVisible.set(false);
+          this.unreadCount.set(0);
+        }
+        if (data.clientChatEnabled === true) {
+          this.isVisible.set(true);
         }
       }),
     );
@@ -61,9 +70,15 @@ export class ChatBubbleService implements OnDestroy {
    * Activate the chat bubble for a given thread.
    */
   activate(threadId: string): void {
+    // Leave old room if switching threads
+    const oldThread = this.activeThreadId();
+    if (oldThread && oldThread !== threadId) {
+      this.wsService.leaveSupportThread(oldThread);
+    }
     this.activeThreadId.set(threadId);
     this.isVisible.set(true);
     this.unreadCount.set(0);
+    this.wsService.joinSupportThread(threadId);
     Preferences.set({ key: STORAGE_KEY, value: threadId });
   }
 
@@ -86,6 +101,17 @@ export class ChatBubbleService implements OnDestroy {
    */
   resetUnread(): void {
     this.unreadCount.set(0);
+  }
+
+  /**
+   * Mark the chat page as open/closed to suppress unread counting
+   * while the user is actively viewing messages.
+   */
+  setChatOpen(open: boolean): void {
+    this.isChatOpen.set(open);
+    if (open) {
+      this.unreadCount.set(0);
+    }
   }
 
   ngOnDestroy(): void {

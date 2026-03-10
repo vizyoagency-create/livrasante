@@ -345,7 +345,7 @@ export class ChatGateway
 
   emitSupportThreadUpdated(
     threadId: string,
-    update: { status?: string; updatedAt?: Date },
+    update: { status?: string; updatedAt?: Date; clientChatEnabled?: boolean },
   ): void {
     this.server
       .to(`support:${threadId}`)

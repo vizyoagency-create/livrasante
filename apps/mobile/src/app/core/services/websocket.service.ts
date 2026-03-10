@@ -54,7 +54,7 @@ export class WebSocketService implements OnDestroy {
 
   // Support event streams
   readonly supportNewMessage$ = new Subject<{ threadId: string; message: SupportMessage }>();
-  readonly supportThreadUpdated$ = new Subject<{ threadId: string; status?: string; updatedAt?: string }>();
+  readonly supportThreadUpdated$ = new Subject<{ threadId: string; status?: string; updatedAt?: string; clientChatEnabled?: boolean }>();
 
   async connect(): Promise<void> {
     if (this.socket?.connected) return;
@@ -129,7 +129,7 @@ export class WebSocketService implements OnDestroy {
 
     this.socket.on(
       'support:thread-updated',
-      (data: { threadId: string; status?: string; updatedAt?: string }) => {
+      (data: { threadId: string; status?: string; updatedAt?: string; clientChatEnabled?: boolean }) => {
         this.supportThreadUpdated$.next(data);
       },
     );

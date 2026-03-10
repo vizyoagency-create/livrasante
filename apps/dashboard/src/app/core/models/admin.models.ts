@@ -165,6 +165,7 @@ export interface AdminSettings {
   supportMaxAiMessages: number;
   supportAiSuggestionsEnabled: boolean;
   supportVoiceAiEnabled: boolean;
+  supportAutoReportEnabled: boolean;
 }
 
 // ─── Audit Log ────────────────────────────────────────
@@ -193,6 +194,7 @@ export interface AdminSupportThread {
   severity: SupportSeverity | null;
   summary: string | null;
   report: SupportReport | null;
+  clientChatEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;

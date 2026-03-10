@@ -66,6 +66,12 @@ import {
                           <source [src]="msg.audioUrl" type="audio/webm" />
                         </audio>
                       </div>
+                      @if (msg.transcription) {
+                        <div class="mt-1.5 pl-2 border-l-2 border-violet-200">
+                          <p class="text-xs text-violet-500 font-medium mb-0.5">Transcription :</p>
+                          <p class="text-sm text-gray-700 italic">{{ msg.transcription }}</p>
+                        </div>
+                      }
                     } @else {
                       <p class="text-sm text-gray-900 whitespace-pre-wrap">{{ msg.content }}</p>
                     }
@@ -188,7 +194,7 @@ import {
             <!-- AI Report -->
             @if (thread()!.report) {
               <div class="bg-violet-50 rounded-xl border border-violet-200 p-6">
-                <h3 class="text-base font-semibold text-violet-900 mb-3">🤖 Rapport IA</h3>
+                <h3 class="text-base font-semibold text-violet-900 mb-3">Rapport IA</h3>
                 <div class="space-y-3">
                   <div>
                     <p class="text-xs text-violet-500 uppercase mb-1">Résumé</p>
@@ -210,7 +216,7 @@ import {
                   </div>
                   @if (thread()!.report!.requiresHumanAction) {
                     <div class="bg-orange-100 border border-orange-200 rounded-lg p-3">
-                      <p class="text-xs font-semibold text-orange-700">⚠️ Action humaine requise</p>
+                      <p class="text-xs font-semibold text-orange-700">Action humaine requise</p>
                     </div>
                   }
                   @if (thread()!.report!.recommendedActions.length > 0) {
@@ -228,6 +234,15 @@ import {
                   }
                 </div>
               </div>
+            } @else {
+              <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <h3 class="text-base font-semibold text-gray-900 mb-2">Rapport IA</h3>
+                <p class="text-sm text-gray-500 mb-3">Aucun rapport n'a été généré pour cette conversation.</p>
+                <button (click)="generateReport()" [disabled]="isGeneratingReport()"
+                  class="w-full text-sm bg-violet-50 text-violet-700 hover:bg-violet-100 disabled:opacity-50 px-4 py-2 rounded-lg font-medium transition-colors">
+                  {{ isGeneratingReport() ? 'Génération en cours...' : 'Générer un rapport IA' }}
+                </button>
+              </div>
             }
 
             <!-- Actions -->
@@ -244,6 +259,20 @@ import {
                   <button (click)="resolve()"
                     class="w-full text-sm bg-green-50 text-green-700 hover:bg-green-100 px-4 py-2 rounded-lg font-medium transition-colors">
                     Marquer résolu
+                  </button>
+                </div>
+                <!-- Client chat toggle -->
+                <div class="flex items-center justify-between border-t border-gray-100 mt-3 pt-3">
+                  <div>
+                    <p class="text-sm font-medium text-gray-700">Chat client</p>
+                    <p class="text-xs text-gray-400">Afficher/masquer le chat côté client</p>
+                  </div>
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+                  <button (click)="toggleClientChat()" type="button"
+                    class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                    [class]="thread()!.clientChatEnabled ? 'bg-emerald-500' : 'bg-gray-300'">
+                    <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
+                      [class]="thread()!.clientChatEnabled ? 'translate-x-6' : 'translate-x-1'"></span>
                   </button>
                 </div>
               </div>
@@ -307,6 +336,7 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly suggestionsEnabled = signal(false);
   readonly suggestions = signal<string[]>([]);
   readonly isLoadingSuggestions = signal(false);
+  readonly isGeneratingReport = signal(false);
   newMessage = '';
   private shouldScrollToBottom = false;
   private threadId: string | null = null;
@@ -409,6 +439,36 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
         this.loadThread(id);
       },
       error: () => this.showToast('error', 'Erreur lors de la résolution'),
+    });
+  }
+
+  generateReport(): void {
+    const id = this.thread()?.id;
+    if (!id) return;
+    this.isGeneratingReport.set(true);
+    this.adminService.generateSupportReport(id).subscribe({
+      next: () => {
+        this.isGeneratingReport.set(false);
+        this.showToast('success', 'Rapport généré');
+        this.loadThread(id);
+      },
+      error: () => {
+        this.isGeneratingReport.set(false);
+        this.showToast('error', 'Erreur lors de la génération du rapport');
+      },
+    });
+  }
+
+  toggleClientChat(): void {
+    const t = this.thread();
+    if (!t) return;
+    const newValue = !t.clientChatEnabled;
+    this.adminService.toggleClientChat(t.id, newValue).subscribe({
+      next: () => {
+        this.thread.update((current) => current ? { ...current, clientChatEnabled: newValue } : current);
+        this.showToast('success', newValue ? 'Chat client activé' : 'Chat client désactivé');
+      },
+      error: () => this.showToast('error', 'Erreur lors du changement'),
     });
   }
 
@@ -550,6 +610,11 @@ export class SupportDetailPage implements OnInit, OnDestroy, AfterViewChecked {
             ...current,
             status: data.status as SupportThreadStatus,
           });
+          // Reload full thread data to get report, resolvedAt, etc.
+          if (data.status === 'RESOLVED') {
+            this.loadThread(threadId);
+            setTimeout(() => this.loadThread(threadId), 5000);
+          }
         }
       },
     );

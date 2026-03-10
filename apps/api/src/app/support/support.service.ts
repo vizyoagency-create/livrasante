@@ -217,56 +217,17 @@ export class SupportService {
   async resolveThread(userId: string, threadId: string) {
     const thread = await this.prisma.supportThread.findUnique({
       where: { id: threadId },
-      include: {
-        messages: { orderBy: { createdAt: 'asc' } },
-        user: { select: { displayName: true, email: true, phone: true } },
-        order: {
-          select: {
-            id: true,
-            status: true,
-            createdAt: true,
-            pharmacy: { select: { name: true } },
-          },
-        },
-      },
     });
 
     if (!thread) throw new NotFoundException('Conversation introuvable');
     if (thread.userId !== userId)
       throw new ForbiddenException('Accès non autorisé');
 
-    // Generate incident report via AI
-    const ctx: SupportContext = {
-      userName: thread.user.displayName,
-      userPhone: thread.user.phone ?? undefined,
-      userEmail: thread.user.email ?? undefined,
-      category: thread.category,
-      orderId: thread.order?.id,
-      orderStatus: thread.order?.status,
-      orderPharmacy: thread.order?.pharmacy?.name,
-      orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
-    };
-
-    const aiMessages = thread.messages
-      .filter((m) => m.role !== 'system')
-      .map((m) => ({
-        role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.transcription
-          ? `[Transcription du message vocal] ${m.transcription}`
-          : m.content,
-      }));
-
-    const report = await this.aiService.generateIncidentReport(aiMessages, ctx);
-
-    // Update thread with resolution info
     const updated = await this.prisma.supportThread.update({
       where: { id: threadId },
       data: {
         status: SupportThreadStatus.RESOLVED,
         resolvedAt: new Date(),
-        severity: report?.severity ?? null,
-        summary: report?.summary ?? null,
-        report: (report as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
       },
     });
 
@@ -275,17 +236,12 @@ export class SupportService {
       updatedAt: new Date(),
     });
 
+    // Generate report (respects auto-report setting)
+    const report = await this.generateAndSaveReport(threadId);
+
     this.logger.log(
       `Support thread ${threadId} resolved (severity: ${report?.severity ?? 'unknown'})`,
     );
-
-    // Notify admins if high/critical
-    if (
-      report?.severity === 'HIGH' ||
-      report?.severity === 'CRITICAL'
-    ) {
-      await this.notifyAdmins(thread.id, report);
-    }
 
     return updated;
   }
@@ -351,6 +307,9 @@ export class SupportService {
       status: 'RESOLVED',
       updatedAt: new Date(),
     });
+
+    // Generate report (respects auto-report setting)
+    await this.generateAndSaveReport(threadId);
 
     this.logger.log(`Support thread ${threadId} dismissed by user`);
     return updated;
@@ -460,6 +419,10 @@ export class SupportService {
       status: 'RESOLVED',
       updatedAt: new Date(),
     });
+
+    // Generate report (respects auto-report setting)
+    await this.generateAndSaveReport(threadId);
+
     return updated;
   }
 
@@ -533,58 +496,15 @@ export class SupportService {
   async autoCloseThread(threadId: string): Promise<IncidentReport | null> {
     const thread = await this.prisma.supportThread.findUnique({
       where: { id: threadId },
-      include: {
-        messages: { orderBy: { createdAt: 'asc' } },
-        user: { select: { displayName: true, email: true, phone: true } },
-        order: {
-          select: {
-            id: true,
-            status: true,
-            createdAt: true,
-            pharmacy: { select: { name: true } },
-          },
-        },
-      },
     });
 
     if (!thread) return null;
-
-    const ctx: SupportContext = {
-      userName: thread.user.displayName,
-      userPhone: thread.user.phone ?? undefined,
-      userEmail: thread.user.email ?? undefined,
-      category: thread.category,
-      orderId: thread.order?.id,
-      orderStatus: thread.order?.status,
-      orderPharmacy: thread.order?.pharmacy?.name,
-      orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
-    };
-
-    const aiMessages = thread.messages
-      .filter((m) => m.role !== 'system')
-      .map((m) => ({
-        role: (m.role === 'user' ? 'user' : 'assistant') as
-          | 'user'
-          | 'assistant',
-        content: m.transcription
-          ? `[Transcription du message vocal] ${m.transcription}`
-          : m.content,
-      }));
-
-    const report = await this.aiService.generateIncidentReport(
-      aiMessages,
-      ctx,
-    );
 
     await this.prisma.supportThread.update({
       where: { id: threadId },
       data: {
         status: SupportThreadStatus.RESOLVED,
         resolvedAt: new Date(),
-        severity: report?.severity ?? null,
-        summary: report?.summary ?? null,
-        report:
-          (report as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
       },
     });
 
@@ -593,16 +513,12 @@ export class SupportService {
       updatedAt: new Date(),
     });
 
+    // Generate report (respects auto-report setting)
+    const report = await this.generateAndSaveReport(threadId);
+
     this.logger.log(
       `Support thread ${threadId} auto-closed (severity: ${report?.severity ?? 'unknown'})`,
     );
-
-    if (
-      report?.severity === 'HIGH' ||
-      report?.severity === 'CRITICAL'
-    ) {
-      await this.notifyAdmins(threadId, report);
-    }
 
     return report;
   }
@@ -636,13 +552,36 @@ export class SupportService {
 
     // Notify client mobile in real-time
     this.chatGateway.emitSupportNewMessage(threadId, message);
-    this.chatGateway.emitSupportThreadUpdated(threadId, {
-      status: 'ESCALATED',
-      updatedAt: new Date(),
-    });
+    if (thread.status === 'OPEN') {
+      this.chatGateway.emitSupportThreadUpdated(threadId, {
+        status: 'ESCALATED',
+        updatedAt: new Date(),
+      });
+    }
 
     this.logger.log(`Admin ${adminId} sent message to thread ${threadId}`);
     return message;
+  }
+
+  async toggleClientChat(threadId: string, enabled: boolean) {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+    });
+    if (!thread) throw new NotFoundException('Conversation introuvable');
+
+    await this.prisma.supportThread.update({
+      where: { id: threadId },
+      data: { clientChatEnabled: enabled },
+    });
+
+    this.chatGateway.emitSupportThreadUpdated(threadId, {
+      clientChatEnabled: enabled,
+    });
+
+    this.logger.log(
+      `Client chat ${enabled ? 'enabled' : 'disabled'} for thread ${threadId}`,
+    );
+    return { clientChatEnabled: enabled };
   }
 
   async isAiSuggestionsEnabled(): Promise<boolean> {
@@ -699,6 +638,105 @@ export class SupportService {
       where: { threadId, role: 'admin' },
     });
     return count > 0;
+  }
+
+  // ─── Report generation ─────────────────────────────
+
+  async isAutoReportEnabled(): Promise<boolean> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key: 'supportAutoReportEnabled' },
+    });
+    return setting ? (setting.value as boolean) : true;
+  }
+
+  /**
+   * Generate and save an AI incident report for a thread.
+   * @param threadId - The thread ID
+   * @param force - If true, skip the auto-report setting check (for manual generation)
+   */
+  private async generateAndSaveReport(
+    threadId: string,
+    force = false,
+  ): Promise<IncidentReport | null> {
+    if (!force) {
+      const autoEnabled = await this.isAutoReportEnabled();
+      if (!autoEnabled) return null;
+    }
+
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+      include: {
+        messages: { orderBy: { createdAt: 'asc' } },
+        user: { select: { displayName: true, email: true, phone: true } },
+        order: {
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            pharmacy: { select: { name: true } },
+          },
+        },
+      },
+    });
+
+    if (!thread || thread.messages.length === 0) return null;
+
+    const ctx: SupportContext = {
+      userName: thread.user.displayName,
+      userPhone: thread.user.phone ?? undefined,
+      userEmail: thread.user.email ?? undefined,
+      category: thread.category,
+      orderId: thread.order?.id,
+      orderStatus: thread.order?.status,
+      orderPharmacy: thread.order?.pharmacy?.name,
+      orderCreatedAt: thread.order?.createdAt?.toLocaleDateString('fr-FR'),
+    };
+
+    const aiMessages = thread.messages
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({
+        role: (m.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: m.transcription
+          ? `[Transcription du message vocal] ${m.transcription}`
+          : m.content,
+      }));
+
+    const report = await this.aiService.generateIncidentReport(aiMessages, ctx);
+
+    if (report) {
+      await this.prisma.supportThread.update({
+        where: { id: threadId },
+        data: {
+          severity: report.severity,
+          summary: report.summary,
+          report: report as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      if (report.severity === 'HIGH' || report.severity === 'CRITICAL') {
+        await this.notifyAdmins(threadId, report);
+      }
+    }
+
+    return report;
+  }
+
+  /**
+   * Generate a report manually (admin action). Skips the auto-report setting.
+   */
+  async generateReportManual(threadId: string): Promise<IncidentReport | null> {
+    const thread = await this.prisma.supportThread.findUnique({
+      where: { id: threadId },
+    });
+    if (!thread) throw new NotFoundException('Conversation introuvable');
+
+    const report = await this.generateAndSaveReport(threadId, true);
+
+    this.logger.log(
+      `Manual report generated for thread ${threadId} (severity: ${report?.severity ?? 'unknown'})`,
+    );
+
+    return report;
   }
 
   // ─── Internal ──────────────────────────────────────
