@@ -39,8 +39,10 @@ export interface AdminPharmacy {
   createdAt: string;
   user: { id: string; email: string; isActive: boolean; createdAt?: string };
   _count?: { orders: number; products?: number };
+  coverImageUrl: string | null;
   // Detail fields
   licenceSignedUrl?: string | null;
+  coverImageSignedUrl?: string | null;
   recentOrders?: Array<{
     id: string;
     status: string;

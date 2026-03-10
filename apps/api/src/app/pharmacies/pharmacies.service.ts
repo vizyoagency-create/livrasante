@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma';
+import { UploadService } from '../upload/upload.service';
 import {
   NearbyPharmaciesQueryDto,
   PharmacyProductsQueryDto,
@@ -26,6 +27,7 @@ interface PharmacyWithDistance {
   phone: string | null;
   isOnline: boolean;
   openingHours: unknown;
+  coverImageUrl: string | null;
   distance: number;
 }
 
@@ -33,7 +35,10 @@ interface PharmacyWithDistance {
 export class PharmaciesService {
   private readonly logger = new Logger(PharmaciesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly upload: UploadService,
+  ) {}
 
   // ─── Pharmacy Profile (authenticated) ──────────────────────
 
@@ -85,7 +90,19 @@ export class PharmaciesService {
       throw new NotFoundException('Pharmacie introuvable pour cet utilisateur');
     }
 
-    return pharmacy;
+    let coverImageSignedUrl: string | null = null;
+    if (pharmacy.coverImageUrl) {
+      try {
+        coverImageSignedUrl = await this.upload.getSignedUrl(
+          pharmacy.coverImageUrl,
+          'pharmacy-cover',
+        );
+      } catch {
+        this.logger.warn(`Failed to generate cover signed URL: ${pharmacy.coverImageUrl}`);
+      }
+    }
+
+    return { ...pharmacy, coverImageSignedUrl };
   }
 
   async updateProfile(userId: string, dto: UpdatePharmacyProfileDto) {
@@ -108,6 +125,7 @@ export class PharmaciesService {
     if (dto.openingHours !== undefined) data.openingHours = dto.openingHours;
     if (dto.isOnline !== undefined) data.isOnline = dto.isOnline;
     if (dto.licenceUrl !== undefined) data.licenceUrl = dto.licenceUrl;
+    if (dto.coverImageUrl !== undefined) data.coverImageUrl = dto.coverImageUrl;
 
     return this.prisma.pharmacy.update({
       where: { userId },
@@ -141,6 +159,7 @@ export class PharmaciesService {
         phone: true,
         isOnline: true,
         openingHours: true,
+        coverImageUrl: true,
       },
     });
 
@@ -156,6 +175,17 @@ export class PharmaciesService {
 
     // Sort by distance
     results.sort((a, b) => a.distance - b.distance);
+
+    // Generate signed URLs for cover images
+    for (const r of results) {
+      if (r.coverImageUrl) {
+        try {
+          r.coverImageUrl = await this.upload.getSignedUrl(r.coverImageUrl, 'pharmacy-cover');
+        } catch {
+          r.coverImageUrl = null;
+        }
+      }
+    }
 
     return results;
   }
@@ -178,6 +208,7 @@ export class PharmaciesService {
         phone: true,
         isOnline: true,
         openingHours: true,
+        coverImageUrl: true,
       },
     });
 
@@ -217,6 +248,17 @@ export class PharmaciesService {
     // Sort by price (cheapest first)
     results.sort((a, b) => a.matchedProduct.price - b.matchedProduct.price);
 
+    // Generate signed URLs for cover images
+    for (const r of results) {
+      if (r.coverImageUrl) {
+        try {
+          r.coverImageUrl = await this.upload.getSignedUrl(r.coverImageUrl, 'pharmacy-cover');
+        } catch {
+          r.coverImageUrl = null;
+        }
+      }
+    }
+
     return results;
   }
 
@@ -237,6 +279,7 @@ export class PharmaciesService {
         isOnline: true,
         isValidated: true,
         openingHours: true,
+        coverImageUrl: true,
         createdAt: true,
       },
     });
@@ -245,7 +288,16 @@ export class PharmaciesService {
       throw new NotFoundException('Pharmacie introuvable');
     }
 
-    return pharmacy;
+    let coverImageSignedUrl: string | null = null;
+    if (pharmacy.coverImageUrl) {
+      try {
+        coverImageSignedUrl = await this.upload.getSignedUrl(pharmacy.coverImageUrl, 'pharmacy-cover');
+      } catch {
+        this.logger.warn(`Failed to generate cover signed URL: ${pharmacy.coverImageUrl}`);
+      }
+    }
+
+    return { ...pharmacy, coverImageUrl: coverImageSignedUrl };
   }
 
   // ─── Pharmacy Products ─────────────────────────────────────

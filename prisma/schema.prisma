@@ -119,6 +119,7 @@ model Pharmacy {
   name          String
   siret         String   @unique
   licenceUrl    String?
+  coverImageUrl String?
   address       String
   city          String
   postalCode    String

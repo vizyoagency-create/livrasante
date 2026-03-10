@@ -272,4 +272,24 @@ export class UploadController {
   ) {
     return this.uploadService.upload(file, 'support-audio', userId);
   }
+
+  @Post('pharmacy-cover')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Upload photo de couverture pharmacie',
+    description:
+      'Upload une photo de couverture pour la vitrine pharmacie (image uniquement, max 5 MB)',
+  })
+  @ApiBody(uploadSchema)
+  @ApiResponse({ status: 201, description: 'Photo de couverture uploadée', ...uploadResponseSchema })
+  @ApiResponse({ status: 400, description: 'Fichier invalide' })
+  @ApiResponse({ status: 401, description: 'Non authentifié' })
+  uploadPharmacyCover(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.uploadService.upload(file, 'pharmacy-cover', userId);
+  }
 }

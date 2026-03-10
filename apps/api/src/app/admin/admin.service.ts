@@ -361,7 +361,7 @@ export class AdminService {
     });
     if (!pharmacy) throw new NotFoundException('Pharmacie introuvable');
 
-    // Generate signed URL for licence document
+    // Generate signed URLs for licence and cover image
     let licenceSignedUrl: string | null = null;
     if (pharmacy.licenceUrl) {
       try {
@@ -371,6 +371,18 @@ export class AdminService {
         );
       } catch {
         this.logger.warn(`Failed to generate signed URL for pharmacy licence: ${pharmacy.licenceUrl}`);
+      }
+    }
+
+    let coverImageSignedUrl: string | null = null;
+    if (pharmacy.coverImageUrl) {
+      try {
+        coverImageSignedUrl = await this.upload.getSignedUrl(
+          pharmacy.coverImageUrl,
+          'pharmacy-cover',
+        );
+      } catch {
+        this.logger.warn(`Failed to generate signed URL for pharmacy cover: ${pharmacy.coverImageUrl}`);
       }
     }
 
@@ -411,6 +423,7 @@ export class AdminService {
     return {
       ...pharmacy,
       licenceSignedUrl,
+      coverImageSignedUrl,
       recentOrders,
       stats: {
         totalOrders: orderCount,

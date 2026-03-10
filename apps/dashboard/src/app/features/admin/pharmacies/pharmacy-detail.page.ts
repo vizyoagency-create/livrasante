@@ -48,6 +48,20 @@ import { STATUS_LABELS, STATUS_COLORS } from '../../../core/models/order.models'
               </div>
             </div>
 
+            <!-- Cover image -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+              <h3 class="text-base font-semibold text-gray-900 mb-3">Photo de couverture</h3>
+              @if (pharmacy()!.coverImageSignedUrl) {
+                <img
+                  [src]="pharmacy()!.coverImageSignedUrl"
+                  alt="Photo de couverture"
+                  class="w-full h-48 object-cover rounded-lg border border-gray-200"
+                  (error)="onImageError($event)" />
+              } @else {
+                <p class="text-sm text-gray-400 italic">Aucune photo de couverture</p>
+              }
+            </div>
+
             <!-- Licence document -->
             @if (pharmacy()!.licenceSignedUrl) {
               <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">

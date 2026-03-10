@@ -58,4 +58,8 @@ export class UpdatePharmacyProfileDto {
   @IsOptional()
   @IsString()
   licenceUrl?: string;
+
+  @ApiPropertyOptional({ description: 'Photo de couverture (clé S3, ou null pour supprimer)' })
+  @IsOptional()
+  coverImageUrl?: string | null;
 }

@@ -1,19 +1,27 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, input, output, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '@livrasante/ui';
 import { LsButtonComponent } from './ls-button.component';
 import { PharmacyNearby, MatchedProduct } from '../../core/models/pharmacy.models';
 
 /**
- * 5 accent color themes for pharmacy card icon circles.
- * Rotating pastel backgrounds with matching icon colors.
+ * 5 pastel gradient themes for fallback cover backgrounds.
+ * Rotated by card index for visual variety in lists.
  */
-const ICON_THEMES = [
-  { bg: 'var(--ls-primary-50)', color: 'var(--ls-primary-500)' },
-  { bg: 'var(--ls-secondary-50)', color: 'var(--ls-secondary-500)' },
-  { bg: '#f0fdf4', color: '#059669' },
-  { bg: 'var(--ls-tertiary-50)', color: 'var(--ls-tertiary-500)' },
-  { bg: '#faf5ff', color: '#7c3aed' },
+const FALLBACK_GRADIENTS = [
+  'linear-gradient(135deg, #ecfdf5, #d1fae5)',
+  'linear-gradient(135deg, #eff6ff, #dbeafe)',
+  'linear-gradient(135deg, #f0fdf4, #bbf7d0)',
+  'linear-gradient(135deg, #fffbeb, #fef3c7)',
+  'linear-gradient(135deg, #faf5ff, #ede9fe)',
+];
+
+const FALLBACK_ICON_COLORS = [
+  'rgba(22, 163, 74, 0.35)',
+  'rgba(37, 99, 235, 0.35)',
+  'rgba(5, 150, 105, 0.35)',
+  'rgba(245, 158, 11, 0.35)',
+  'rgba(124, 58, 237, 0.35)',
 ];
 
 @Component({
@@ -26,72 +34,94 @@ const ICON_THEMES = [
       (click)="cardClicked.emit()"
       type="button"
     >
-      <!-- Main content row: icon + info -->
-      <div class="card__row">
-        <!-- Icon circle -->
+      <!-- ═══ Cover Image Section ═══ -->
+      <div class="card__cover">
+        @if (pharmacy().coverImageUrl && !imageError()) {
+          <img
+            [src]="pharmacy().coverImageUrl"
+            [alt]="pharmacy().name"
+            class="card__cover-img"
+            loading="lazy"
+            (error)="imageError.set(true)"
+          />
+        } @else {
+          <!-- SVG Fallback -->
+          <div
+            class="card__cover-fallback"
+            [style.background]="fallbackGradient()"
+          >
+            <svg class="card__cover-svg" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Building -->
+              <rect x="55" y="32" width="90" height="68" rx="4" [attr.fill]="fallbackIconColor()" />
+              <rect x="65" y="22" width="70" height="78" rx="3" [attr.fill]="fallbackIconColor()" />
+              <!-- Windows -->
+              <rect x="78" y="46" width="14" height="16" rx="2" fill="white" opacity="0.5" />
+              <rect x="108" y="46" width="14" height="16" rx="2" fill="white" opacity="0.5" />
+              <rect x="78" y="70" width="14" height="16" rx="2" fill="white" opacity="0.5" />
+              <rect x="108" y="70" width="14" height="16" rx="2" fill="white" opacity="0.5" />
+              <!-- Pharmacy cross -->
+              <rect x="91" y="28" width="18" height="5" rx="1.5" fill="white" opacity="0.7" />
+              <rect x="96.5" y="22.5" width="7" height="16" rx="1.5" fill="white" opacity="0.7" />
+              <!-- Door -->
+              <rect x="92" y="80" width="16" height="20" rx="2" fill="white" opacity="0.4" />
+            </svg>
+          </div>
+        }
+
+        <!-- Status badge overlaid on image -->
         <div
-          class="card__icon"
-          [style.background]="iconTheme().bg"
-          [style.color]="iconTheme().color"
+          class="card__badge"
+          [class.card__badge--open]="pharmacy().isOnline"
+          [class.card__badge--closed]="!pharmacy().isOnline"
         >
-          <ui-icon name="pharmacy" size="md" />
-        </div>
-
-        <!-- Info -->
-        <div class="card__info">
-          <div class="card__name-row">
-            <h3 class="card__name">{{ pharmacy().name }}</h3>
-            <div
-              class="card__badge"
-              [class.card__badge--open]="pharmacy().isOnline"
-              [class.card__badge--closed]="!pharmacy().isOnline"
-            >
-              <span class="card__badge-dot"></span>
-              {{ pharmacy().isOnline ? 'Ouvert' : 'Fermé' }}
-            </div>
-          </div>
-
-          <p class="card__address">
-            {{ pharmacy().address }}, {{ pharmacy().postalCode }} {{ pharmacy().city }}
-          </p>
-
-          <!-- Meta row -->
-          <div class="card__meta">
-            <span class="card__distance">
-              <ui-icon name="map-pin" size="sm" />
-              {{ formattedDistance() }}
-            </span>
-            @if (todayHours()) {
-              <span class="card__separator">·</span>
-              <span class="card__hours">
-                <ui-icon name="clock" size="sm" />
-                {{ todayHours() }}
-              </span>
-            }
-          </div>
+          <span class="card__badge-dot"></span>
+          {{ pharmacy().isOnline ? 'Ouvert' : 'Fermé' }}
         </div>
       </div>
 
-      <!-- Matched Product Badge -->
-      @if (matchedProduct()) {
-        <div class="card__product-badge">
-          <ui-icon name="pill" size="sm" />
-          <span class="product-badge__name">{{ matchedProduct()!.name }}</span>
-          <span class="product-badge__price">{{ matchedProduct()!.price.toFixed(2) }} €</span>
-        </div>
-      }
+      <!-- ═══ Body Section ═══ -->
+      <div class="card__body">
+        <h3 class="card__name">{{ pharmacy().name }}</h3>
+        <p class="card__address">
+          {{ pharmacy().address }}, {{ pharmacy().postalCode }} {{ pharmacy().city }}
+        </p>
 
-      <!-- CTA Button -->
-      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-      <div class="card__cta" (click)="$event.stopPropagation()">
-        <app-ls-button
-          variant="primary"
-          size="md"
-          expand="block"
-          (clicked)="orderClicked.emit()"
-        >
-          Commander
-        </app-ls-button>
+        <!-- Meta row -->
+        <div class="card__meta">
+          <span class="card__distance">
+            <ui-icon name="map-pin" size="sm" />
+            {{ formattedDistance() }}
+          </span>
+          @if (todayHours()) {
+            <span class="card__separator">·</span>
+            <span class="card__hours">
+              <ui-icon name="clock" size="sm" />
+              {{ todayHours() }}
+            </span>
+          }
+        </div>
+
+        <!-- Matched Product Badge -->
+        @if (matchedProduct()) {
+          <div class="card__product-badge">
+            <ui-icon name="pill" size="sm" />
+            <span class="product-badge__name">{{ matchedProduct()!.name }}</span>
+            <span class="product-badge__price">{{ matchedProduct()!.price.toFixed(2) }} €</span>
+          </div>
+        }
+
+        <!-- CTA Button -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <div class="card__cta" (click)="$event.stopPropagation()">
+          <app-ls-button
+            variant="primary"
+            size="md"
+            expand="block"
+            (clicked)="orderClicked.emit()"
+          >
+            Commander
+          </app-ls-button>
+        </div>
       </div>
     </button>
   `,
@@ -108,13 +138,14 @@ const ICON_THEMES = [
         border-radius: var(--ls-radius-lg);
         box-shadow: var(--ls-shadow-card);
         border: 1px solid var(--ls-gray-200);
-        padding: var(--ls-space-4);
+        overflow: hidden;
         text-align: left;
         font-family: var(--ls-font-family);
         cursor: pointer;
         transition: box-shadow var(--ls-transition-fast),
           transform var(--ls-transition-fast);
         -webkit-tap-highlight-color: transparent;
+        padding: 0;
       }
 
       .pharmacy-card:active {
@@ -122,70 +153,58 @@ const ICON_THEMES = [
         box-shadow: var(--ls-shadow-md);
       }
 
-      /* ─── Main Row ─── */
-      .card__row {
-        display: flex;
-        gap: var(--ls-space-3);
-        align-items: flex-start;
+      /* ─── Cover Image ─── */
+      .card__cover {
+        position: relative;
+        width: 100%;
+        height: 150px;
+        overflow: hidden;
       }
 
-      /* ─── Icon Circle ─── */
-      .card__icon {
-        width: 48px;
-        height: 48px;
-        border-radius: var(--ls-radius-md);
+      .card__cover-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .card__cover-fallback {
+        width: 100%;
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
       }
 
-      /* ─── Info ─── */
-      .card__info {
-        flex: 1;
-        min-width: 0;
+      .card__cover-svg {
+        width: 90px;
+        height: 54px;
       }
 
-      .card__name-row {
-        display: flex;
-        align-items: center;
-        gap: var(--ls-space-2);
-        margin-bottom: 2px;
-      }
-
-      .card__name {
-        font-size: var(--ls-text-base);
-        font-weight: var(--ls-font-semibold);
-        color: var(--ls-gray-800);
-        margin: 0;
-        line-height: var(--ls-leading-base);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        flex: 1;
-        min-width: 0;
-      }
-
-      /* ─── Badge ─── */
+      /* ─── Status Badge (overlaid) ─── */
       .card__badge {
+        position: absolute;
+        top: var(--ls-space-3);
+        right: var(--ls-space-3);
         display: flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 8px;
+        padding: 4px 10px;
         border-radius: var(--ls-radius-full);
         font-size: 11px;
         font-weight: var(--ls-font-semibold);
-        flex-shrink: 0;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
       }
 
       .card__badge--open {
-        background: rgba(22, 163, 74, 0.1);
-        color: var(--ls-success);
+        background: rgba(22, 163, 74, 0.85);
+        color: #ffffff;
       }
 
       .card__badge--closed {
-        background: var(--ls-gray-100);
-        color: var(--ls-gray-500);
+        background: rgba(107, 114, 128, 0.85);
+        color: #ffffff;
       }
 
       .card__badge-dot {
@@ -195,7 +214,22 @@ const ICON_THEMES = [
         background: currentColor;
       }
 
-      /* ─── Address ─── */
+      /* ─── Body ─── */
+      .card__body {
+        padding: var(--ls-space-4);
+      }
+
+      .card__name {
+        font-size: var(--ls-text-base);
+        font-weight: var(--ls-font-bold);
+        color: var(--ls-gray-800);
+        margin: 0 0 var(--ls-space-1);
+        line-height: var(--ls-leading-base);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       .card__address {
         font-size: var(--ls-text-sm);
         color: var(--ls-gray-500);
@@ -277,16 +311,20 @@ const ICON_THEMES = [
         }
 
         .card__badge--open {
-          background: rgba(34, 197, 94, 0.15);
+          background: rgba(22, 163, 74, 0.9);
         }
 
         .card__badge--closed {
-          background: rgba(156, 163, 175, 0.15);
+          background: rgba(107, 114, 128, 0.9);
         }
 
         .card__product-badge {
           background: rgba(27, 122, 74, 0.12);
           color: var(--ls-primary-400);
+        }
+
+        .card__cover-fallback {
+          filter: brightness(0.85);
         }
       }
     `,
@@ -300,8 +338,14 @@ export class PharmacyCardComponent {
   cardClicked = output<void>();
   orderClicked = output<void>();
 
-  readonly iconTheme = computed(
-    () => ICON_THEMES[this.index() % ICON_THEMES.length]
+  readonly imageError = signal(false);
+
+  readonly fallbackGradient = computed(
+    () => FALLBACK_GRADIENTS[this.index() % FALLBACK_GRADIENTS.length],
+  );
+
+  readonly fallbackIconColor = computed(
+    () => FALLBACK_ICON_COLORS[this.index() % FALLBACK_ICON_COLORS.length],
   );
 
   readonly formattedDistance = computed(() => {

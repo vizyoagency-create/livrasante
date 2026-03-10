@@ -31,7 +31,8 @@ export type UploadCategory =
   | 'product-image'
   | 'delivery-confirmation'
   | 'profile-picture'
-  | 'support-audio';
+  | 'support-audio'
+  | 'pharmacy-cover';
 
 /**
  * Types MIME autorisés
@@ -61,6 +62,7 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
   'profile-picture': 3 * 1024 * 1024,       // 3 MB
   'support-audio': 5 * 1024 * 1024,        // 5 MB
+  'pharmacy-cover': 5 * 1024 * 1024,      // 5 MB
 };
 
 /**
@@ -78,6 +80,7 @@ const SIGNED_URL_EXPIRY: Record<UploadCategory, number> = {
   'delivery-confirmation': 600, // 10 min
   'profile-picture': 3600,     // 1h — photo de profil utilisateur
   'support-audio': 3600,      // 1h — message vocal support
+  'pharmacy-cover': 3600,    // 1h — photo de couverture pharmacie
 };
 
 export interface UploadResult {

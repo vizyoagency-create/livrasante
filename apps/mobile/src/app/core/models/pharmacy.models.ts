@@ -11,6 +11,7 @@ export interface PharmacyNearby {
   phone: string | null;
   isOnline: boolean;
   openingHours: OpeningHours | null;
+  coverImageUrl: string | null;
   distance: number; // in meters
 }
 
@@ -26,6 +27,7 @@ export interface PharmacyDetail {
   isOnline: boolean;
   isValidated: boolean;
   openingHours: OpeningHours | null;
+  coverImageUrl: string | null;
   createdAt: string;
 }
 
