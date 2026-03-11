@@ -86,6 +86,16 @@ export class AdminController {
     return this.adminService.rejectPharmacy(id, dto.reason, adminId);
   }
 
+  @Patch('pharmacies/:id/cover-image')
+  @ApiOperation({ summary: 'Update pharmacy cover image (admin)' })
+  updatePharmacyCoverImage(
+    @Param('id') id: string,
+    @Body() dto: { coverImageUrl: string | null },
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.adminService.updatePharmacyCoverImage(id, dto.coverImageUrl, adminId);
+  }
+
   @Patch('pharmacies/:id/block')
   @ApiOperation({ summary: 'Block a pharmacy' })
   blockPharmacy(

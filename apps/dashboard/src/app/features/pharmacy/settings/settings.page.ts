@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ImageCropModalComponent } from '../../../shared/components/image-crop-modal.component';
 
 interface PharmacyProfile {
   id: string;
@@ -35,7 +37,7 @@ const DAYS = [
 @Component({
   selector: 'dash-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ImageCropModalComponent],
   template: `
     <div class="p-6 max-w-3xl mx-auto">
       <h1 class="text-2xl font-bold text-gray-900 mb-1">Paramètres</h1>
@@ -93,20 +95,41 @@ const DAYS = [
           </p>
 
           @if (coverImageUrl()) {
-            <div class="relative mb-4">
+            <div class="relative mb-3">
               <img
                 [src]="coverImageUrl()"
                 alt="Photo de couverture"
                 class="w-full h-40 object-cover rounded-lg border border-gray-200"
               />
-              <button
-                type="button"
-                (click)="removeCover()"
-                class="absolute top-2 right-2 bg-red-600 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm hover:bg-red-700 transition-colors"
-                aria-label="Supprimer la photo"
-              >
-                ✕
-              </button>
+              <div class="absolute top-2 right-2 flex gap-2">
+                <label
+                  for="cover-change"
+                  class="bg-white/90 backdrop-blur-sm text-gray-700 rounded-full w-8 h-8 flex items-center justify-center text-sm hover:bg-white cursor-pointer transition-colors shadow-sm"
+                  title="Modifier"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </label>
+                <button
+                  type="button"
+                  (click)="removeCover()"
+                  class="bg-red-600/90 backdrop-blur-sm text-white rounded-full w-8 h-8 flex items-center justify-center text-sm hover:bg-red-700 transition-colors shadow-sm"
+                  title="Supprimer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <input
+                type="file"
+                id="cover-change"
+                accept="image/jpeg,image/png"
+                (change)="onCoverSelected($event)"
+                class="hidden"
+              />
             </div>
           } @else {
             <label
@@ -117,7 +140,7 @@ const DAYS = [
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
               <p class="text-sm text-gray-500">Cliquez pour ajouter une photo</p>
-              <p class="text-xs text-gray-400 mt-1">JPEG ou PNG, max 5 MB</p>
+              <p class="text-xs text-gray-400 mt-1">JPEG ou PNG, max 10 MB &middot; 1200 &times; 600 px recommandé</p>
             </label>
             <input
               type="file"
@@ -138,6 +161,15 @@ const DAYS = [
             </div>
           }
         </div>
+
+        <!-- Crop modal -->
+        @if (showCropModal() && cropFile()) {
+          <app-image-crop-modal
+            [imageFile]="cropFile()!"
+            (cropped)="onCropped($event)"
+            (cancelled)="showCropModal.set(false)"
+          />
+        }
 
         <!-- General info -->
         <form (ngSubmit)="saveProfile()" class="space-y-6">
@@ -380,6 +412,8 @@ export class SettingsPage implements OnInit {
   readonly isChangingPassword = signal(false);
   readonly isUploadingCover = signal(false);
   readonly coverImageUrl = signal<string | null>(null);
+  readonly showCropModal = signal(false);
+  readonly cropFile = signal<File | null>(null);
   readonly formError = signal('');
   readonly toast = signal<{ type: string; message: string } | null>(null);
 
@@ -494,35 +528,36 @@ export class SettingsPage implements OnInit {
   onCoverSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      this.showToast('error', 'Fichier trop volumineux (max 5 MB)');
+    if (file.size > 10 * 1024 * 1024) {
+      this.showToast('error', 'Fichier trop volumineux (max 10 MB)');
       return;
     }
+    this.cropFile.set(file);
+    this.showCropModal.set(true);
+    // Reset input so same file can be re-selected
+    (event.target as HTMLInputElement).value = '';
+  }
+
+  async onCropped(blob: Blob): Promise<void> {
+    this.showCropModal.set(false);
+    this.cropFile.set(null);
 
     this.isUploadingCover.set(true);
-    this.api
-      .upload<{ key: string; url: string }>('/upload/pharmacy-cover', file)
-      .subscribe({
-        next: (result) => {
-          this.api
-            .patch('/pharmacies/me', { coverImageUrl: result.key })
-            .subscribe({
-              next: () => {
-                this.coverImageUrl.set(result.url);
-                this.isUploadingCover.set(false);
-                this.showToast('success', 'Photo de couverture mise à jour');
-              },
-              error: () => {
-                this.isUploadingCover.set(false);
-                this.showToast('error', 'Erreur lors de la sauvegarde');
-              },
-            });
-        },
-        error: () => {
-          this.isUploadingCover.set(false);
-          this.showToast('error', "Erreur lors de l'upload");
-        },
-      });
+    try {
+      const file = new File([blob], 'cover.jpg', { type: 'image/jpeg' });
+      const result = await firstValueFrom(
+        this.api.upload<{ key: string; url: string }>('/upload/pharmacy-cover', file),
+      );
+      await firstValueFrom(
+        this.api.patch('/pharmacies/me', { coverImageUrl: result.key }),
+      );
+      this.coverImageUrl.set(result.url);
+      this.showToast('success', 'Photo de couverture mise à jour');
+    } catch {
+      this.showToast('error', "Erreur lors de l'upload");
+    } finally {
+      this.isUploadingCover.set(false);
+    }
   }
 
   removeCover(): void {

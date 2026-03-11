@@ -44,6 +44,10 @@ export class AdminService {
     return this.api.patch(`/admin/pharmacies/${id}/reject`, { reason });
   }
 
+  updatePharmacyCover(id: string, coverImageUrl: string | null): Observable<unknown> {
+    return this.api.patch(`/admin/pharmacies/${id}/cover-image`, { coverImageUrl });
+  }
+
   blockPharmacy(id: string): Observable<unknown> {
     return this.api.patch(`/admin/pharmacies/${id}/block`);
   }

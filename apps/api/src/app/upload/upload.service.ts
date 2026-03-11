@@ -62,7 +62,7 @@ const MAX_FILE_SIZE: Record<UploadCategory, number> = {
   'delivery-confirmation': 10 * 1024 * 1024, // 10 MB
   'profile-picture': 3 * 1024 * 1024,       // 3 MB
   'support-audio': 5 * 1024 * 1024,        // 5 MB
-  'pharmacy-cover': 5 * 1024 * 1024,      // 5 MB
+  'pharmacy-cover': 10 * 1024 * 1024,     // 10 MB (cropped client-side to 1200x600)
 };
 
 /**

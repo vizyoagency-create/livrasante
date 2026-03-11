@@ -433,6 +433,42 @@ export class AdminService {
     };
   }
 
+  async updatePharmacyCoverImage(
+    pharmacyId: string,
+    coverImageUrl: string | null,
+    adminId: string,
+  ) {
+    const pharmacy = await this.prisma.pharmacy.findUnique({
+      where: { id: pharmacyId },
+    });
+    if (!pharmacy) throw new NotFoundException('Pharmacie introuvable');
+
+    const updated = await this.prisma.pharmacy.update({
+      where: { id: pharmacyId },
+      data: { coverImageUrl },
+      select: { id: true, coverImageUrl: true },
+    });
+
+    let coverImageSignedUrl: string | null = null;
+    if (updated.coverImageUrl) {
+      try {
+        coverImageSignedUrl = await this.upload.getSignedUrl(
+          updated.coverImageUrl,
+          'pharmacy-cover',
+        );
+      } catch {
+        this.logger.warn(`Failed to generate signed URL for cover: ${updated.coverImageUrl}`);
+      }
+    }
+
+    await this.auditLog(adminId, 'pharmacy_cover_update', pharmacyId, {
+      coverImageUrl,
+    });
+    this.logger.log(`Pharmacy ${pharmacyId} cover image updated by admin ${adminId}`);
+
+    return { ...updated, coverImageSignedUrl };
+  }
+
   async validatePharmacy(pharmacyId: string, adminId: string) {
     const pharmacy = await this.prisma.pharmacy.findUnique({
       where: { id: pharmacyId },
