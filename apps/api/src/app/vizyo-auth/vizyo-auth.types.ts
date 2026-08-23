@@ -72,6 +72,19 @@ export interface VizgoAuthRegisterResponse {
   tokens: VizgoAuthTokens;
 }
 
+/**
+ * Register response shape since Vizyo Auth B8 (2026-08-23): `ok` is kept as the
+ * first key, and the outcome is named — `id` makes the re-login roundtrip
+ * unnecessary, and `passwordIgnored: true` flags an address that already had a
+ * Vizyo account WITH a password (the submitted one was NOT stored).
+ */
+export interface VizgoAuthRegisterResult {
+  ok: boolean;
+  id?: string;
+  linkedExisting?: boolean;
+  passwordIgnored?: boolean;
+}
+
 // ============================================================================
 // OTP Responses
 // ============================================================================
