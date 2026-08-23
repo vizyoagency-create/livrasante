@@ -1,4 +1,10 @@
-import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
@@ -8,6 +14,7 @@ import {
   VizgoAuthUser,
   VizgoAuthTokens,
   VizgoAuthRegisterResponse,
+  VizgoAuthRegisterResult,
   VizgoAuthOtpSendResponse,
   VizgoAuthOtpVerifyResponse,
   VizgoAuthUsersResponse,
@@ -57,7 +64,7 @@ export class VizgoAuthService {
       const headers = this.buildHeaders(undefined, body);
 
       const response = await firstValueFrom(
-        this.httpService.post<VizgoAuthRegisterResponse | { ok: boolean }>(
+        this.httpService.post<VizgoAuthRegisterResponse | VizgoAuthRegisterResult>(
           `${this.config.url}/v1/auth/register`,
           dto,
           { headers },
@@ -71,7 +78,19 @@ export class VizgoAuthService {
         return response.data.user;
       }
 
+      // Vizyo Auth B8 (2026-08-23): the response names its outcome. An address
+      // that already had a Vizyo account WITH a password means the submitted
+      // password was IGNORED — the legacy flow below would re-login with that
+      // password: 401 masked as 500, local user never created, orphan account.
+      // Refuse explicitly, before the re-login doomed to fail.
+      if ('passwordIgnored' in response.data && response.data.passwordIgnored === true) {
+        throw new ConflictException(
+          'Un compte Vizyo existe déjà pour cette adresse (utilisé par une autre application Vizyo). Connectez-vous avec le mot de passe de ce compte.',
+        );
+      }
+
       // If response is { ok: true }, login to get user ID
+      // (pre-B8 directory, or B8 with a valid submitted password: still works)
       if ('ok' in response.data && response.data.ok === true) {
         const tokens = await this.login({
           email: dto.email,
@@ -423,6 +442,13 @@ export class VizgoAuthService {
   }
 
   private handleError(error: unknown, operation: string): never {
+    // An HttpException that is already shaped (explicit business conflict, or
+    // the mapped error of a nested call — e.g. login called from register) must
+    // pass through untouched: re-wrapping it here masked it as a 500
+    // "service unavailable".
+    if (error instanceof HttpException) {
+      throw error;
+    }
     if (this.isAxiosError(error)) {
       const status = error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR;
       const data = error.response?.data as Record<string, unknown> | undefined;
